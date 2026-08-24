@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **2026-08-24** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 20 servers watched (12 ok · 8 auth-required · 0 unreachable) · 12 snapshot-days stored · 0 snapshot pairs classified · **0 classified changes** (0 BREAKING · 0 NON_BREAKING · 0 DESCRIPTION)
+As of **2026-08-24** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 22 servers watched (12 ok · 10 auth-required · 0 unreachable) · 12 snapshot-days stored · 0 snapshot pairs classified · **0 classified changes** (0 BREAKING · 0 NON_BREAKING · 0 DESCRIPTION)
 
 Changes require at least 2 snapshot days for a server; a server below that
 line has no classifiable pair yet, and its zeros mean "no history", not "no
@@ -13,6 +13,7 @@ moving, opening up, or breaking is drift signal too.
 
 | Server | Status (latest) | Days observed | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
 |---|---|---:|---:|---:|---:|---:|---|
+| apify | auth-required | 0 | 0 | 0 | 0 | — | — |
 | atlassian | ok | 1 | 0 | 0 | 0 | 0% | yes |
 | cloudflare-docs | ok | 1 | 0 | 0 | 0 | 50% | yes |
 | github | ok | 1 | 0 | 0 | 0 | 0% | no |
@@ -33,9 +34,11 @@ moving, opening up, or breaking is drift signal too.
 | vercel | auth-required | 0 | 0 | 0 | 0 | — | — |
 | visa | auth-required | 0 | 0 | 0 | 0 | — | — |
 | visa-doc | ok | 1 | 0 | 0 | 0 | 0% | yes |
+| zoominfo | auth-required | 0 | 0 | 0 | 0 | — | — |
 
 ## Non-ok servers, latest run detail
 
+- **apify** (`https://mcp.apify.com/`): auth-required — tools/list: calling "tools/list": sending "tools/list": Unauthorized
 - **notion** (`https://mcp.notion.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **paypal** (`https://mcp.paypal.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **plaid** (`https://api.dashboard.plaid.com/mcp/`): auth-required — token mint failed: HTTP 400
@@ -44,5 +47,6 @@ moving, opening up, or breaking is drift signal too.
 - **square** (`https://mcp.squareup.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **vercel** (`https://mcp.vercel.com`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **visa** (`https://mcp.visa.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
+- **zoominfo** (`https://mcp.zoominfo.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 
 Per-change evidence: `data/changes.jsonl` (one line per classified change: date, prev_date, server, class, rule, tool, field_path, before/after fragments). Machine-readable rollup: `data/summary.json`.

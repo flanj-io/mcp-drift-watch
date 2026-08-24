@@ -56,10 +56,17 @@
     "authed": false
   },
   {
+    "server": "paypal-sandbox",
+    "url": "https://mcp.sandbox.paypal.com/mcp",
+    "status": "unreachable",
+    "detail": "calling \"initialize\": sending \"initialize\": failed to connect (session ID: ): session not found",
+    "authed": true
+  },
+  {
     "server": "plaid",
     "url": "https://api.dashboard.plaid.com/mcp/",
     "status": "auth-required",
-    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "detail": "token mint failed: HTTP 400",
     "authed": false
   },
   {
@@ -81,7 +88,7 @@
     "url": "https://mcp.slack.com/mcp",
     "status": "auth-required",
     "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
-    "authed": false
+    "authed": true
   },
   {
     "server": "square",

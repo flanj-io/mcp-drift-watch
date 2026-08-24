@@ -2,9 +2,9 @@
   {
     "server": "apify",
     "url": "https://mcp.apify.com/",
-    "status": "auth-required",
-    "detail": "tools/list: calling \"tools/list\": sending \"tools/list\": Unauthorized",
-    "authed": false
+    "status": "ok",
+    "toolCount": 11,
+    "authed": true
   },
   {
     "server": "atlassian",
@@ -73,7 +73,7 @@
     "server": "plaid",
     "url": "https://api.dashboard.plaid.com/mcp/",
     "status": "auth-required",
-    "detail": "token mint failed: HTTP 400",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
     "authed": false
   },
   {

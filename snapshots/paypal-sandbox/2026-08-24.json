@@ -1205,7 +1205,7 @@
         "additionalProperties": false,
         "properties": {
           "end_date": {
-            "default": "2026-08-24T18:56:52.221Z",
+            "default": "2026-08-24T19:04:48.632Z",
             "description": "Filters the transactions in the response by an end date and time, in ISO8601 date and time format. Seconds are required. Fractional seconds are optional. The maximum supported range is 31 days.",
             "type": "string"
           },
@@ -1227,7 +1227,7 @@
             "type": "number"
           },
           "start_date": {
-            "default": "2026-07-24T18:56:52.221Z",
+            "default": "2026-07-24T19:04:48.632Z",
             "description": "Filters the transactions in the response by a start date and time, in ISO8601 date and time format. Seconds are required. Fractional seconds are optional.",
             "type": "string"
           },

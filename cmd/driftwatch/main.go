@@ -2,12 +2,17 @@
 //
 //	driftwatch fetch     — initialize + tools/list every server in servers.yaml,
 //	                       write snapshots/<server>/<date>.json and data/status/<date>.json
-//	driftwatch classify  — NOT IMPLEMENTED HERE, by design (see below)
+//	driftwatch classify  — classify each server's snapshots vs the previous day,
+//	                       append data/changes.jsonl, regenerate REPORT.md +
+//	                       data/summary.json (launches ./classify, see below)
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"time"
 
 	"github.com/vinifera-io/mcp-drift-watch/internal/config"
@@ -38,15 +43,37 @@ func main() {
 			os.Exit(1)
 		}
 	case "classify":
-		// SEAM — deliberately unimplemented. Classification runs retroactively
-		// over the stored snapshots using the collector's Contract + diff
-		// packages once v0.5 Step A lands (v0.5-mcp-adapter-spec.md §4-A/F).
-		// One implementation of the classifier, in the collector repo, imported
-		// from here. Do NOT re-implement any part of it in this repo.
-		fmt.Fprintln(os.Stderr, `driftwatch classify: not implemented in snapshot-only mode (by design).
-The definition-diff classifier lives in the collector repo (v0.5 Step A) and will
-be imported here to run retroactively over snapshots/. Do not re-implement it.`)
-		os.Exit(2)
+		// Classification is implemented in ./classify — a NESTED module,
+		// because it imports the collector's Contract + diff packages (the one
+		// classifier implementation, v0.5 spec §4-A/F §5) and that module is
+		// private: keeping the dependency out of THIS module means the daily
+		// snapshot path builds even if collector-module auth breaks. This case
+		// just launches it, so `driftwatch classify` stays the pipeline verb.
+		// Do NOT re-implement any classification rule in this repo.
+		fs := flag.NewFlagSet("driftwatch classify", flag.ExitOnError)
+		root := fs.String("root", ".", "repo root holding snapshots/ and data/")
+		if err := fs.Parse(os.Args[2:]); err != nil {
+			os.Exit(2)
+		}
+		if fs.NArg() != 0 {
+			fmt.Fprintf(os.Stderr, "driftwatch classify: unrecognized arguments: %v\n", fs.Args())
+			os.Exit(2)
+		}
+		absRoot, err := filepath.Abs(*root)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "driftwatch:", err)
+			os.Exit(1)
+		}
+		cmd := exec.Command("go", "run", "./cmd/driftclassify", "-root", absRoot)
+		cmd.Dir = filepath.Join(absRoot, "classify")
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+		if err := cmd.Run(); err != nil {
+			if ee, ok := err.(*exec.ExitError); ok {
+				os.Exit(ee.ExitCode())
+			}
+			fmt.Fprintln(os.Stderr, "driftwatch classify:", err)
+			os.Exit(1)
+		}
 	default:
 		fmt.Fprintf(os.Stderr, "driftwatch: unknown command %q (want fetch or classify)\n", os.Args[1])
 		os.Exit(2)

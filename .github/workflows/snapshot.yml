@@ -56,3 +56,38 @@ jobs:
             git commit -m "snapshot: $(date -u +%F)"
             git push
           fi
+
+      # ---- Classification (v0.5 Step F) ----------------------------------
+      # Runs strictly AFTER the snapshot commit: a classify failure can never
+      # lose the day's snapshots. The classifier itself is the collector
+      # repo's contract + diff packages (one implementation, ever), imported
+      # by the nested module ./classify — which is why only these steps, and
+      # never the fetch above, need access to the private collector module.
+      # COLLECTOR_READ_TOKEN is a fine-grained PAT (or GitHub App token) with
+      # read-only Contents access to vinifera-io/collector, stored ONLY in
+      # Actions secrets; it exists solely in the runner's git config and is
+      # never written to the repo or logs.
+      - name: Grant Go access to the private collector module
+        env:
+          COLLECTOR_READ_TOKEN: ${{ secrets.COLLECTOR_READ_TOKEN }}
+        run: |
+          if [ -z "$COLLECTOR_READ_TOKEN" ]; then
+            echo "::error::COLLECTOR_READ_TOKEN secret is not set; classification cannot run (snapshots above are already committed)."
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${COLLECTOR_READ_TOKEN}@github.com/vinifera-io/".insteadOf "https://github.com/vinifera-io/"
+
+      - name: Classify vs previous snapshots
+        env:
+          GOPRIVATE: github.com/vinifera-io
+        run: go run ./cmd/driftwatch classify
+
+      - name: Commit classification
+        run: |
+          git add data/changes.jsonl data/summary.json REPORT.md
+          if git diff --cached --quiet; then
+            echo "No classification changes to commit."
+          else
+            git commit -m "classify: $(date -u +%F)"
+            git push
+          fi

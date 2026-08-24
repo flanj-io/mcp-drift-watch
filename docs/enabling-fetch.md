@@ -17,6 +17,25 @@ Principles: least-privilege everything — we only call `initialize` +
 everywhere they're possible. Prefer non-expiring credentials where the vendor
 allows; where expiry is forced, calendar the renewal.
 
+## Tier 0 — REQUIRED before the next cron run: `COLLECTOR_READ_TOKEN` (not a vendor credential)
+
+The classify step (v0.5 Step F) imports the private `vinifera-io/collector`
+module (the one classifier implementation) and needs a token to `go get` it in
+Actions. **Until this secret exists, the daily job's snapshot + commit steps
+still succeed — the classification steps fail with a clear error.**
+
+1. GitHub → Settings → Developer settings → Personal access tokens →
+   **Fine-grained tokens** → Generate new token.
+2. Resource owner: `vinifera-io`; Repository access: **Only select
+   repositories** → `vinifera-io/collector`; Permissions: **Contents:
+   Read-only** — nothing else. Calendar the expiry renewal.
+3. `gh secret set COLLECTOR_READ_TOKEN --repo vinifera-io/mcp-drift-watch`.
+
+The workflow attaches it only via `git config url.insteadOf` on the ephemeral
+runner; it is never written to the repo or logs. Locally the module resolves
+with your normal git credentials plus `GOPRIVATE=github.com/vinifera-io`
+(set once: `go env -w GOPRIVATE=github.com/vinifera-io`).
+
 ## Tier 1 — works today, no action (5 servers)
 
 | Server | Why |

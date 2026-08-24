@@ -1,0 +1,123 @@
+{
+  "server": "synthetic",
+  "url": "https://synthetic.example/mcp",
+  "date": "2026-08-03",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "synthetic-fixture",
+    "version": "1.1.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 4,
+  "outputSchemaCoveragePct": 75,
+  "tools": [
+    {
+      "name": "get_balance",
+      "description": "Get the current balance",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "currency_filter": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "currency_filter"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR",
+              "GBP"
+            ]
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      }
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "transactions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "new_tool",
+      "description": "Brand new",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "refund_create",
+      "description": "Create a refund (renamed)",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "charge": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "charge"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  ]
+}

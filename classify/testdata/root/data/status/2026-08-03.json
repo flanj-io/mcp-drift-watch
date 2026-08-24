@@ -1,0 +1,23 @@
+[
+  {
+    "server": "gone-server",
+    "url": "https://gone.example/mcp",
+    "status": "unreachable",
+    "detail": "timeout after 1m30s",
+    "authed": false
+  },
+  {
+    "server": "locked-server",
+    "url": "https://locked.example/mcp",
+    "status": "auth-required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false
+  },
+  {
+    "server": "synthetic",
+    "url": "https://synthetic.example/mcp",
+    "status": "ok",
+    "toolCount": 4,
+    "authed": false
+  }
+]

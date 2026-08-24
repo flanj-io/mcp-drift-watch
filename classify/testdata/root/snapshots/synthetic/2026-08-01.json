@@ -1,0 +1,70 @@
+{
+  "server": "synthetic",
+  "url": "https://synthetic.example/mcp",
+  "date": "2026-08-01",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": { "name": "synthetic-fixture", "version": "1.0.0" },
+  "listChangedDeclared": false,
+  "toolCount": 4,
+  "outputSchemaCoveragePct": 50,
+  "tools": [
+    {
+      "name": "create_refund",
+      "description": "Create a refund",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "charge": { "type": "string" },
+          "amount": { "type": "number" }
+        },
+        "required": ["charge"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" }
+        },
+        "required": ["id"]
+      }
+    },
+    {
+      "name": "get_balance",
+      "description": "Get balance",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "account": { "type": "string" }
+        },
+        "required": ["account"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "amount": { "type": "number" },
+          "currency": { "type": "string", "enum": ["USD", "EUR"] }
+        },
+        "required": ["amount"]
+      }
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": { "type": "number" }
+        }
+      }
+    },
+    {
+      "name": "old_tool",
+      "description": "Will be removed",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "x": { "type": "string" }
+        }
+      }
+    }
+  ]
+}

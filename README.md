@@ -23,7 +23,10 @@ commit-history provenance, how live these contracts really are.
 A daily GitHub Actions job (`.github/workflows/snapshot.yml`, also runnable via
 `workflow_dispatch`) runs `driftwatch fetch`, which uses the **official MCP Go
 SDK** to do a real `initialize` + paginated `tools/list` against every server in
-`servers.yaml`, then commits the results here. Per server per day it writes:
+`servers.yaml`, commits the results here, and then runs `driftwatch classify`
+(strictly after the snapshot commit, so a classify failure can never lose the
+day's snapshots) and commits the classification. Per server per day the fetch
+writes:
 
 - `snapshots/<server>/<date>.json` — the raw tool definitions as served, plus
   `serverInfo` (name/version), `protocolVersion`, whether `tools.listChanged`
@@ -67,11 +70,40 @@ credential to create where — is [docs/enabling-fetch.md](docs/enabling-fetch.m
 `tools` is the server's own JSON, as received (the Go SDK decodes schemas as
 raw JSON, it does not re-infer them).
 
-## What this repo deliberately does NOT do
+## Classification (v0.5 Step F)
 
-**No classification.** `driftwatch classify` is a stub — the seam. The
-definition-diff classifier (BREAKING / NON-BREAKING / DESCRIPTION) lives in the
-collector repo as the transport-neutral `Contract` + diff packages
-(v0.5 spec §4 Step A) and will be imported here to run *retroactively* over the
-stored snapshots. One implementation, ever. Snapshot-only mode exists so the
-dataset accrues calendar time while Steps A–E are built.
+`driftwatch classify` classifies each server's snapshots against the previous
+day's — **using the collector repo's transport-neutral `Contract` + diff
+packages** (`contract.ParseToolsList` → `contract.FromToolsList` →
+`diff.Classify`), the SINGLE implementation of the definition-diff classifier
+(BREAKING / NON_BREAKING / DESCRIPTION, v0.5 spec §4 Step A, §5). Nothing in
+this repo re-implements any classification rule; the pinned collector
+pseudo-version is recorded in every report.
+
+Each run walks the **full stored history** (classification is retroactive by
+design), and per classified change appends one line to `data/changes.jsonl` —
+stable schema: `date`, `prev_date`, `server`, `class`, `rule`, `tool`,
+`field_path`, `before`/`after` schema *fragments* (never whole schemas). The
+file is append-only with exact-line dedup, and everything downstream is derived
+deterministically from disk, so a re-run within a day changes nothing. It then
+regenerates:
+
+- `REPORT.md` — per server: latest honest status, days observed, changes by
+  class, `outputSchema` coverage, `listChanged` declared.
+- `data/summary.json` — the same rollup, machine-readable, plus totals and the
+  classifier version.
+
+The classification code lives in `classify/` — a **nested Go module** on
+purpose: it is the only module requiring the private collector module, so the
+snapshot path (`cmd/driftwatch fetch`, root module) builds and runs even if
+collector-module auth is ever missing or expired. `driftwatch classify` is a
+thin launcher for `classify/cmd/driftclassify`. In Actions the collector module
+resolves via the `COLLECTOR_READ_TOKEN` secret (see
+[docs/enabling-fetch.md](docs/enabling-fetch.md) Tier 0 — **required before the
+next cron run**); locally, via your git credentials +
+`GOPRIVATE=github.com/vinifera-io`.
+
+Tests (`cd classify && go test ./...`): a synthetic previous-snapshot fixture
+battery (every class, including a rename with co-occurring changes), an
+idempotent-re-run test, and a parse test over every stored real vendor snapshot
+(wrapped and bare `tools` shapes).

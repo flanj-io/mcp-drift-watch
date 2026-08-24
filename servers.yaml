@@ -146,11 +146,15 @@ servers:
     source_of_url: "vendor docs (twilio.com/docs/ai/mcp); hosted docs MCP, unauthenticated"
     status: ok
 
+  # Parked 2026-08-24: Plaid's MCP is Production-only and Production approval
+  # requires real business details we don't have yet (sandbox secrets mint-fail
+  # with HTTP 400, verified). Flip auth back to plaid-client-credentials once
+  # approved and the production secret is in MCP_PLAID_SECRET.
   - name: plaid
     url: https://api.dashboard.plaid.com/mcp/
     transport: streamable-http
-    auth: plaid-client-credentials
-    source_of_url: "vendor docs (plaid.com/docs/resources/mcp); client_credentials mint at production.plaid.com/oauth/token with scope mcp:dashboard, 15-min TTL, minted per run; requires Plaid Production approval"
+    auth: none
+    source_of_url: "vendor docs (plaid.com/docs/resources/mcp); client_credentials mint at production.plaid.com/oauth/token with scope mcp:dashboard, 15-min TTL; requires Plaid Production approval"
     status: auth-required
 
   - name: slack

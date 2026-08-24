@@ -25,6 +25,10 @@ type Server struct {
 	Auth        string `yaml:"auth"`
 	SourceOfURL string `yaml:"source_of_url"`
 	Status      string `yaml:"status"` // last manually verified status; live status is recorded per run
+	// CABundle optionally names a repo-relative PEM file of public CA certs to
+	// trust for this server instead of the system pool (for endpoints whose
+	// served chain roots outside standard Linux trust stores — see certs/).
+	CABundle string `yaml:"ca_bundle,omitempty"`
 }
 
 type Config struct {

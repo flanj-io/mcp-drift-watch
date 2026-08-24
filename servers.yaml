@@ -41,6 +41,7 @@ servers:
     auth: none
     source_of_url: "github.com/visa/mcp (Visa Intelligent Commerce); auth is self-minted JWE bearer gated on VIC+VTS onboarding — not wired. Kept as a status probe"
     status: auth-required
+    ca_bundle: certs/visa-chain.pem
 
   - name: visa-doc
     url: https://mcp.visa.com/mcp/doc
@@ -48,6 +49,7 @@ servers:
     auth: none
     source_of_url: "Visa's documentation MCP server, discovered via the VIC get-docs tool (github.com/visa/mcp); unauthenticated, verified initialize + tools/list 2026-08-24"
     status: ok
+    ca_bundle: certs/visa-chain.pem
 
   - name: linear
     url: https://mcp.linear.app/mcp

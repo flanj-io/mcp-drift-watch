@@ -5,6 +5,8 @@ package fetch
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -175,7 +177,24 @@ func Run(root string, cfg *config.Config, date string) ([]Status, error) {
 func fetchOne(root string, srv config.Server, date string) Status {
 	st := Status{Server: srv.Name, URL: srv.URL}
 
-	httpClient := &http.Client{Timeout: perServerTimeout}
+	base := http.DefaultTransport
+	if srv.CABundle != "" {
+		pem, err := os.ReadFile(filepath.Join(root, srv.CABundle))
+		if err != nil {
+			st.Status = "unreachable"
+			st.Detail = "ca_bundle: " + err.Error()
+			return st
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(pem) {
+			st.Status = "unreachable"
+			st.Detail = "ca_bundle: no certificates parsed from " + srv.CABundle
+			return st
+		}
+		base = &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool}}
+	}
+
+	httpClient := &http.Client{Timeout: perServerTimeout, Transport: base}
 	authValue, err := authorization(srv)
 	if err != nil {
 		st.Status = "auth-required"
@@ -183,7 +202,7 @@ func fetchOne(root string, srv config.Server, date string) Status {
 		return st
 	}
 	if authValue != "" {
-		httpClient.Transport = &authTransport{value: authValue, base: http.DefaultTransport}
+		httpClient.Transport = &authTransport{value: authValue, base: base}
 		st.Authed = true
 	}
 

@@ -57,9 +57,9 @@
   },
   {
     "server": "paypal-sandbox",
-    "url": "https://mcp.sandbox.paypal.com/mcp",
-    "status": "unreachable",
-    "detail": "calling \"initialize\": sending \"initialize\": failed to connect (session ID: ): session not found",
+    "url": "https://mcp.sandbox.paypal.com/sse",
+    "status": "ok",
+    "toolCount": 31,
     "authed": true
   },
   {

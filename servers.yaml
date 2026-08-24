@@ -40,10 +40,10 @@ servers:
     status: auth-required
 
   - name: paypal-sandbox
-    url: https://mcp.sandbox.paypal.com/mcp
-    transport: streamable-http
+    url: https://mcp.sandbox.paypal.com/sse
+    transport: sse
     auth: paypal-sandbox-client-credentials
-    source_of_url: "vendor docs (developer.paypal.com/tools/mcp-server endpoint table); sandbox host, token minted at api-m.sandbox.paypal.com from the sandbox app credentials"
+    source_of_url: "vendor docs (developer.paypal.com/tools/mcp-server endpoint table, /sse); sandbox host speaks legacy HTTP+SSE (with a minted token, /mcp answered 'session not found'), token minted at api-m.sandbox.paypal.com from the sandbox app credentials"
     status: auth-required
 
   - name: visa

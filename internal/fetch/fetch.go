@@ -215,11 +215,15 @@ func fetchOne(root string, srv config.Server, date string) Status {
 	defer cancel()
 
 	client := mcp.NewClient(&mcp.Implementation{Name: "mcp-drift-watch", Version: "0.1.0"}, nil)
-	session, err := client.Connect(ctx, &mcp.StreamableClientTransport{
+	var transport mcp.Transport = &mcp.StreamableClientTransport{
 		Endpoint:             srv.URL,
 		HTTPClient:           httpClient,
 		DisableStandaloneSSE: true,
-	}, nil)
+	}
+	if srv.Transport == "sse" { // legacy HTTP+SSE servers (e.g. PayPal)
+		transport = &mcp.SSEClientTransport{Endpoint: srv.URL, HTTPClient: httpClient}
+	}
+	session, err := client.Connect(ctx, transport, nil)
 	if err != nil {
 		st.Status, st.Detail = classifyErr(err)
 		return st

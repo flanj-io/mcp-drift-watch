@@ -121,15 +121,15 @@
   {
     "server": "visa",
     "url": "https://mcp.visa.com/mcp",
-    "status": "auth-required",
-    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "status": "unreachable",
+    "detail": "calling \"initialize\": sending \"initialize\": rejected by transport: Post \"https://mcp.visa.com/mcp\": tls: failed to verify certificate: x509: certificate signed by unknown authority",
     "authed": false
   },
   {
     "server": "visa-doc",
     "url": "https://mcp.visa.com/mcp/doc",
-    "status": "ok",
-    "toolCount": 1,
+    "status": "unreachable",
+    "detail": "calling \"initialize\": sending \"initialize\": rejected by transport: Post \"https://mcp.visa.com/mcp/doc\": tls: failed to verify certificate: x509: certificate signed by unknown authority",
     "authed": false
   }
 ]

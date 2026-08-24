@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **2026-08-24** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 20 servers watched (11 ok · 8 auth-required · 1 unreachable) · 11 snapshot-days stored · 0 snapshot pairs classified · **0 classified changes** (0 BREAKING · 0 NON_BREAKING · 0 DESCRIPTION)
+As of **2026-08-24** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 20 servers watched (12 ok · 8 auth-required · 0 unreachable) · 12 snapshot-days stored · 0 snapshot pairs classified · **0 classified changes** (0 BREAKING · 0 NON_BREAKING · 0 DESCRIPTION)
 
 Changes require at least 2 snapshot days for a server; a server below that
 line has no classifiable pair yet, and its zeros mean "no history", not "no
@@ -21,7 +21,7 @@ moving, opening up, or breaking is drift signal too.
 | neon | ok | 1 | 0 | 0 | 0 | 0% | yes |
 | notion | auth-required | 0 | 0 | 0 | 0 | — | — |
 | paypal | auth-required | 0 | 0 | 0 | 0 | — | — |
-| paypal-sandbox | unreachable | 0 | 0 | 0 | 0 | — | — |
+| paypal-sandbox | ok | 1 | 0 | 0 | 0 | 0% | yes |
 | plaid | auth-required | 0 | 0 | 0 | 0 | — | — |
 | sentry | ok | 1 | 0 | 0 | 0 | 33.33% | yes |
 | shopify | auth-required | 0 | 0 | 0 | 0 | — | — |
@@ -38,7 +38,6 @@ moving, opening up, or breaking is drift signal too.
 
 - **notion** (`https://mcp.notion.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **paypal** (`https://mcp.paypal.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **paypal-sandbox** (`https://mcp.sandbox.paypal.com/mcp`): unreachable — calling "initialize": sending "initialize": failed to connect (session ID: ): session not found
 - **plaid** (`https://api.dashboard.plaid.com/mcp/`): auth-required — token mint failed: HTTP 400
 - **shopify** (`https://setup.shopify.com/mcp`): auth-required — calling "initialize": sending "initialize": Forbidden
 - **slack** (`https://mcp.slack.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized

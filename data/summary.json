@@ -114,10 +114,20 @@
       "total_changes": 0
     },
     {
+      "server": "paypal-sandbox",
+      "url": "https://mcp.sandbox.paypal.com/mcp",
+      "status": "unreachable",
+      "status_detail": "calling \"initialize\": sending \"initialize\": failed to connect (session ID: ): session not found",
+      "authed": true,
+      "days_observed": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
       "server": "plaid",
       "url": "https://api.dashboard.plaid.com/mcp/",
       "status": "auth-required",
-      "status_detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+      "status_detail": "token mint failed: HTTP 400",
       "authed": false,
       "days_observed": 0,
       "changes_by_class": {},
@@ -153,7 +163,7 @@
       "url": "https://mcp.slack.com/mcp",
       "status": "auth-required",
       "status_detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
-      "authed": false,
+      "authed": true,
       "days_observed": 0,
       "changes_by_class": {},
       "total_changes": 0
@@ -250,10 +260,10 @@
     }
   ],
   "totals": {
-    "servers": 19,
+    "servers": 20,
     "ok": 11,
     "auth_required": 8,
-    "unreachable": 0,
+    "unreachable": 1,
     "snapshot_days": 11,
     "classified_pairs": 0,
     "changes_by_class": {},

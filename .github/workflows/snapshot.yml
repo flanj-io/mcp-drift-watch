@@ -1,0 +1,49 @@
+# Daily contract snapshots. This job fetches and commits to THIS repo only —
+# it never publishes, posts, or opens anything anywhere else. Publishing the
+# dataset is a manual act at launch.
+#
+# Bearer tokens (for servers whose auth is bearer:<NAME> in servers.yaml) live
+# ONLY in Actions secrets. They are passed as env vars to the fetcher, which
+# attaches them as Authorization headers and never writes or logs them.
+name: daily-snapshot
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # daily 04:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Fetch snapshots
+        env:
+          MCP_STRIPE_TOKEN: ${{ secrets.MCP_STRIPE_TOKEN }}
+          MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
+          MCP_HUGGINGFACE_TOKEN: ${{ secrets.MCP_HUGGINGFACE_TOKEN }}
+        run: go run ./cmd/driftwatch fetch
+
+      - name: Commit snapshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add snapshots data
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "snapshot: $(date -u +%F)"
+            git push
+          fi

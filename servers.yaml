@@ -1,0 +1,146 @@
+# mcp-drift-watch seed list.
+#
+# Every entry was verified manually on 2026-08-24 with a real `initialize` +
+# `tools/list` against the endpoint. `status` is the reachability observed in
+# that check — ok | auth-required | unreachable — not an assumption. The daily
+# job re-records live status per run in data/status/<date>.json.
+#
+# auth: `none`, or `bearer:<GitHub-Actions-secret-name>`. Tokens live ONLY in
+# Actions secrets — never in this file, never in any commit or log. When the
+# named secret is unset the fetcher tries the endpoint unauthenticated and
+# records the honest result.
+servers:
+  - name: stripe
+    url: https://mcp.stripe.com
+    transport: streamable-http
+    auth: bearer:MCP_STRIPE_TOKEN
+    source_of_url: "official MCP registry (com.stripe/mcp); docs.stripe.com/mcp documents static bearer (secret API key)"
+    status: auth-required
+
+  - name: github
+    url: https://api.githubcopilot.com/mcp/
+    transport: streamable-http
+    auth: bearer:MCP_GITHUB_TOKEN
+    source_of_url: "vendor docs (github/github-mcp-server docs/remote-server.md); static bearer (PAT) documented"
+    status: auth-required
+
+  - name: paypal
+    url: https://mcp.paypal.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "official MCP registry (com.paypal.mcp/mcp); OAuth-only per WWW-Authenticate"
+    status: auth-required
+
+  - name: visa
+    url: https://mcp.visa.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "probed after vendor announcement (github.com/visa/mcp, Visa Intelligent Commerce); auth mechanism undocumented publicly"
+    status: auth-required
+
+  - name: linear
+    url: https://mcp.linear.app/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "official MCP registry (app.linear/linear); OAuth-only per WWW-Authenticate"
+    status: auth-required
+
+  - name: notion
+    url: https://mcp.notion.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "official MCP registry (com.notion/mcp); OAuth-only per WWW-Authenticate"
+    status: auth-required
+
+  - name: sentry
+    url: https://mcp.sentry.dev/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "vendor docs (docs.sentry.io/product/sentry-mcp); OAuth-only per WWW-Authenticate"
+    status: auth-required
+
+  - name: cloudflare-docs
+    url: https://docs.mcp.cloudflare.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "official MCP registry (com.cloudflare.mcp/mcp); the docs server is Cloudflare's unauthenticated one"
+    status: ok
+
+  - name: atlassian
+    url: https://mcp.atlassian.com/v1/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "official MCP registry (com.atlassian/atlassian-mcp-server); OAuth-only"
+    status: auth-required
+
+  - name: vercel
+    url: https://mcp.vercel.com
+    transport: streamable-http
+    auth: none
+    source_of_url: "official MCP registry (com.vercel/vercel-mcp); OAuth-only"
+    status: auth-required
+
+  - name: huggingface
+    url: https://huggingface.co/mcp
+    transport: streamable-http
+    auth: bearer:MCP_HUGGINGFACE_TOKEN
+    source_of_url: "official MCP registry (co.huggingface/hf-mcp-server); anonymous works, optional HF token widens the tool set"
+    status: ok
+
+  - name: supabase
+    url: https://mcp.supabase.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "official MCP registry (com.supabase/mcp); OAuth-only"
+    status: auth-required
+
+  - name: neon
+    url: https://mcp.neon.tech/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "vendor docs (neon.com/docs/ai/neon-mcp-server); OAuth-only; /sse deprecated Oct 2026"
+    status: auth-required
+
+  - name: square
+    url: https://mcp.squareup.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "vendor docs advertise /sse; probe found streamable /mcp with OAuth WWW-Authenticate — using /mcp"
+    status: auth-required
+
+  - name: shopify
+    url: https://setup.shopify.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "third-party listing only (mcpservers.org), NOT vendor docs; probe returned 403 without WWW-Authenticate (may be bot protection). Vendor's hosted MCP is per-storefront (<store>.myshopify.com/api/mcp); dev-docs MCP is npm-local"
+    status: auth-required
+
+  - name: twilio
+    url: https://mcp.twilio.com/docs
+    transport: streamable-http
+    auth: none
+    source_of_url: "vendor docs (twilio.com/docs/ai/mcp); hosted docs MCP, unauthenticated"
+    status: ok
+
+  - name: plaid
+    url: https://api.dashboard.plaid.com/mcp/sse
+    transport: streamable-http
+    auth: none
+    source_of_url: "vendor docs (plaid.com/docs/resources/mcp); auth is OAuth client_credentials token minting — not wired (needs a decision, see README)"
+    status: auth-required
+
+  - name: slack
+    url: https://mcp.slack.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "vendor docs (Slack MCP GA 2026-02-17); OAuth-only"
+    status: auth-required
+
+# Candidates verified and EXCLUDED (no hosted endpoint exists to snapshot):
+#
+#   worldpay — docs.worldpay.com/access/products/ai/mcp offers "Docs MCP" and
+#              "Gateway MCP", both local/stdio installs; mcp.worldpay.com does
+#              not resolve; access.worldpay.com/mcp -> 404. Verified 2026-08-24.
+#   marqeta  — github.com/marqeta/marqeta-mcp is a local/stdio server run with
+#              the developer's own API credentials; mcp.marqeta.com does not
+#              resolve. Verified 2026-08-24.

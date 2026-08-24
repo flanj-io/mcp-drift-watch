@@ -16,9 +16,9 @@
   {
     "server": "github",
     "url": "https://api.githubcopilot.com/mcp/",
-    "status": "auth-required",
-    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
-    "authed": false
+    "status": "ok",
+    "toolCount": 44,
+    "authed": true
   },
   {
     "server": "huggingface",
@@ -93,9 +93,9 @@
   {
     "server": "stripe",
     "url": "https://mcp.stripe.com",
-    "status": "auth-required",
-    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
-    "authed": false
+    "status": "ok",
+    "toolCount": 9,
+    "authed": true
   },
   {
     "server": "supabase",

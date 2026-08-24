@@ -81,6 +81,10 @@ with your normal git credentials plus `GOPRIVATE=github.com/vinifera-io`
 2. Create a **scoped** API token at id.atlassian.com/manage-profile/security/api-tokens (classic unscoped tokens are rejected). Minimal read scopes (e.g. `read:jira-work`). Forced expiry 1–365 days — calendar the renewal.
 3. Secret value is `email:token` — the fetcher base64s it into `Authorization: Basic ...`. Alternative: an org-admin-created **service account API key** works as plain `Bearer` (switch the entry to `bearer:MCP_ATLASSIAN_SA_KEY` if you go that way).
 
+### apify → secret `MCP_APIFY_TOKEN` *(added 2026-08-24)*
+1. Apify Console → Settings → API & Integrations (`console.apify.com/settings/integrations`) → personal API token (or a scoped token with minimal read permissions).
+2. No expiry unless you set one. Bearer against `https://mcp.apify.com/` unlocks the DEFAULT tool surface (actors + docs categories plus two default actor tools) — the canonical thing to watch. An anonymous mode exists but only for a filtered 4-tool subset via `?tools=`, so we don't use it.
+
 ## Tier 3 — two secrets, token minted per run (2 servers)
 
 ### paypal → secrets `MCP_PAYPAL_CLIENT_ID` + `MCP_PAYPAL_CLIENT_SECRET`
@@ -108,6 +112,9 @@ the documented custom-app path yields a static token:
 - **square** — no client_credentials grant, MCP-client allowlist for registration; static-token acceptance undocumented.
 - **shopify (setup.shopify.com)** — merchant browser-OAuth only (auth-code+PKCE, no registration endpoint). **Open decision:** Shopify's per-storefront MCP (`<store>.myshopify.com/api/mcp`) is unauthenticated and verified working against real merchants — but it watches a *merchant's* surface, is mid-migration (cart tools sunset 2026-08-31; catalog tools moving to `/api/ucp/mcp` behind agent profiles), so adding one is a scope call, not a credential.
 - **visa (VIC `/mcp`)** — fully non-interactive in principle (self-minted JWE bearer: JWT signed with your RSA key, encrypted to Visa's JWKS) but gated on Visa Intelligent Commerce + VTS onboarding (sandbox self-service, production "contact Visa"). If Vinifera enrolls, wiring the `@visa/token-manager` flow is a small adapter.
+- **zoominfo** *(added 2026-08-24)* — official hosted server at `mcp.zoominfo.com/mcp`, but auth is interactive Okta OAuth (auth-code + PKCE, no client_credentials); ZoomInfo explicitly points headless use at their REST API instead. Also note their MCP consumes bulk data credits per call — another reason listing-only status probes are the right posture.
+
+Also evaluated and NOT added: **snowflake** — its "managed MCP server" is a per-account object whose tool spec the customer authors, so there is no vendor-controlled contract surface to watch (documented in servers.yaml's excluded block).
 
 ## Expected end state
 

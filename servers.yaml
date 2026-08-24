@@ -160,6 +160,20 @@ servers:
     source_of_url: "vendor docs (docs.slack.dev/ai/slack-mcp-server); GA 2026-02-17; a user token (xoxp) from your own Slack app with the MCP toggle enabled works as bearer — one-time interactive mint, then static (token rotation off)"
     status: auth-required
 
+  - name: apify
+    url: https://mcp.apify.com/
+    transport: streamable-http
+    auth: bearer:MCP_APIFY_TOKEN
+    source_of_url: "official MCP registry (com.apify/apify-mcp-server) + docs.apify.com/platform/integrations/mcp; static API-token bearer; no query params = the default tool surface (an anonymous mode exists but only for a filtered 4-tool subset, not the canonical surface)"
+    status: auth-required
+
+  - name: zoominfo
+    url: https://mcp.zoominfo.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: "vendor product page (zoominfo.com/solutions/zoominfo-mcp), absent from the MCP registry; interactive Okta OAuth only (auth-code+PKCE, no client_credentials) — vendor points headless use at their REST API instead. Status probe"
+    status: auth-required
+
 # Candidates verified and EXCLUDED (no hosted endpoint exists to snapshot):
 #
 #   worldpay — docs.worldpay.com/access/products/ai/mcp offers "Docs MCP" and
@@ -168,3 +182,9 @@ servers:
 #   marqeta  — github.com/marqeta/marqeta-mcp is a local/stdio server run with
 #              the developer's own API credentials; mcp.marqeta.com does not
 #              resolve. Verified 2026-08-24.
+#   snowflake — the "Snowflake-managed MCP server" (GA 2025-11) is a per-account
+#              schema object whose tool spec the CUSTOMER authors in YAML
+#              (CREATE MCP SERVER ... FROM SPECIFICATION). There is no global
+#              vendor endpoint and no vendor-controlled contract to watch —
+#              snapshotting one would measure our own spec, not Snowflake drift.
+#              Verified 2026-08-24.

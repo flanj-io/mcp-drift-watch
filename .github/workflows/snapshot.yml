@@ -43,6 +43,7 @@ jobs:
           MCP_PAYPAL_CLIENT_SECRET: ${{ secrets.MCP_PAYPAL_CLIENT_SECRET }}
           MCP_PLAID_CLIENT_ID: ${{ secrets.MCP_PLAID_CLIENT_ID }}
           MCP_PLAID_SECRET: ${{ secrets.MCP_PLAID_SECRET }}
+          MCP_APIFY_TOKEN: ${{ secrets.MCP_APIFY_TOKEN }}
         run: go run ./cmd/driftwatch fetch
 
       - name: Commit snapshots

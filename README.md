@@ -34,15 +34,19 @@ SDK** to do a real `initialize` + paginated `tools/list` against every server in
 Snapshots are deterministic (tools sorted by name, date-only, no timestamps),
 so a re-run within the same day is a no-op unless the server itself changed.
 
-Auth: servers documented to accept a **static bearer token** carry
-`auth: bearer:<SECRET_NAME>` in `servers.yaml`; the token lives only in an
-Actions secret of that name and is attached as an `Authorization` header at
-request time — never written to disk, never logged, never committed. Servers
-that are OAuth-only are fetched unauthenticated and recorded `auth-required`;
-their daily status line still accrues signal (endpoints moving, opening up, or
-breaking is itself drift). Wiring anything beyond a static bearer (OAuth flows,
-token minting like Plaid's client_credentials) is an explicit decision to be
-made in chat, not in code.
+Auth: each `servers.yaml` entry declares its mechanism — `bearer:<SECRET>`,
+`sentry-bearer:<SECRET>` (Sentry's custom scheme), `basic:<SECRET>`
+(Atlassian's email:token), or `paypal-client-credentials` /
+`plaid-client-credentials` (a short-lived token minted per run from two
+secrets, per those vendors' documented machine-to-machine flows). Credentials
+live only in Actions secrets, attached as `Authorization` headers at request
+time — never written to disk, never logged, never committed. Entries are inert
+until their secret exists; until then the fetcher tries unauthenticated and
+records the honest `auth-required` status, which itself accrues signal
+(endpoints moving, opening up, or breaking is drift too). Interactive-OAuth-only
+servers (Notion, Vercel, Square, Shopify's setup endpoint, Visa's VIC endpoint)
+stay as daily status probes. **The per-provider setup guide — exactly which
+credential to create where — is [docs/enabling-fetch.md](docs/enabling-fetch.md).**
 
 ## Snapshot format
 

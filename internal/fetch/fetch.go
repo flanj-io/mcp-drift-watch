@@ -5,6 +5,7 @@ package fetch
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -36,15 +37,110 @@ type Status struct {
 	Authed    bool   `json:"authed"` // whether a bearer token was attached this run
 }
 
-type bearerTransport struct {
-	token string
+type authTransport struct {
+	// value is the full Authorization header value (e.g. "Bearer <token>").
+	// It exists only in memory; nothing in this package formats it into
+	// errors, logs, or files.
+	value string
 	base  http.RoundTripper
 }
 
-func (t *bearerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (t *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	req = req.Clone(req.Context())
-	req.Header.Set("Authorization", "Bearer "+t.token)
+	req.Header.Set("Authorization", t.value)
 	return t.base.RoundTrip(req)
+}
+
+// authorization resolves a server's auth config to an Authorization header
+// value. Returns "" (unauthenticated attempt) when the needed secrets are not
+// set. A mint failure returns an error that carries only an HTTP status code,
+// never a response body.
+func authorization(srv config.Server) (value string, err error) {
+	kind, secretName := srv.AuthParts()
+	switch kind {
+	case "none":
+		return "", nil
+	case "bearer", "sentry-bearer":
+		v := os.Getenv(secretName)
+		if v == "" {
+			return "", nil
+		}
+		scheme := "Bearer"
+		if kind == "sentry-bearer" {
+			scheme = "Sentry-Bearer"
+		}
+		return scheme + " " + v, nil
+	case "basic":
+		v := os.Getenv(secretName)
+		if v == "" {
+			return "", nil
+		}
+		return "Basic " + base64.StdEncoding.EncodeToString([]byte(v)), nil
+	case "paypal-client-credentials":
+		id, secret := os.Getenv("MCP_PAYPAL_CLIENT_ID"), os.Getenv("MCP_PAYPAL_CLIENT_SECRET")
+		if id == "" || secret == "" {
+			return "", nil
+		}
+		tok, err := mintPayPal(id, secret)
+		if err != nil {
+			return "", err
+		}
+		return "Bearer " + tok, nil
+	case "plaid-client-credentials":
+		id, secret := os.Getenv("MCP_PLAID_CLIENT_ID"), os.Getenv("MCP_PLAID_SECRET")
+		if id == "" || secret == "" {
+			return "", nil
+		}
+		tok, err := mintPlaid(id, secret)
+		if err != nil {
+			return "", err
+		}
+		return "Bearer " + tok, nil
+	}
+	return "", fmt.Errorf("unknown auth kind %q", kind) // unreachable: config.Load validates
+}
+
+// mintPayPal exchanges REST-app client credentials for a short-lived access
+// token (developer.paypal.com/api/rest/authentication, ~8h TTL).
+func mintPayPal(id, secret string) (string, error) {
+	req, _ := http.NewRequest("POST", "https://api-m.paypal.com/v1/oauth2/token",
+		strings.NewReader("grant_type=client_credentials"))
+	req.SetBasicAuth(id, secret)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	return mintToken(req)
+}
+
+// mintPlaid exchanges dashboard credentials for a 15-minute token with the
+// mcp:dashboard scope (plaid.com/docs/resources/mcp). Minted fresh per run.
+func mintPlaid(id, secret string) (string, error) {
+	body, _ := json.Marshal(map[string]string{
+		"client_id":     id,
+		"client_secret": secret,
+		"grant_type":    "client_credentials",
+		"scope":         "mcp:dashboard",
+	})
+	req, _ := http.NewRequest("POST", "https://production.plaid.com/oauth/token", strings.NewReader(string(body)))
+	req.Header.Set("Content-Type", "application/json")
+	return mintToken(req)
+}
+
+func mintToken(req *http.Request) (string, error) {
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("token mint failed: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("token mint failed: HTTP %d", resp.StatusCode)
+	}
+	var out struct {
+		AccessToken string `json:"access_token"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil || out.AccessToken == "" {
+		return "", errors.New("token mint failed: no access_token in response")
+	}
+	return out.AccessToken, nil
 }
 
 // Run fetches all servers concurrently, writes snapshots for reachable ones,
@@ -80,11 +176,15 @@ func fetchOne(root string, srv config.Server, date string) Status {
 	st := Status{Server: srv.Name, URL: srv.URL}
 
 	httpClient := &http.Client{Timeout: perServerTimeout}
-	if secret := srv.BearerSecretName(); secret != "" {
-		if token := os.Getenv(secret); token != "" {
-			httpClient.Transport = &bearerTransport{token: token, base: http.DefaultTransport}
-			st.Authed = true
-		}
+	authValue, err := authorization(srv)
+	if err != nil {
+		st.Status = "auth-required"
+		st.Detail = err.Error() // mint errors carry a status code only, never a body or secret
+		return st
+	}
+	if authValue != "" {
+		httpClient.Transport = &authTransport{value: authValue, base: http.DefaultTransport}
+		st.Authed = true
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), perServerTimeout)

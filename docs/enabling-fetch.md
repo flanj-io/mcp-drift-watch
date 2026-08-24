@@ -1,0 +1,98 @@
+# Enabling authenticated fetch, provider by provider
+
+Everything code-side is already wired: each entry in `servers.yaml` names its
+auth mechanism and Actions-secret name(s), and the fetcher activates them the
+moment the secrets exist. **The only remaining work is creating credentials in
+each vendor console and adding them as repo Actions secrets** — nothing here
+requires a code change. All auth mechanics below were verified against official
+vendor docs plus live endpoint probes on 2026-08-24 (agents' findings; sources
+in the per-provider notes).
+
+Add a secret either in the repo UI (Settings → Secrets and variables → Actions)
+or with `gh secret set <NAME> --repo vinifera-io/mcp-drift-watch` (prompts for
+the value; never paste tokens into shell history via `-b`).
+
+Principles: least-privilege everything — we only call `initialize` +
+`tools/list`, never a tool, so zero-permission credentials are the right choice
+everywhere they're possible. Prefer non-expiring credentials where the vendor
+allows; where expiry is forced, calendar the renewal.
+
+## Tier 1 — works today, no action (5 servers)
+
+| Server | Why |
+|---|---|
+| cloudflare-docs | unauthenticated by design |
+| twilio (docs) | unauthenticated by design |
+| huggingface | anonymous IS the canonical surface — deliberately no token: an authenticated request returns the *account's configured* tool set, which is the wrong thing to measure |
+| visa-doc | Visa's documentation MCP server, unauthenticated (found 2026-08-24) |
+| visa (VIC `/mcp`) | stays a daily status probe — see Tier 4 |
+
+## Tier 2 — create a static credential, add one secret (7 servers)
+
+### stripe → secret `MCP_STRIPE_TOKEN`
+1. Dashboard → Developers → API keys (`dashboard.stripe.com/apikeys`; use the `/test/` sandbox variant to keep risk at zero).
+2. **Create restricted key** → "start from zero permissions" → leave every permission at **None** → create (2FA prompt) → copy the `rk_test_...` / `rk_live_...` key.
+3. Restricted keys are the documented bearer path for non-OAuth MCP clients. No expiry. Check `dashboard.stripe.com/settings/mcp` isn't restricting MCP access. Zero-permission acceptance of `tools/list` is likely but unverified — if the first run still says auth-required, add a single read permission and re-run.
+
+### github → secret `MCP_GITHUB_TOKEN`
+1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token.
+2. Repository access: **Public repositories**; Permissions: none. Expiry: up to 366 days (calendar the renewal) — or classic PAT with no scopes if you prefer non-expiring.
+3. PAT bearer is officially documented; no Copilot seat needed for listing. Readonly endpoint variants exist (`.../mcp/readonly`) but we deliberately watch the default `/mcp/` surface.
+
+### linear → secret `MCP_LINEAR_API_KEY`
+1. Linear → Settings → Account → Security & Access → Personal API keys → New API key.
+2. Permissions: **Read** only. No expiry unless you set one.
+3. `Bearer lin_api_...` is officially documented for `mcp.linear.app/mcp`. Key acts as your user. If workspace admins disabled member API keys, an admin must create it.
+
+### sentry → secret `MCP_SENTRY_TOKEN`
+1. sentry.io → account menu → User auth tokens → create token with scopes `org:read` + `project:read`.
+2. Long-lived until revoked.
+3. The hosted server requires the custom scheme `Authorization: Sentry-Bearer <token>` (plain `Bearer` is reserved for its OAuth tokens) — the fetcher's `sentry-bearer` auth kind handles this; just add the raw token as the secret.
+
+### supabase → secret `MCP_SUPABASE_PAT`
+1. Dashboard → Account → Access tokens (`supabase.com/dashboard/account/tokens`) → generate (`sbp_...`), minimal scopes, expiry up to "never".
+2. PAT-as-bearer for CI is verbatim in Supabase's MCP docs. Note a broad PAT can reach every project the account can — scope it, or use a dedicated account.
+
+### neon → secret `MCP_NEON_API_KEY`
+1. Console → Org Settings → API keys → create a **project-scoped** key (Editor-level, one project), or a personal key under Account settings.
+2. No expiry (revoke to kill). API-key bearer is officially documented; works only on `/mcp` (which we use), not the deprecated `/sse`.
+
+### atlassian → secret `MCP_ATLASSIAN_BASIC` (value: `you@example.com:API_TOKEN`)
+1. **Org admin first**: enable API-token auth for the Rovo MCP Server (off by default) — admin.atlassian.com, per support.atlassian.com/atlassian-rovo-mcp-server "Configuring authentication via API token" (feature is preview, announced 2026-02).
+2. Create a **scoped** API token at id.atlassian.com/manage-profile/security/api-tokens (classic unscoped tokens are rejected). Minimal read scopes (e.g. `read:jira-work`). Forced expiry 1–365 days — calendar the renewal.
+3. Secret value is `email:token` — the fetcher base64s it into `Authorization: Basic ...`. Alternative: an org-admin-created **service account API key** works as plain `Bearer` (switch the entry to `bearer:MCP_ATLASSIAN_SA_KEY` if you go that way).
+
+## Tier 3 — two secrets, token minted per run (2 servers)
+
+### paypal → secrets `MCP_PAYPAL_CLIENT_ID` + `MCP_PAYPAL_CLIENT_SECRET`
+1. developer.paypal.com/dashboard → Apps & Credentials → **Live** → Create App → copy client ID + secret.
+2. The fetcher mints an ~8h access token per run via `api-m.paypal.com/v1/oauth2/token` (client_credentials) and sends it as bearer — exactly the flow PayPal's MCP docs prescribe for non-OAuth clients. No interactive step, ever.
+3. Caveat: PayPal's docs mention a `/http` path that currently 404s; we use the live `/mcp`. If the first authenticated run still 401s, try the documented `/sse` path before assuming credential trouble.
+
+### plaid → secrets `MCP_PLAID_CLIENT_ID` + `MCP_PLAID_SECRET`
+1. dashboard.plaid.com → Developers → Keys → client ID + **Production** secret. (Hard gate: your team must be approved for Production with ≥1 product — there is no sandbox MCP.)
+2. The fetcher mints a 15-minute token per run via `production.plaid.com/oauth/token` with scope `mcp:dashboard` and sends it as bearer — verbatim from Plaid's MCP docs. Tools are read-only dashboard diagnostics.
+
+## Tier 3½ — one interactive mint, then static (1 server)
+
+### slack → secret `MCP_SLACK_USER_TOKEN`
+Slack's MCP server only accepts its four partner clients for end-user OAuth, but
+the documented custom-app path yields a static token:
+1. Create a Slack app (api.slack.com/apps) in the workspace; in the app config, **Agents** section → toggle ON "Slack Model Context Protocol (MCP) Server"; keep `token_rotation_enabled: false` (the docs' sample manifest does).
+2. Add minimal user scopes (e.g. `search:read.public`), install the app (subject to workspace app-approval policy), and complete the user-OAuth flow **once** in a browser to obtain the `xoxp-...` user token.
+3. That token doesn't expire (rotation off) — store it as the secret. It's workspace- and user-bound; use a low-privilege account. Bot (`xoxb`) tokens are not documented to work.
+
+## Tier 4 — no non-interactive path exists today (5 entries, kept as daily status probes)
+
+- **notion** — vendor FAQ is explicit: non-interactive authorization "Not yet". Revisit when that changes; the daily probe will show if the endpoint's auth posture moves.
+- **vercel** — interactive OAuth with an *approved-client allowlist*; probes confirm API tokens are ignored outright.
+- **square** — no client_credentials grant, MCP-client allowlist for registration; static-token acceptance undocumented.
+- **shopify (setup.shopify.com)** — merchant browser-OAuth only (auth-code+PKCE, no registration endpoint). **Open decision:** Shopify's per-storefront MCP (`<store>.myshopify.com/api/mcp`) is unauthenticated and verified working against real merchants — but it watches a *merchant's* surface, is mid-migration (cart tools sunset 2026-08-31; catalog tools moving to `/api/ucp/mcp` behind agent profiles), so adding one is a scope call, not a credential.
+- **visa (VIC `/mcp`)** — fully non-interactive in principle (self-minted JWE bearer: JWT signed with your RSA key, encrypted to Visa's JWKS) but gated on Visa Intelligent Commerce + VTS onboarding (sandbox self-service, production "contact Visa"). If Vinifera enrolls, wiring the `@visa/token-manager` flow is a small adapter.
+
+## Expected end state
+
+With all Tier 2 + 3 + 3½ secrets in place: **15 of 20 entries snapshotting
+daily** (5 already-ok + 7 static + 2 minted + 1 Slack), the remaining 5 accruing
+daily reachability status honestly. Every secret is env-only; a leaked repo
+never leaks a credential.

@@ -33,7 +33,16 @@ jobs:
         env:
           MCP_STRIPE_TOKEN: ${{ secrets.MCP_STRIPE_TOKEN }}
           MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
-          MCP_HUGGINGFACE_TOKEN: ${{ secrets.MCP_HUGGINGFACE_TOKEN }}
+          MCP_LINEAR_API_KEY: ${{ secrets.MCP_LINEAR_API_KEY }}
+          MCP_SENTRY_TOKEN: ${{ secrets.MCP_SENTRY_TOKEN }}
+          MCP_ATLASSIAN_BASIC: ${{ secrets.MCP_ATLASSIAN_BASIC }}
+          MCP_SUPABASE_PAT: ${{ secrets.MCP_SUPABASE_PAT }}
+          MCP_NEON_API_KEY: ${{ secrets.MCP_NEON_API_KEY }}
+          MCP_SLACK_USER_TOKEN: ${{ secrets.MCP_SLACK_USER_TOKEN }}
+          MCP_PAYPAL_CLIENT_ID: ${{ secrets.MCP_PAYPAL_CLIENT_ID }}
+          MCP_PAYPAL_CLIENT_SECRET: ${{ secrets.MCP_PAYPAL_CLIENT_SECRET }}
+          MCP_PLAID_CLIENT_ID: ${{ secrets.MCP_PLAID_CLIENT_ID }}
+          MCP_PLAID_SECRET: ${{ secrets.MCP_PLAID_SECRET }}
         run: go run ./cmd/driftwatch fetch
 
       - name: Commit snapshots

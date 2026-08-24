@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **2026-08-24** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 22 servers watched (12 ok · 10 auth-required · 0 unreachable) · 12 snapshot-days stored · 0 snapshot pairs classified · **0 classified changes** (0 BREAKING · 0 NON_BREAKING · 0 DESCRIPTION)
+As of **2026-08-24** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 22 servers watched (13 ok · 9 auth-required · 0 unreachable) · 13 snapshot-days stored · 0 snapshot pairs classified · **0 classified changes** (0 BREAKING · 0 NON_BREAKING · 0 DESCRIPTION)
 
 Changes require at least 2 snapshot days for a server; a server below that
 line has no classifiable pair yet, and its zeros mean "no history", not "no
@@ -13,7 +13,7 @@ moving, opening up, or breaking is drift signal too.
 
 | Server | Status (latest) | Days observed | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
 |---|---|---:|---:|---:|---:|---:|---|
-| apify | auth-required | 0 | 0 | 0 | 0 | — | — |
+| apify | ok | 1 | 0 | 0 | 0 | 100% | no |
 | atlassian | ok | 1 | 0 | 0 | 0 | 0% | yes |
 | cloudflare-docs | ok | 1 | 0 | 0 | 0 | 50% | yes |
 | github | ok | 1 | 0 | 0 | 0 | 0% | no |
@@ -38,10 +38,9 @@ moving, opening up, or breaking is drift signal too.
 
 ## Non-ok servers, latest run detail
 
-- **apify** (`https://mcp.apify.com/`): auth-required — tools/list: calling "tools/list": sending "tools/list": Unauthorized
 - **notion** (`https://mcp.notion.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **paypal** (`https://mcp.paypal.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **plaid** (`https://api.dashboard.plaid.com/mcp/`): auth-required — token mint failed: HTTP 400
+- **plaid** (`https://api.dashboard.plaid.com/mcp/`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **shopify** (`https://setup.shopify.com/mcp`): auth-required — calling "initialize": sending "initialize": Forbidden
 - **slack** (`https://mcp.slack.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **square** (`https://mcp.squareup.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized

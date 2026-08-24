@@ -78,12 +78,16 @@ func authorization(srv config.Server) (value string, err error) {
 			return "", nil
 		}
 		return "Basic " + base64.StdEncoding.EncodeToString([]byte(v)), nil
-	case "paypal-client-credentials":
+	case "paypal-client-credentials", "paypal-sandbox-client-credentials":
 		id, secret := os.Getenv("MCP_PAYPAL_CLIENT_ID"), os.Getenv("MCP_PAYPAL_CLIENT_SECRET")
 		if id == "" || secret == "" {
 			return "", nil
 		}
-		tok, err := mintPayPal(id, secret)
+		host := "api-m.paypal.com"
+		if kind == "paypal-sandbox-client-credentials" {
+			host = "api-m.sandbox.paypal.com"
+		}
+		tok, err := mintPayPal(host, id, secret)
 		if err != nil {
 			return "", err
 		}
@@ -103,9 +107,10 @@ func authorization(srv config.Server) (value string, err error) {
 }
 
 // mintPayPal exchanges REST-app client credentials for a short-lived access
-// token (developer.paypal.com/api/rest/authentication, ~8h TTL).
-func mintPayPal(id, secret string) (string, error) {
-	req, _ := http.NewRequest("POST", "https://api-m.paypal.com/v1/oauth2/token",
+// token (developer.paypal.com/api/rest/authentication, ~8h TTL). host selects
+// the live vs sandbox environment; credentials are environment-specific.
+func mintPayPal(host, id, secret string) (string, error) {
+	req, _ := http.NewRequest("POST", "https://"+host+"/v1/oauth2/token",
 		strings.NewReader("grant_type=client_credentials"))
 	req.SetBasicAuth(id, secret)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

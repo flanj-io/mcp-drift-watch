@@ -63,7 +63,7 @@ func Load(path string) (*Config, error) {
 		}
 		kind, secret := s.AuthParts()
 		switch kind {
-		case "none", "paypal-client-credentials", "plaid-client-credentials":
+		case "none", "paypal-client-credentials", "paypal-sandbox-client-credentials", "plaid-client-credentials":
 			if secret != "" {
 				return nil, fmt.Errorf("%s: server %q: auth kind %q takes no secret name", path, s.Name, kind)
 			}

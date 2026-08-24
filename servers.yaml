@@ -28,11 +28,22 @@ servers:
     source_of_url: "vendor docs (github/github-mcp-server docs/remote-server.md); PAT bearer documented (classic or fine-grained)"
     status: auth-required
 
+  # The MCP_PAYPAL_* secrets currently hold SANDBOX app credentials (2026-08-24),
+  # so paypal-sandbox does the minting and the production entry is a plain
+  # status probe. When a Live app's credentials replace the secrets, flip this
+  # entry's auth back to paypal-client-credentials.
   - name: paypal
     url: https://mcp.paypal.com/mcp
     transport: streamable-http
-    auth: paypal-client-credentials
+    auth: none
     source_of_url: "official MCP registry (com.paypal.mcp/mcp); developer.paypal.com/tools/mcp-server documents connecting with a client_credentials-minted REST access token as bearer (docs' /http path 404s; /mcp is live)"
+    status: auth-required
+
+  - name: paypal-sandbox
+    url: https://mcp.sandbox.paypal.com/mcp
+    transport: streamable-http
+    auth: paypal-sandbox-client-credentials
+    source_of_url: "vendor docs (developer.paypal.com/tools/mcp-server endpoint table); sandbox host, token minted at api-m.sandbox.paypal.com from the sandbox app credentials"
     status: auth-required
 
   - name: visa

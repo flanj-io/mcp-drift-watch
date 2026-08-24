@@ -2,9 +2,9 @@
   {
     "server": "atlassian",
     "url": "https://mcp.atlassian.com/v1/mcp",
-    "status": "auth-required",
-    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
-    "authed": false
+    "status": "ok",
+    "toolCount": 45,
+    "authed": true
   },
   {
     "server": "cloudflare-docs",
@@ -30,16 +30,16 @@
   {
     "server": "linear",
     "url": "https://mcp.linear.app/mcp",
-    "status": "auth-required",
-    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
-    "authed": false
+    "status": "ok",
+    "toolCount": 53,
+    "authed": true
   },
   {
     "server": "neon",
     "url": "https://mcp.neon.tech/mcp",
-    "status": "auth-required",
-    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
-    "authed": false
+    "status": "ok",
+    "toolCount": 35,
+    "authed": true
   },
   {
     "server": "notion",
@@ -65,9 +65,9 @@
   {
     "server": "sentry",
     "url": "https://mcp.sentry.dev/mcp",
-    "status": "auth-required",
-    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
-    "authed": false
+    "status": "ok",
+    "toolCount": 9,
+    "authed": true
   },
   {
     "server": "shopify",
@@ -100,9 +100,9 @@
   {
     "server": "supabase",
     "url": "https://mcp.supabase.com/mcp",
-    "status": "auth-required",
-    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
-    "authed": false
+    "status": "ok",
+    "toolCount": 29,
+    "authed": true
   },
   {
     "server": "twilio",

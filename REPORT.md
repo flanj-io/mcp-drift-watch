@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **2026-08-24** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 19 servers watched (6 ok · 13 auth-required · 0 unreachable) · 6 snapshot-days stored · 0 snapshot pairs classified · **0 classified changes** (0 BREAKING · 0 NON_BREAKING · 0 DESCRIPTION)
+As of **2026-08-24** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 19 servers watched (11 ok · 8 auth-required · 0 unreachable) · 11 snapshot-days stored · 0 snapshot pairs classified · **0 classified changes** (0 BREAKING · 0 NON_BREAKING · 0 DESCRIPTION)
 
 Changes require at least 2 snapshot days for a server; a server below that
 line has no classifiable pair yet, and its zeros mean "no history", not "no
@@ -13,21 +13,21 @@ moving, opening up, or breaking is drift signal too.
 
 | Server | Status (latest) | Days observed | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
 |---|---|---:|---:|---:|---:|---:|---|
-| atlassian | auth-required | 0 | 0 | 0 | 0 | — | — |
+| atlassian | ok | 1 | 0 | 0 | 0 | 0% | yes |
 | cloudflare-docs | ok | 1 | 0 | 0 | 0 | 50% | yes |
 | github | ok | 1 | 0 | 0 | 0 | 0% | no |
 | huggingface | ok | 1 | 0 | 0 | 0 | 50% | no |
-| linear | auth-required | 0 | 0 | 0 | 0 | — | — |
-| neon | auth-required | 0 | 0 | 0 | 0 | — | — |
+| linear | ok | 1 | 0 | 0 | 0 | 0% | yes |
+| neon | ok | 1 | 0 | 0 | 0 | 0% | yes |
 | notion | auth-required | 0 | 0 | 0 | 0 | — | — |
 | paypal | auth-required | 0 | 0 | 0 | 0 | — | — |
 | plaid | auth-required | 0 | 0 | 0 | 0 | — | — |
-| sentry | auth-required | 0 | 0 | 0 | 0 | — | — |
+| sentry | ok | 1 | 0 | 0 | 0 | 33.33% | yes |
 | shopify | auth-required | 0 | 0 | 0 | 0 | — | — |
 | slack | auth-required | 0 | 0 | 0 | 0 | — | — |
 | square | auth-required | 0 | 0 | 0 | 0 | — | — |
 | stripe | ok | 1 | 0 | 0 | 0 | 77.77% | no |
-| supabase | auth-required | 0 | 0 | 0 | 0 | — | — |
+| supabase | ok | 1 | 0 | 0 | 0 | 0% | no |
 | twilio | ok | 1 | 0 | 0 | 0 | 0% | no |
 | vercel | auth-required | 0 | 0 | 0 | 0 | — | — |
 | visa | auth-required | 0 | 0 | 0 | 0 | — | — |
@@ -35,17 +35,12 @@ moving, opening up, or breaking is drift signal too.
 
 ## Non-ok servers, latest run detail
 
-- **atlassian** (`https://mcp.atlassian.com/v1/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **linear** (`https://mcp.linear.app/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **neon** (`https://mcp.neon.tech/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **notion** (`https://mcp.notion.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **paypal** (`https://mcp.paypal.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **plaid** (`https://api.dashboard.plaid.com/mcp/`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **sentry** (`https://mcp.sentry.dev/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **shopify** (`https://setup.shopify.com/mcp`): auth-required — calling "initialize": sending "initialize": Forbidden
 - **slack** (`https://mcp.slack.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **square** (`https://mcp.squareup.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **supabase** (`https://mcp.supabase.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **vercel** (`https://mcp.vercel.com`): auth-required — calling "initialize": sending "initialize": Unauthorized
 - **visa** (`https://mcp.visa.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
 

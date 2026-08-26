@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **2026-08-25** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 22 servers watched (13 ok · 9 auth-required · 0 unreachable) · 26 snapshot-days stored · 13 snapshot pairs classified · **42 classified changes** (0 BREAKING · 41 NON_BREAKING · 1 DESCRIPTION)
+As of **2026-08-26** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 22 servers watched (13 ok · 9 auth-required · 0 unreachable) · 39 snapshot-days stored · 26 snapshot pairs classified · **157 classified changes** (3 BREAKING · 150 NON_BREAKING · 4 DESCRIPTION)
 
 Changes require at least 2 snapshot days for a server; a server below that
 line has no classifiable pair yet, and its zeros mean "no history", not "no
@@ -13,27 +13,27 @@ moving, opening up, or breaking is drift signal too.
 
 | Server | Status (latest) | Days observed | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
 |---|---|---:|---:|---:|---:|---:|---|
-| apify | ok | 2 | 0 | 38 | 0 | 100% | no |
-| atlassian | ok | 2 | 0 | 0 | 0 | 0% | yes |
-| cloudflare-docs | ok | 2 | 0 | 0 | 0 | 50% | yes |
-| github | ok | 2 | 0 | 0 | 0 | 0% | no |
-| huggingface | ok | 2 | 0 | 0 | 0 | 50% | no |
-| linear | ok | 2 | 0 | 2 | 0 | 0% | yes |
-| neon | ok | 2 | 0 | 1 | 1 | 0% | yes |
+| apify | ok | 3 | 3 | 144 | 2 | 100% | no |
+| atlassian | ok | 3 | 0 | 0 | 0 | 0% | yes |
+| cloudflare-docs | ok | 3 | 0 | 0 | 0 | 50% | yes |
+| github | ok | 3 | 0 | 3 | 0 | 0% | no |
+| huggingface | ok | 3 | 0 | 0 | 1 | 50% | no |
+| linear | ok | 3 | 0 | 2 | 0 | 0% | yes |
+| neon | ok | 3 | 0 | 1 | 1 | 0% | yes |
 | notion | auth-required | 0 | 0 | 0 | 0 | — | — |
 | paypal | auth-required | 0 | 0 | 0 | 0 | — | — |
-| paypal-sandbox | ok | 2 | 0 | 0 | 0 | 0% | yes |
+| paypal-sandbox | ok | 3 | 0 | 0 | 0 | 0% | yes |
 | plaid | auth-required | 0 | 0 | 0 | 0 | — | — |
-| sentry | ok | 2 | 0 | 0 | 0 | 33.33% | yes |
+| sentry | ok | 3 | 0 | 0 | 0 | 33.33% | yes |
 | shopify | auth-required | 0 | 0 | 0 | 0 | — | — |
 | slack | auth-required | 0 | 0 | 0 | 0 | — | — |
 | square | auth-required | 0 | 0 | 0 | 0 | — | — |
-| stripe | ok | 2 | 0 | 0 | 0 | 77.77% | no |
-| supabase | ok | 2 | 0 | 0 | 0 | 0% | no |
-| twilio | ok | 2 | 0 | 0 | 0 | 0% | no |
+| stripe | ok | 3 | 0 | 0 | 0 | 77.77% | no |
+| supabase | ok | 3 | 0 | 0 | 0 | 0% | no |
+| twilio | ok | 3 | 0 | 0 | 0 | 0% | no |
 | vercel | auth-required | 0 | 0 | 0 | 0 | — | — |
 | visa | auth-required | 0 | 0 | 0 | 0 | — | — |
-| visa-doc | ok | 2 | 0 | 0 | 0 | 0% | yes |
+| visa-doc | ok | 3 | 0 | 0 | 0 | 0% | yes |
 | zoominfo | auth-required | 0 | 0 | 0 | 0 | — | — |
 
 ## Non-ok servers, latest run detail

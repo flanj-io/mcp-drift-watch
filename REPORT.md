@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **2026-08-27** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 61 candidate servers · 90 snapshot-days stored · **245 classified changes** (14 BREAKING · 225 NON_BREAKING · 6 DESCRIPTION)
+As of **2026-08-27** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 61 candidate servers · 91 snapshot-days stored · **245 classified changes** (14 BREAKING · 225 NON_BREAKING · 6 DESCRIPTION)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes
@@ -33,6 +33,7 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | fiatdock-fiatdock-mcp | 1 | 0 | 0 | 0 | 0 | 100% | yes |
 | fodda-deep-research | 1 | 0 | 0 | 0 | 0 | 0% | yes |
 | fusionauth-mcp-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
+| gh-vonage-vonage-documentation-mcp | 1 | 0 | 0 | 0 | 0 | 0% | yes |
 | gingerguide-catalog | 1 | 0 | 0 | 0 | 0 | 0% | no |
 | github | 4 | 3 | 0 | 3 | 0 | 0% | no |
 | guide-capitol-capitolguide | 1 | 0 | 0 | 0 | 0 | 0% | no |
@@ -43,7 +44,6 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | invokera-book-search | 1 | 0 | 0 | 0 | 0 | 0% | no |
 | jojapi-best-keyword-research-api | 1 | 0 | 0 | 0 | 0 | 0% | no |
 | linear | 4 | 3 | 0 | 2 | 1 | 0% | yes |
-| liz6-docs | 1 | 0 | 0 | 0 | 0 | 100% | no |
 | microsoft-microsoft-learn-mcp | 1 | 0 | 0 | 0 | 0 | 66.66% | yes |
 | mintmcp-docs | 1 | 0 | 0 | 0 | 0 | 100% | yes |
 | moltlinestudio-research | 1 | 0 | 0 | 0 | 0 | 100% | yes |

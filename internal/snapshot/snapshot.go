@@ -27,10 +27,20 @@ type Snapshot struct {
 	OutputSchemaCoveragePct float64             `json:"outputSchemaCoveragePct"`
 	// Tools holds the server's tool definitions as received (the SDK keeps
 	// inputSchema/outputSchema as raw-decoded JSON, not re-inferred structs).
+	// It is never nil: a server with no tools must serialize as [], not null,
+	// or the snapshot stops being a valid tools/list payload (see New).
 	Tools []*mcp.Tool `json:"tools"`
 }
 
 func New(name, url, date string, init *mcp.InitializeResult, tools []*mcp.Tool) *Snapshot {
+	// A server that lists no tools is a real, snapshotable answer — but the
+	// zero value of a slice marshals to null, and a snapshot whose "tools" is
+	// null is no longer parseable as a tools/list payload (the classifier's
+	// loader reads this file back through contract.ParseToolsList). Normalize
+	// to an empty slice so an empty contract round-trips.
+	if tools == nil {
+		tools = []*mcp.Tool{}
+	}
 	sort.Slice(tools, func(i, j int) bool { return tools[i].Name < tools[j].Name })
 	withOutput := 0
 	for _, t := range tools {

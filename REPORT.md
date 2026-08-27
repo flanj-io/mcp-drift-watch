@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **2026-08-27** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 61 candidate servers · 52 snapshot-days stored · **182 classified changes** (7 BREAKING · 169 NON_BREAKING · 6 DESCRIPTION)
+As of **2026-08-27** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 61 candidate servers · 90 snapshot-days stored · **245 classified changes** (14 BREAKING · 225 NON_BREAKING · 6 DESCRIPTION)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes
@@ -13,21 +13,59 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 
 | Server | Observation days | Comparison pairs | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
 |---|---:|---:|---:|---:|---:|---:|---|
-| apify | 4 | 3 | 7 | 163 | 2 | 100% | no |
+| agendaforge-docs | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| ainetcafe-netcafe-docs | 1 | 0 | 0 | 0 | 0 | 69.56% | no |
+| apify | 4 | 3 | 14 | 219 | 2 | 100% | no |
+| applivery-docs-mcp | 1 | 0 | 0 | 0 | 0 | 75% | yes |
 | atlassian | 4 | 3 | 0 | 0 | 0 | 0% | yes |
+| auteng-docs | 1 | 0 | 0 | 0 | 0 | 100% | no |
+| betslipdoctor-mcp | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| biz-yappy-yappy-docs | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| blockrazor-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
+| brainiall-documents | 1 | 0 | 0 | 0 | 0 | 0% | yes |
 | cloudflare-docs | 4 | 3 | 0 | 0 | 0 | 50% | yes |
+| deepsearch-deepsearch | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| devexpress-docs | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| dnsdoctor-dns-doctor | 1 | 0 | 0 | 0 | 0 | 100% | no |
+| docimprint-api | 1 | 0 | 0 | 0 | 0 | 100% | yes |
+| docs-md-markdown-share | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| docwand-pdf | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| fiatdock-fiatdock-mcp | 1 | 0 | 0 | 0 | 0 | 100% | yes |
+| fodda-deep-research | 1 | 0 | 0 | 0 | 0 | 0% | yes |
+| fusionauth-mcp-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
+| gingerguide-catalog | 1 | 0 | 0 | 0 | 0 | 0% | no |
 | github | 4 | 3 | 0 | 3 | 0 | 0% | no |
+| guide-capitol-capitolguide | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| htagai-htag-docs | 1 | 0 | 0 | 0 | 0 | 100% | no |
 | huggingface | 4 | 3 | 0 | 0 | 1 | 50% | no |
+| imbawallet-agent-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
+| infobip-mcp | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| invokera-book-search | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| jojapi-best-keyword-research-api | 1 | 0 | 0 | 0 | 0 | 0% | no |
 | linear | 4 | 3 | 0 | 2 | 1 | 0% | yes |
+| liz6-docs | 1 | 0 | 0 | 0 | 0 | 100% | no |
+| microsoft-microsoft-learn-mcp | 1 | 0 | 0 | 0 | 0 | 66.66% | yes |
+| mintmcp-docs | 1 | 0 | 0 | 0 | 0 | 100% | yes |
+| moltlinestudio-research | 1 | 0 | 0 | 0 | 0 | 100% | yes |
 | neon | 4 | 3 | 0 | 1 | 1 | 0% | yes |
+| ntop-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
 | paypal-sandbox | 4 | 3 | 0 | 0 | 0 | 0% | yes |
+| politicalcomms-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
+| redpanda-docs-mcp | 1 | 0 | 0 | 0 | 0 | 0% | yes |
+| roxyapi-docs | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| searchcode-mcp | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| seatcanvas-seatcanvas | 1 | 0 | 0 | 0 | 0 | 100% | yes |
 | sentry | 4 | 3 | 0 | 0 | 1 | 33.33% | yes |
+| soracom-knowledge | 1 | 0 | 0 | 0 | 0 | 0% | yes |
 | stripe | 4 | 3 | 0 | 0 | 0 | 77.77% | no |
 | supabase | 4 | 3 | 0 | 0 | 0 | 0% | no |
+| trendsapi-market-research | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| trysonar-sonar | 1 | 0 | 0 | 0 | 0 | 0% | no |
 | twilio | 4 | 3 | 0 | 0 | 0 | 0% | no |
 | visa-doc | 4 | 3 | 0 | 0 | 0 | 0% | yes |
+| wiselyenterprisesllc-x402-agent-paym | 1 | 0 | 0 | 0 | 0 | 0% | no |
 
-Drift rate over the reported set: **182 classified changes across 39 comparison pairs** (4.67 per pair) · 9 of 39 pairs carried at least one change (23.08%) · 7 BREAKING · 169 NON_BREAKING · 6 DESCRIPTION.
+Drift rate over the reported set: **245 classified changes across 39 comparison pairs** (6.28 per pair) · 9 of 39 pairs carried at least one change (23.08%) · 14 BREAKING · 225 NON_BREAKING · 6 DESCRIPTION.
 
 18 of 61 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 0 unreachable.
 9 of those 18 are snapshotted daily with credentials attached.

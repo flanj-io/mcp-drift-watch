@@ -1,0 +1,541 @@
+<title>MCP Contract Drift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;600&display=swap">
+<style>
+  :root {
+    --ground: #f7f8fa;
+    --surface: #ffffff;
+    --surface-sunk: #eef1f5;
+    --ink: #10151c;
+    --ink-soft: #48545f;
+    --ink-faint: #76828d;
+    --rule: #dde3ea;
+    --rule-soft: #eaeef3;
+    --accent: #0e7c86;
+    --accent-ink: #0a5c64;
+    --accent-wash: #e2f0f1;
+    --breaking: #b3423a;
+    --breaking-wash: #f7e6e4;
+    --nonbreaking: #3e7a5e;
+    --nonbreaking-wash: #e6f0ea;
+    --description: #5b6472;
+    --description-wash: #eceef2;
+    --warn-edge: #b8863a;
+    --warn-wash: #f8f0e0;
+
+    --f-serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+    --f-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --f-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0e1116;
+      --surface: #151a21;
+      --surface-sunk: #1b222b;
+      --ink: #e7ecf1;
+      --ink-soft: #a3aeba;
+      --ink-faint: #78838f;
+      --rule: #262f3a;
+      --rule-soft: #1f2731;
+      --accent: #4bb8c2;
+      --accent-ink: #7fd3da;
+      --accent-wash: #123034;
+      --breaking: #e2796f;
+      --breaking-wash: #35201e;
+      --nonbreaking: #7cba9a;
+      --nonbreaking-wash: #1a2b23;
+      --description: #98a2b0;
+      --description-wash: #212832;
+      --warn-edge: #d9a95c;
+      --warn-wash: #2e2618;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #0e1116;
+    --surface: #151a21;
+    --surface-sunk: #1b222b;
+    --ink: #e7ecf1;
+    --ink-soft: #a3aeba;
+    --ink-faint: #78838f;
+    --rule: #262f3a;
+    --rule-soft: #1f2731;
+    --accent: #4bb8c2;
+    --accent-ink: #7fd3da;
+    --accent-wash: #123034;
+    --breaking: #e2796f;
+    --breaking-wash: #35201e;
+    --nonbreaking: #7cba9a;
+    --nonbreaking-wash: #1a2b23;
+    --description: #98a2b0;
+    --description-wash: #212832;
+    --warn-edge: #d9a95c;
+    --warn-wash: #2e2618;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--f-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 56px 28px 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+
+  .eyebrow {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin: 0;
+  }
+
+  h1 {
+    font-family: var(--f-serif);
+    font-weight: 600;
+    font-size: clamp(32px, 5vw, 46px);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    margin: 10px 0 0;
+  }
+
+  .lede {
+    color: var(--ink-soft);
+    max-width: 63ch;
+    margin: 14px 0 0;
+  }
+
+  .meta {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin: 18px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+
+  h2 {
+    font-family: var(--f-serif);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+
+  .section-note {
+    color: var(--ink-soft);
+    font-size: 14px;
+    margin: 6px 0 0;
+    max-width: 68ch;
+  }
+
+  section { display: flex; flex-direction: column; gap: 18px; }
+
+  /* ---- stat readout ---- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+  .stat {
+    background: var(--surface);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-num {
+    font-family: var(--f-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--ink-faint);
+    letter-spacing: 0.02em;
+  }
+  .stat.is-key .stat-num { color: var(--accent); }
+
+  /* ---- honesty callout ---- */
+  .caveat {
+    background: var(--warn-wash);
+    border: 1px solid var(--warn-edge);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .caveat h3 {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 0;
+    color: var(--ink);
+  }
+  .caveat p { margin: 0; font-size: 14px; color: var(--ink-soft); max-width: 78ch; }
+  .caveat strong { color: var(--ink); font-weight: 600; }
+
+  /* ---- rule distribution ---- */
+  .dist { display: flex; flex-direction: column; gap: 10px; }
+  .dist-bar {
+    display: flex;
+    height: 12px;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+  }
+  .dist-seg { height: 100%; }
+  .dist-seg.c-BREAKING { background: var(--breaking); }
+  .dist-seg.c-NON_BREAKING { background: var(--nonbreaking); }
+  .dist-seg.c-DESCRIPTION { background: var(--description); }
+  .dist-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    font-family: var(--f-mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .dist-legend span { display: flex; align-items: center; gap: 7px; }
+  .swatch { width: 9px; height: 9px; flex: none; }
+  .swatch.c-BREAKING { background: var(--breaking); }
+  .swatch.c-NON_BREAKING { background: var(--nonbreaking); }
+  .swatch.c-DESCRIPTION { background: var(--description); }
+  .dist-legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* ---- findings feed ---- */
+  .feed { border-top: 1px solid var(--rule); }
+  .finding {
+    border-bottom: 1px solid var(--rule-soft);
+    padding: 16px 18px 16px 16px;
+    display: grid;
+    grid-template-columns: 128px 1fr;
+    gap: 4px 22px;
+    background: var(--surface);
+  }
+  /* Only BREAKING carries a stripe: the exception is marked, not every row. */
+  .finding.is-breaking {
+    border-left: 3px solid var(--breaking);
+    padding-left: 13px;
+    background: var(--breaking-wash);
+  }
+  .f-when {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.7;
+  }
+  .f-main { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .f-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+  .chip {
+    font-family: var(--f-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    white-space: nowrap;
+  }
+  .chip.c-BREAKING { background: var(--breaking); color: #fff; }
+  .chip.c-NON_BREAKING { background: var(--nonbreaking-wash); color: var(--nonbreaking); border: 1px solid var(--nonbreaking); }
+  .chip.c-DESCRIPTION { background: var(--description-wash); color: var(--description); border: 1px solid var(--description); }
+  .f-server { font-weight: 600; font-size: 15px; }
+  .f-rule { font-family: var(--f-mono); font-size: 12px; color: var(--ink-faint); }
+  .f-path {
+    font-family: var(--f-mono);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    overflow-x: auto;
+    white-space: nowrap;
+    padding-bottom: 2px;
+  }
+  .f-path b { color: var(--ink); font-weight: 500; }
+  .f-diff {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--f-mono);
+    font-size: 12.5px;
+  }
+  .frag {
+    background: var(--surface-sunk);
+    border: 1px solid var(--rule);
+    padding: 2px 7px;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .frag.was { color: var(--breaking); }
+  .frag.now { color: var(--nonbreaking); }
+  .arrow { color: var(--ink-faint); }
+
+  /* ---- tables ---- */
+  .table-scroll { overflow-x: auto; border: 1px solid var(--rule); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--surface); }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--rule-soft); white-space: nowrap; }
+  thead th {
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    background: var(--surface-sunk);
+    border-bottom: 1px solid var(--rule);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+  td.name { font-weight: 500; }
+  td.zero { color: var(--ink-faint); }
+  td.hot { color: var(--breaking); font-weight: 600; }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    padding-top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+  }
+  footer p { margin: 0; max-width: 78ch; }
+  code {
+    font-family: var(--f-mono);
+    font-size: 0.92em;
+    background: var(--surface-sunk);
+    padding: 1px 5px;
+    border: 1px solid var(--rule);
+  }
+  .private {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--f-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--breaking);
+    border: 1px solid var(--breaking);
+    padding: 4px 9px;
+    align-self: flex-start;
+  }
+  @media (max-width: 620px) {
+    .finding { grid-template-columns: 1fr; gap: 8px; }
+    .wrap { padding: 36px 18px 64px; gap: 38px; }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="private">Private preview · not published</span>
+    <p class="eyebrow" style="margin-top:16px">Daily contract watch</p>
+    <h1>MCP Contract Drift</h1>
+    <p class="lede">
+      Every day, this watch calls <code>initialize</code> + <code>tools/list</code> against
+      {{.Candidates.Total}} remote MCP servers and stores the tool contracts exactly as served.
+      Each day&rsquo;s surface is diffed against the previous one, and every difference is
+      classified and kept as evidence. What follows is that evidence.
+    </p>
+    <p class="meta">
+      <span>as of {{.AsOfDate}}</span>
+      <span>{{.SnapshotDays}} snapshot-days stored</span>
+      <span>classifier {{.ClassifierModule}}@{{.ClassifierVersion}}</span>
+    </p>
+  </header>
+
+  <section>
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-num">{{.Candidates.Total}}</span>
+        <span class="stat-label">servers watched</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">{{.Reported.Servers}}</span>
+        <span class="stat-label">reporting data</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">{{.Reported.ComparisonPairs}}</span>
+        <span class="stat-label">day-over-day comparisons</span>
+      </div>
+      <div class="stat is-key">
+        <span class="stat-num">{{.PairsChangedPct}}%</span>
+        <span class="stat-label">of comparisons changed</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">{{.FindingsTotal}}</span>
+        <span class="stat-label">findings recorded</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">{{.Reported.Breaking}}</span>
+        <span class="stat-label">breaking</span>
+      </div>
+    </div>
+  </section>
+
+  {{if or .Concentration.Server .NoRateYet}}
+  <section>
+    <div class="caveat">
+      <h3>How far to trust these numbers</h3>
+      {{if .NoRateYet}}
+      <p>
+        No drift rate is computable yet &mdash; the reporting servers have no day-over-day
+        comparisons between them, so there is no denominator. Zeros below mean
+        &ldquo;no history&rdquo;, not &ldquo;no drift&rdquo;.
+      </p>
+      {{else}}
+      <p>
+        <strong>{{.Concentration.Pct}}% of all findings come from one server
+        ({{.Concentration.Server}}).</strong> A mean &ldquo;changes per comparison&rdquo; would
+        describe that server, not the ecosystem. The honest headline is the share of comparisons
+        that carried any change at all &mdash;
+        <strong>{{.Reported.PairsWithChanges}} of {{.Reported.ComparisonPairs}} ({{.PairsChangedPct}}%)</strong>
+        &mdash; which is the number shown above.
+      </p>
+      <p>
+        The dataset is {{.SnapshotDays}} snapshot-days old and most servers joined the watch
+        recently, so they have few or no comparisons yet. Treat everything here as a working
+        measurement, not a published finding.
+      </p>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  {{if .Rules}}
+  <section>
+    <div>
+      <h2>What kind of change</h2>
+      <p class="section-note">
+        Every finding carries a stable rule id from the classifier. Additive changes are safe for
+        agents already in production; type changes and removals are not.
+      </p>
+    </div>
+    <div class="dist">
+      <div class="dist-bar">
+        {{range .Rules}}<div class="dist-seg c-{{.Class}}" style="width:{{.Pct}}%" title="{{.Rule}}: {{.Count}}"></div>{{end}}
+      </div>
+      <div class="dist-legend">
+        {{range .Rules}}<span><i class="swatch c-{{.Class}}"></i>{{.Rule}} <b>{{.Count}}</b></span>{{end}}
+      </div>
+    </div>
+  </section>
+  {{end}}
+
+  {{if .Findings}}
+  <section>
+    <div>
+      <h2>Findings</h2>
+      <p class="section-note">
+        Newest first &mdash; showing {{.FindingsShown}} of {{.FindingsTotal}}. Each row is one
+        classified difference between two consecutive daily snapshots of the same server.
+      </p>
+    </div>
+    <div class="feed">
+      {{range .Findings}}
+      <article class="finding{{if eq .Class "BREAKING"}} is-breaking{{end}}">
+        <div class="f-when">{{.PrevDate}}<br>&rarr; {{.Date}}</div>
+        <div class="f-main">
+          <div class="f-head">
+            <span class="chip c-{{.Class}}">{{.Class}}</span>
+            <span class="f-server">{{.Server}}</span>
+            <span class="f-rule">{{.Rule}}</span>
+          </div>
+          <div class="f-path"><b>{{.Tool}}</b>{{if .FieldPath}} &middot; {{.FieldPath}}{{end}}</div>
+          {{if or .Before .After}}
+          <div class="f-diff">
+            {{if .Before}}<span class="frag was">{{.Before}}</span>{{end}}
+            {{if and .Before .After}}<span class="arrow">&rarr;</span>{{end}}
+            {{if .After}}<span class="frag now">{{.After}}</span>{{end}}
+          </div>
+          {{end}}
+        </div>
+      </article>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  {{if .Servers}}
+  <section>
+    <div>
+      <h2>Servers reporting data</h2>
+      <p class="section-note">
+        Only servers reachable in the latest run and observed at least once. A server with no
+        observations cannot contribute to a rate, so it is not listed here.
+      </p>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Server</th>
+            <th style="text-align:right">Days</th>
+            <th style="text-align:right">Comparisons</th>
+            <th style="text-align:right">Breaking</th>
+            <th style="text-align:right">Non-breaking</th>
+            <th style="text-align:right">Description</th>
+            <th style="text-align:right">outputSchema</th>
+            <th>Protocol</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Servers}}
+          <tr>
+            <td class="name">{{.Server}}</td>
+            <td class="num">{{.DaysObserved}}</td>
+            <td class="num{{if eq .ComparisonPairs 0}} zero{{end}}">{{.ComparisonPairs}}</td>
+            <td class="num{{if gt .Breaking 0}} hot{{else}} zero{{end}}">{{.Breaking}}</td>
+            <td class="num{{if eq .NonBreaking 0}} zero{{end}}">{{.NonBreaking}}</td>
+            <td class="num{{if eq .Description 0}} zero{{end}}">{{.Description}}</td>
+            <td class="num">{{.Coverage}}</td>
+            <td class="f-rule">{{if .ProtocolVersion}}{{.ProtocolVersion}}{{else}}&mdash;{{end}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {{end}}
+
+  <footer>
+    <p>
+      <strong>{{.Candidates.AuthRequired}} of {{.Candidates.Total}}</strong> watched servers refuse <code>tools/list</code> without credentials (OAuth challenge, 401 or 403);
+      {{.Candidates.Dead}} are unreachable.
+      {{if gt .Candidates.SnapshottingWithCredentials 0}}{{.Candidates.SnapshottingWithCredentials}}
+      of those refusals are snapshotted anyway, with credentials attached.{{end}}
+      That refusal rate is why the sample is the size it is.
+    </p>
+    <p>
+      Generated from <code>data/summary.json</code> and <code>data/changes.jsonl</code> &mdash; the
+      committed record, one JSON line per finding, with the full before/after schema fragments.
+      Raw contracts as served are kept per server per day under <code>snapshots/</code>.
+    </p>
+  </footer>
+</div>

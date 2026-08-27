@@ -117,6 +117,30 @@ duplicate contracts. Of the 70 refusals, 59 were full OAuth challenges.
 `tools` is the server's own JSON, as received (the Go SDK decodes schemas as
 raw JSON, it does not re-infer them).
 
+## Rendering the findings (`cmd/site`)
+
+`REPORT.md` rolls findings up to counts per class, which cannot show that a
+vendor flipped a field from `object` to `string`. `cmd/site` renders the
+findings themselves — tool, field path, before/after fragments — as one
+self-contained HTML page:
+
+```
+go run ./cmd/site -out site/index.html -standalone
+```
+
+It reads **only** `data/summary.json` + `data/changes.jsonl` (what classify
+already committed), so like the fetch path it needs neither the network nor the
+private collector module. Without `-standalone` the output is a fragment rather
+than a full document. **It writes a file and publishes nothing** — deploying
+this dataset is a deliberate, separate act.
+
+The page leads with the share of comparison pairs that carried any change, not
+a mean per pair, and states which server dominates the findings. On a young,
+lopsided dataset a mean describes the noisiest server rather than the
+ecosystem; that property should survive into any public version. The full
+design notes, the `changes.jsonl` field contract, and the three questions to
+settle before publishing are in the docs vault: `mcp-drift-dataset.md`.
+
 ## Classification (v0.5 Step F)
 
 `driftwatch classify` classifies each server's snapshots against the previous
@@ -162,9 +186,13 @@ Tests:
 - `go test ./...` (root module) — the probe's verdict classification (every
   reason, including "a refusal outranks a timeout"), an end-to-end probe run
   against a real MCP server plus 401/403/404/timeout/refused handlers, a check
-  that the probe never sends an `Authorization` header, and seed-file
-  validation (status vocabulary, `first_seen`, and that every `reachable` entry
-  carries `auth: none`).
+  that the probe never sends an `Authorization` header, seed-file validation
+  (status vocabulary, `first_seen`, and that every `reachable` entry carries
+  `auth: none`), snapshot serialization (a zero-tool server must write
+  `"tools": []`, never `null` — a null there is not a valid `tools/list`
+  payload and fails the whole classify pass), and the site rollup + render
+  (evidence survives into the page, `auth_required` servers never appear, the
+  concentration caveat is stated, and an empty dataset still renders).
 - `cd classify && go test ./...` — a synthetic previous-snapshot fixture battery
   (every class, including a rename with co-occurring changes), an
   idempotent-re-run test, a parse test over every stored real vendor snapshot

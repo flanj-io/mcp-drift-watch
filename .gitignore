@@ -1,3 +1,4 @@
 /driftwatch
 *.test
 .DS_Store
+/site/

@@ -1,0 +1,46 @@
+// site renders the committed drift record as a single self-contained HTML page.
+//
+//	site [-root .] [-out site/index.html] [-standalone]
+//
+// It reads only data/summary.json + data/changes.jsonl — what `driftwatch
+// classify` already committed — so it needs neither the network nor the private
+// collector module. REPORT.md rolls findings up to counts per class; this page
+// exists to show the findings themselves: the tool, the field path, and the
+// before/after schema fragments.
+//
+// -standalone wraps the output in a document shell for hosting as a file.
+// Without it the output is a fragment, which is what an Artifact publish wants.
+//
+// This command only writes a file. It publishes nothing: making this dataset
+// public is a deliberate, separate act.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+
+	"github.com/vinifera-io/mcp-drift-watch/internal/site"
+)
+
+func main() {
+	fs := flag.NewFlagSet("site", flag.ExitOnError)
+	root := fs.String("root", ".", "repo root holding data/summary.json and data/changes.jsonl")
+	out := fs.String("out", "site/index.html", "output path")
+	standalone := fs.Bool("standalone", false, "wrap the page in a full HTML document shell")
+	if err := fs.Parse(os.Args[1:]); err != nil {
+		os.Exit(2)
+	}
+	if fs.NArg() != 0 {
+		fmt.Fprintf(os.Stderr, "site: unrecognized arguments: %v\n", fs.Args())
+		os.Exit(2)
+	}
+
+	p, err := site.WriteFile(*root, *out, *standalone)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "site:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("site: wrote %s — %d servers reporting, %d comparisons, %d findings (%s%% of comparisons changed)\n",
+		*out, p.Reported.Servers, p.Reported.ComparisonPairs, p.FindingsTotal, p.PairsChangedPct)
+}

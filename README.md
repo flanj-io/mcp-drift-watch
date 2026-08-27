@@ -8,15 +8,21 @@ nothing sensitive may ever land in a commit.
 
 ## What this measures
 
-How often official vendor MCP servers change their tool contracts. An MCP tool
-is a contract — `name`, `description`, `inputSchema`, optional `outputSchema` —
-and agents consume it verbatim from `tools/list`. Every day this repo snapshots
-that surface for ~20 official remote servers (Stripe, GitHub, PayPal, Visa,
-Linear, Notion, Sentry, Cloudflare, Atlassian, Vercel, Hugging Face, Supabase,
-Neon, Square, Shopify, Twilio, Plaid, Slack — see `servers.yaml` for the
-verified list and the two candidates excluded for having no hosted endpoint).
-The calendar time the dataset accrues is the point: by launch it shows, with
-commit-history provenance, how live these contracts really are.
+How often remote MCP servers change their tool contracts. An MCP tool is a
+contract — `name`, `description`, `inputSchema`, optional `outputSchema` — and
+agents consume it verbatim from `tools/list`. Every day this repo snapshots that
+surface for the servers in `servers.yaml` (61 as of 2026-08-27: the original
+vendor set — Stripe, GitHub, PayPal, Visa, Linear, Notion, Sentry, Cloudflare,
+Atlassian, Vercel, Hugging Face, Supabase, Neon, Square, Shopify, Twilio, Plaid,
+Slack, Apify, ZoomInfo — plus 39 anonymously-reachable servers promoted from the
+first discovery probe). The calendar time the dataset accrues is the point: by
+launch it shows, with commit-history provenance, how live these contracts really
+are.
+
+Sample size is the binding constraint, and auth is why: most remote MCP servers
+refuse `tools/list` without credentials. Widening the watched set therefore
+means finding servers that answer anonymously — see **Widening the seed list**
+below.
 
 ## Method
 
@@ -37,6 +43,11 @@ writes:
 Snapshots are deterministic (tools sorted by name, date-only, no timestamps),
 so a re-run within the same day is a no-op unless the server itself changed.
 
+`servers.yaml`'s `status` field is each entry's last **unauthenticated** probe
+verdict (`reachable` / `auth_required` / `dead`), not the daily run's
+reachability — an entry with a credential wired is routinely `auth_required`
+there and still snapshots every day.
+
 Auth: each `servers.yaml` entry declares its mechanism — `bearer:<SECRET>`,
 `sentry-bearer:<SECRET>` (Sentry's custom scheme), `basic:<SECRET>`
 (Atlassian's email:token), or `paypal-client-credentials` /
@@ -50,6 +61,42 @@ records the honest `auth-required` status, which itself accrues signal
 servers (Notion, Vercel, Square, Shopify's setup endpoint, Visa's VIC endpoint)
 stay as daily status probes. **The per-provider setup guide — exactly which
 credential to create where — is [docs/enabling-fetch.md](docs/enabling-fetch.md).**
+
+## Widening the seed list
+
+`cmd/probe` is the one-shot discovery command. It takes a candidate list and
+reports, per candidate, whether `tools/list` answers with **no credentials at
+all**:
+
+```
+go run ./cmd/probe -candidates candidates.yaml -timeout 25s -concurrency 12
+```
+
+It prints a review table and writes `data/probe/<date>.json`. It deliberately
+**does not write `servers.yaml`** — promotion is a reviewed step, so a bad
+discovery run can never quietly enlarge the watched set — and it never reads a
+secret, because the question it answers is specifically about anonymous access.
+
+Three verdicts, and the split is load-bearing:
+
+| verdict | meaning | reasons |
+|---|---|---|
+| `reachable` | `initialize` + `tools/list` answered anonymously | `ok` |
+| `auth_required` | the endpoint answered and **refused** — it is alive | `oauth-challenge` (a `WWW-Authenticate` naming OAuth protected-resource metadata), `www-authenticate`, `http-401`, `http-403` |
+| `dead` | no MCP answer at all | `timeout`, `dns`, `tls`, `connection-refused`, `http-status`, `transport`, `protocol` |
+
+"Answered and refused" is a different fact from "never answered", which is why
+REPORT.md's footer counts them separately. A candidate with no declared
+transport is tried as streamable-HTTP and then as legacy SSE before it is called
+dead.
+
+`candidates.yaml` records how the list was built — the live sources, the
+selection lanes, and what the registry sweep did and did not cover.
+
+**First run, 2026-08-27:** 117 candidates (including all 22 then-current seed
+entries, so the existing list got a verdict on the same footing) → **45
+reachable, 70 auth_required, 2 dead**. 39 were promoted after dropping two
+duplicate contracts. Of the 70 refusals, 59 were full OAuth challenges.
 
 ## Snapshot format
 
@@ -88,8 +135,15 @@ file is append-only with exact-line dedup, and everything downstream is derived
 deterministically from disk, so a re-run within a day changes nothing. It then
 regenerates:
 
-- `REPORT.md` — per server: latest honest status, days observed, changes by
-  class, `outputSchema` coverage, `listChanged` declared.
+- `REPORT.md` — its main table lists **only servers that are reachable in the
+  latest run and have at least one observation day**, with observation days and
+  comparison pairs per row; a server with no observations cannot contribute to a
+  drift-frequency number, so listing it would only dilute the table. When the
+  reported set has zero comparison pairs the report says "no drift rate
+  computable yet" rather than implying a zero rate. Its footer states, computed,
+  how many candidates refuse unauthenticated `tools/list` and how many are
+  unreachable. Everything filtered out is retained in `servers.yaml` and
+  `data/summary.json` — retained as data, just not reported on.
 - `data/summary.json` — the same rollup, machine-readable, plus totals and the
   classifier version.
 
@@ -103,7 +157,18 @@ resolves via the `COLLECTOR_READ_TOKEN` secret (see
 next cron run**); locally, via your git credentials +
 `GOPRIVATE=github.com/vinifera-io`.
 
-Tests (`cd classify && go test ./...`): a synthetic previous-snapshot fixture
-battery (every class, including a rename with co-occurring changes), an
-idempotent-re-run test, and a parse test over every stored real vendor snapshot
-(wrapped and bare `tools` shapes).
+Tests:
+
+- `go test ./...` (root module) — the probe's verdict classification (every
+  reason, including "a refusal outranks a timeout"), an end-to-end probe run
+  against a real MCP server plus 401/403/404/timeout/refused handlers, a check
+  that the probe never sends an `Authorization` header, and seed-file
+  validation (status vocabulary, `first_seen`, and that every `reachable` entry
+  carries `auth: none`).
+- `cd classify && go test ./...` — a synthetic previous-snapshot fixture battery
+  (every class, including a rename with co-occurring changes), an
+  idempotent-re-run test, a parse test over every stored real vendor snapshot
+  (wrapped and bare `tools` shapes), and report-generation tests over three
+  rosters — zero reachable servers, reachable with zero comparison pairs, and
+  mixed — asserting that `auth_required` servers never reach the main table and
+  that the footer counts are right.

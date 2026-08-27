@@ -9,6 +9,15 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// Probe verdicts, the single reachability vocabulary across the repo (see
+// internal/probe). servers.yaml records the last UNAUTHENTICATED verdict per
+// entry; REPORT.md maps the daily run's own spelling onto the same three.
+const (
+	StatusReachable    = "reachable"
+	StatusAuthRequired = "auth_required"
+	StatusDead         = "dead"
+)
+
 type Server struct {
 	Name      string `yaml:"name"`
 	URL       string `yaml:"url"`
@@ -24,7 +33,16 @@ type Server struct {
 	// appear in this repo. See docs/enabling-fetch.md.
 	Auth        string `yaml:"auth"`
 	SourceOfURL string `yaml:"source_of_url"`
-	Status      string `yaml:"status"` // last manually verified status; live status is recorded per run
+	// Status is the entry's last UNAUTHENTICATED probe verdict — reachable |
+	// auth_required | dead (cmd/probe's vocabulary). It records why the entry
+	// is on the list and is what REPORT.md's footer counts. It is NOT the daily
+	// run's reachability: a server with a credential configured can be
+	// auth_required here and still snapshot every day. Live status is recorded
+	// per run in data/status/<date>.json.
+	Status string `yaml:"status"`
+	// FirstSeen is the date (YYYY-MM-DD) this endpoint was first verified by a
+	// probe run — provenance for when the entry entered the watched set.
+	FirstSeen string `yaml:"first_seen,omitempty"`
 	// CABundle optionally names a repo-relative PEM file of public CA certs to
 	// trust for this server instead of the system pool (for endpoints whose
 	// served chain roots outside standard Linux trust stores — see certs/).
@@ -73,6 +91,15 @@ func Load(path string) (*Config, error) {
 			}
 		default:
 			return nil, fmt.Errorf("%s: server %q has invalid auth %q", path, s.Name, s.Auth)
+		}
+		switch s.Status {
+		case StatusReachable, StatusAuthRequired, StatusDead:
+		case "":
+			return nil, fmt.Errorf("%s: server %q: missing status (want %s, %s or %s)",
+				path, s.Name, StatusReachable, StatusAuthRequired, StatusDead)
+		default:
+			return nil, fmt.Errorf("%s: server %q has invalid status %q (want %s, %s or %s)",
+				path, s.Name, s.Status, StatusReachable, StatusAuthRequired, StatusDead)
 		}
 		seen[s.Name] = true
 	}

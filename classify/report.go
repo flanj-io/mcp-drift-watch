@@ -9,25 +9,62 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 // collectorModule is the module whose contract + diff packages do the
 // classifying; its pinned pseudo-version is recorded in every report.
 const collectorModule = "github.com/vinifera-io/collector"
 
-// ServerSummary is one row of data/summary.json (and of REPORT.md).
+// One status vocabulary is used everywhere a server's reachability is
+// reported: the probe's verdicts (internal/probe). The daily fetcher still
+// writes its own older spelling into data/status/<date>.json — normalizeStatus
+// maps it, so stored history stays readable without being rewritten.
+const (
+	statusReachable    = "reachable"
+	statusAuthRequired = "auth_required"
+	statusDead         = "dead"
+	statusUnknown      = "unknown"
+)
+
+func normalizeStatus(s string) string {
+	switch s {
+	case "ok", statusReachable:
+		return statusReachable
+	case "auth-required", statusAuthRequired:
+		return statusAuthRequired
+	case "unreachable", statusDead:
+		return statusDead
+	case "":
+		return ""
+	}
+	return statusUnknown
+}
+
+// ServerSummary is one row of data/summary.json (and, when it qualifies, of
+// REPORT.md's main table).
 type ServerSummary struct {
 	Server string `json:"server"`
 	URL    string `json:"url,omitempty"`
-	// Status is the latest observed reachability (ok | auth-required |
-	// unreachable) from data/status/<latest>.json — honest, per run, never
-	// assumed. StatusDetail carries the short error for non-ok servers.
+	// Status is the latest observed reachability from data/status/<latest>.json
+	// — honest, per run, never assumed. It reflects the credentials the daily
+	// job actually used, so an authenticated server reads "reachable" here even
+	// though it refuses anonymous callers; ProbeVerdict is the unauthenticated
+	// fact. StatusDetail carries the short error for non-reachable servers.
 	Status       string `json:"status"`
 	StatusDetail string `json:"status_detail,omitempty"`
 	Authed       bool   `json:"authed"`
+	// ProbeVerdict is the last UNAUTHENTICATED verdict recorded for this entry
+	// in servers.yaml (reachable | auth_required | dead). It is what the report
+	// footer counts; empty when the entry predates a probe run.
+	ProbeVerdict string `json:"probe_verdict,omitempty"`
 	DaysObserved int    `json:"days_observed"`
-	FirstDate    string `json:"first_date,omitempty"`
-	LastDate     string `json:"last_date,omitempty"`
+	// ComparisonPairs is how many consecutive snapshot pairs this server has
+	// contributed — the denominator of any drift-frequency statement about it.
+	ComparisonPairs int    `json:"comparison_pairs"`
+	FirstDate       string `json:"first_date,omitempty"`
+	LastDate        string `json:"last_date,omitempty"`
 	// Latest-snapshot facts (absent when the server has no snapshot yet).
 	ProtocolVersion         string   `json:"protocol_version,omitempty"`
 	ToolCount               *int     `json:"tool_count,omitempty"`
@@ -38,8 +75,16 @@ type ServerSummary struct {
 	TotalChanges   int            `json:"total_changes"`
 }
 
+// reportable reports whether this server belongs in REPORT.md's main table: it
+// is reachable AND has at least one observation day. A server with zero
+// observations contributes nothing to a drift-frequency number, so listing it
+// would only dilute the table.
+func (r ServerSummary) reportable() bool {
+	return r.Status == statusReachable && r.DaysObserved >= 1
+}
+
 // Summary is data/summary.json: the whole dataset, derived deterministically
-// from snapshots/ + data/status/ + data/changes.jsonl.
+// from snapshots/ + data/status/ + data/changes.jsonl + servers.yaml.
 type Summary struct {
 	// AsOfDate is the latest date observed anywhere in the dataset.
 	AsOfDate          string          `json:"as_of_date"`
@@ -50,14 +95,40 @@ type Summary struct {
 }
 
 type Totals struct {
-	Servers        int            `json:"servers"`
-	OK             int            `json:"ok"`
-	AuthRequired   int            `json:"auth_required"`
-	Unreachable    int            `json:"unreachable"`
-	SnapshotDays   int            `json:"snapshot_days"` // sum of days observed across servers
-	ClassifiedDays int            `json:"classified_pairs"`
-	ChangesByClass map[string]int `json:"changes_by_class"`
-	TotalChanges   int            `json:"total_changes"`
+	Servers         int            `json:"servers"`
+	Reachable       int            `json:"reachable"`
+	AuthRequired    int            `json:"auth_required"`
+	Dead            int            `json:"dead"`
+	SnapshotDays    int            `json:"snapshot_days"`
+	ComparisonPairs int            `json:"comparison_pairs"`
+	ChangesByClass  map[string]int `json:"changes_by_class"`
+	TotalChanges    int            `json:"total_changes"`
+	// Reported covers only the servers in REPORT.md's main table — the subset
+	// any drift rate may honestly be computed over.
+	Reported ReportedTotals `json:"reported"`
+	// Candidates counts the whole seed roster by its last UNAUTHENTICATED
+	// probe verdict. This is what the report footer states.
+	Candidates CandidateTotals `json:"candidates"`
+}
+
+type ReportedTotals struct {
+	Servers         int `json:"servers"`
+	ComparisonPairs int `json:"comparison_pairs"`
+	// PairsWithChanges is how many of those pairs carried at least one
+	// classified change.
+	PairsWithChanges int            `json:"pairs_with_changes"`
+	Changes          int            `json:"changes"`
+	ChangesByClass   map[string]int `json:"changes_by_class"`
+}
+
+type CandidateTotals struct {
+	Total        int `json:"total"`
+	Reachable    int `json:"reachable"`
+	AuthRequired int `json:"auth_required"`
+	Dead         int `json:"dead"`
+	// SnapshottingWithCredentials counts entries that refuse anonymous callers
+	// yet are reachable in the daily run because a credential is attached.
+	SnapshottingWithCredentials int `json:"snapshotting_with_credentials"`
 }
 
 // statusEntry mirrors internal/fetch.Status as written to data/status/<date>.json.
@@ -102,12 +173,46 @@ func latestStatus(root string) (date string, entries []statusEntry, err error) {
 	return date, entries, nil
 }
 
+// seedVerdicts reads the last unauthenticated probe verdict per entry from
+// servers.yaml. Only the two fields the report needs are decoded, so the seed
+// file's schema stays owned by the root module's config package. A missing
+// file is not an error: the footer then falls back to live status.
+func seedVerdicts(root string) (map[string]string, error) {
+	b, err := os.ReadFile(filepath.Join(root, "servers.yaml"))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var f struct {
+		Servers []struct {
+			Name   string `yaml:"name"`
+			Status string `yaml:"status"`
+		} `yaml:"servers"`
+	}
+	if err := yaml.Unmarshal(b, &f); err != nil {
+		return nil, fmt.Errorf("servers.yaml: %w", err)
+	}
+	out := make(map[string]string, len(f.Servers))
+	for _, s := range f.Servers {
+		if s.Name != "" {
+			out[s.Name] = normalizeStatus(s.Status)
+		}
+	}
+	return out, nil
+}
+
 func buildSummary(root string) (*Summary, error) {
 	statusDate, statuses, err := latestStatus(root)
 	if err != nil {
 		return nil, err
 	}
 	changes, err := readChanges(root)
+	if err != nil {
+		return nil, err
+	}
+	verdicts, err := seedVerdicts(root)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +229,8 @@ func buildSummary(root string) (*Summary, error) {
 	}
 	for _, st := range statuses {
 		r := rowFor(st.Server)
-		r.URL, r.Status, r.StatusDetail, r.Authed = st.URL, st.Status, st.Detail, st.Authed
+		r.URL, r.StatusDetail, r.Authed = st.URL, st.Detail, st.Authed
+		r.Status = normalizeStatus(st.Status)
 	}
 
 	asOf := statusDate
@@ -145,6 +251,9 @@ func buildSummary(root string) (*Summary, error) {
 		}
 		r := rowFor(e.Name())
 		r.DaysObserved = len(dates)
+		if r.DaysObserved > 1 {
+			r.ComparisonPairs = r.DaysObserved - 1
+		}
 		r.FirstDate, r.LastDate = dates[0], dates[len(dates)-1]
 		if r.LastDate > asOf {
 			asOf = r.LastDate
@@ -157,7 +266,7 @@ func buildSummary(root string) (*Summary, error) {
 			r.URL = meta.URL
 		}
 		if r.Status == "" {
-			r.Status = "unknown" // snapshots exist but no status file covers it
+			r.Status = statusUnknown // snapshots exist but no status file covers it
 		}
 		tc, cov, lc := meta.ToolCount, meta.OutputSchemaCoveragePct, meta.ListChangedDeclared
 		r.ProtocolVersion = meta.ProtocolVersion
@@ -168,6 +277,9 @@ func buildSummary(root string) (*Summary, error) {
 		r := rowFor(l.Server)
 		r.ChangesByClass[l.Class]++
 		r.TotalChanges++
+	}
+	for name, v := range verdicts {
+		rowFor(name).ProbeVerdict = v
 	}
 
 	names := make([]string, 0, len(rows))
@@ -182,27 +294,67 @@ func buildSummary(root string) (*Summary, error) {
 		ClassifierVersion: classifierVersion(),
 	}
 	tot := Totals{ChangesByClass: map[string]int{}}
+	tot.Reported.ChangesByClass = map[string]int{}
+	reported := map[string]bool{}
 	for _, n := range names {
 		r := rows[n]
 		sum.Servers = append(sum.Servers, *r)
 		tot.Servers++
 		switch r.Status {
-		case "ok":
-			tot.OK++
-		case "auth-required":
+		case statusReachable:
+			tot.Reachable++
+		case statusAuthRequired:
 			tot.AuthRequired++
-		case "unreachable":
-			tot.Unreachable++
+		case statusDead:
+			tot.Dead++
 		}
 		tot.SnapshotDays += r.DaysObserved
-		if r.DaysObserved > 1 {
-			tot.ClassifiedDays += r.DaysObserved - 1
-		}
+		tot.ComparisonPairs += r.ComparisonPairs
 		for c, n := range r.ChangesByClass {
 			tot.ChangesByClass[c] += n
 		}
 		tot.TotalChanges += r.TotalChanges
+
+		if r.reportable() {
+			reported[r.Server] = true
+			tot.Reported.Servers++
+			tot.Reported.ComparisonPairs += r.ComparisonPairs
+			tot.Reported.Changes += r.TotalChanges
+			for c, n := range r.ChangesByClass {
+				tot.Reported.ChangesByClass[c] += n
+			}
+		}
+
+		// Candidate counters use the recorded unauthenticated probe verdict;
+		// entries never probed fall back to their live status so the footer is
+		// still computed, never guessed.
+		verdict := r.ProbeVerdict
+		if verdict == "" {
+			verdict = r.Status
+		}
+		tot.Candidates.Total++
+		switch verdict {
+		case statusReachable:
+			tot.Candidates.Reachable++
+		case statusAuthRequired:
+			tot.Candidates.AuthRequired++
+			if r.Status == statusReachable {
+				tot.Candidates.SnapshottingWithCredentials++
+			}
+		case statusDead:
+			tot.Candidates.Dead++
+		}
 	}
+
+	// How many reported comparison pairs actually carried a change.
+	pairs := map[string]bool{}
+	for _, l := range changes {
+		if reported[l.Server] {
+			pairs[l.Server+"|"+l.PrevDate+"|"+l.Date] = true
+		}
+	}
+	tot.Reported.PairsWithChanges = len(pairs)
+
 	sum.Totals = tot
 	return sum, nil
 }
@@ -233,69 +385,104 @@ func writeSummary(root string, s *Summary) error {
 }
 
 func writeReport(root string, s *Summary) error {
+	return os.WriteFile(filepath.Join(root, "REPORT.md"), []byte(renderReport(s)), 0o644)
+}
+
+// renderReport builds REPORT.md from the summary alone, so the filtering and
+// the footer arithmetic are testable without a snapshot tree.
+func renderReport(s *Summary) string {
 	var b strings.Builder
+	rep := s.Totals.Reported
+
 	fmt.Fprintf(&b, `# MCP contract drift — daily report
 
 **Private until launch. Internal doc.** Generated by %s over the stored
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **%s** · classifier %s@%s · %d servers watched (%d ok · %d auth-required · %d unreachable) · %d snapshot-days stored · %d snapshot pairs classified · **%d classified changes** (%s)
+As of **%s** · classifier %s@%s · %d candidate servers · %d snapshot-days stored · **%d classified changes** (%s)
 
-Changes require at least 2 snapshot days for a server; a server below that
-line has no classifiable pair yet, and its zeros mean "no history", not "no
-drift". Non-ok statuses are the honest per-run reachability — an endpoint
-moving, opening up, or breaking is drift signal too.
+The table below lists only servers that are reachable in the latest run and
+have at least one observation day — a server with no observations contributes
+nothing to a drift-frequency number. Every other candidate is retained as data
+in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 
-| Server | Status (latest) | Days observed | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
-|---|---|---:|---:|---:|---:|---:|---|
 `,
 		"`driftwatch classify`", s.AsOfDate, "`"+s.ClassifierModule+"`", s.ClassifierVersion,
-		s.Totals.Servers, s.Totals.OK, s.Totals.AuthRequired, s.Totals.Unreachable,
-		s.Totals.SnapshotDays, s.Totals.ClassifiedDays, s.Totals.TotalChanges,
+		s.Totals.Servers, s.Totals.SnapshotDays, s.Totals.TotalChanges,
 		classCounts(s.Totals.ChangesByClass))
 
-	for _, r := range s.Servers {
-		cov, lc := "—", "—"
-		if r.OutputSchemaCoveragePct != nil {
-			cov = trimFloat(*r.OutputSchemaCoveragePct) + "%"
-		}
-		if r.ListChangedDeclared != nil {
-			if *r.ListChangedDeclared {
-				lc = "yes"
-			} else {
-				lc = "no"
+	if rep.Servers == 0 {
+		b.WriteString("**No server currently qualifies for the table** " +
+			"(none is both reachable and observed at least once).\n")
+	} else {
+		b.WriteString("| Server | Observation days | Comparison pairs | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |\n")
+		b.WriteString("|---|---:|---:|---:|---:|---:|---:|---|\n")
+		for _, r := range s.Servers {
+			if !r.reportable() {
+				continue
 			}
+			cov, lc := "—", "—"
+			if r.OutputSchemaCoveragePct != nil {
+				cov = trimFloat(*r.OutputSchemaCoveragePct) + "%"
+			}
+			if r.ListChangedDeclared != nil {
+				if *r.ListChangedDeclared {
+					lc = "yes"
+				} else {
+					lc = "no"
+				}
+			}
+			fmt.Fprintf(&b, "| %s | %d | %d | %d | %d | %d | %s | %s |\n",
+				r.Server, r.DaysObserved, r.ComparisonPairs,
+				r.ChangesByClass["BREAKING"], r.ChangesByClass["NON_BREAKING"], r.ChangesByClass["DESCRIPTION"],
+				cov, lc)
 		}
-		fmt.Fprintf(&b, "| %s | %s | %d | %d | %d | %d | %s | %s |\n",
-			r.Server, r.Status, r.DaysObserved,
-			r.ChangesByClass["BREAKING"], r.ChangesByClass["NON_BREAKING"], r.ChangesByClass["DESCRIPTION"],
-			cov, lc)
 	}
 
-	var nonOK []ServerSummary
-	for _, r := range s.Servers {
-		if r.Status != "ok" && r.StatusDetail != "" {
-			nonOK = append(nonOK, r)
-		}
+	b.WriteString("\n")
+	if rep.ComparisonPairs == 0 {
+		b.WriteString("**No drift rate computable yet** — the reported servers have 0 comparison pairs " +
+			"between them, so there is no denominator. Zeros above mean \"no history\", not \"no drift\".\n")
+	} else {
+		fmt.Fprintf(&b, "Drift rate over the reported set: **%d classified changes across %d comparison pairs** "+
+			"(%s per pair) · %d of %d pairs carried at least one change (%s) · %s.\n",
+			rep.Changes, rep.ComparisonPairs, trimFloat(round2(float64(rep.Changes)/float64(rep.ComparisonPairs))),
+			rep.PairsWithChanges, rep.ComparisonPairs,
+			pct(rep.PairsWithChanges, rep.ComparisonPairs), classCounts(rep.ChangesByClass))
 	}
-	if len(nonOK) > 0 {
-		b.WriteString("\n## Non-ok servers, latest run detail\n\n")
-		for _, r := range nonOK {
-			fmt.Fprintf(&b, "- **%s** (`%s`): %s — %s\n", r.Server, r.URL, r.Status, r.StatusDetail)
-		}
+
+	// Footer: computed, factual, no commentary.
+	c := s.Totals.Candidates
+	fmt.Fprintf(&b, "\n%d of %d candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). %d unreachable.\n",
+		c.AuthRequired, c.Total, c.Dead)
+	if c.SnapshottingWithCredentials > 0 {
+		fmt.Fprintf(&b, "%d of those %d are snapshotted daily with credentials attached.\n",
+			c.SnapshottingWithCredentials, c.AuthRequired)
 	}
 
 	b.WriteString("\nPer-change evidence: `data/changes.jsonl` (one line per classified change:" +
 		" date, prev_date, server, class, rule, tool, field_path, before/after fragments)." +
 		" Machine-readable rollup: `data/summary.json`.\n")
 
-	return os.WriteFile(filepath.Join(root, "REPORT.md"), []byte(b.String()), 0o644)
+	return b.String()
 }
 
 func classCounts(m map[string]int) string {
 	return fmt.Sprintf("%d BREAKING · %d NON_BREAKING · %d DESCRIPTION",
 		m["BREAKING"], m["NON_BREAKING"], m["DESCRIPTION"])
+}
+
+func pct(n, d int) string {
+	if d == 0 {
+		return "—"
+	}
+	return trimFloat(round2(100*float64(n)/float64(d))) + "%"
+}
+
+// round2 keeps two decimals without float drift in the rendered string.
+func round2(f float64) float64 {
+	return float64(int(f*100+0.5)) / 100
 }
 
 func trimFloat(f float64) string {

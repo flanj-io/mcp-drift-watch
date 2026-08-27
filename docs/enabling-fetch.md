@@ -17,12 +17,27 @@ Principles: least-privilege everything — we only call `initialize` +
 everywhere they're possible. Prefer non-expiring credentials where the vendor
 allows; where expiry is forced, calendar the renewal.
 
-## Tier 0 — REQUIRED before the next cron run: `COLLECTOR_READ_TOKEN` (not a vendor credential)
+## Tier 0 — `COLLECTOR_READ_TOKEN` (not a vendor credential) — ✅ IN PLACE
+
+**Confirmed 2026-08-27.** The secret exists (`gh secret list --repo
+vinifera-io/mcp-drift-watch` → `COLLECTOR_READ_TOKEN`, set 2026-08-24T16:00:59Z)
+and is demonstrably working: the scheduled runs on 2026-08-25 and 2026-08-26
+both completed with their classify step green and pushed `classify: <date>`
+commits. Had the secret been missing, the workflow would have stopped at the
+explicit `::error::COLLECTOR_READ_TOKEN secret is not set` guard.
+
+⚠️ **Not verifiable from here: the PAT's expiry.** Fine-grained PATs expire (366
+days maximum) and GitHub exposes no API to read the expiry of another token, so
+this cannot be checked programmatically. When it lapses, every cron run will
+snapshot and commit normally and then fail classification — the snapshots keep
+accruing, the classifications silently stop. Calendar the renewal.
 
 The classify step (v0.5 Step F) imports the private `vinifera-io/collector`
 module (the one classifier implementation) and needs a token to `go get` it in
-Actions. **Until this secret exists, the daily job's snapshot + commit steps
-still succeed — the classification steps fail with a clear error.**
+Actions. **If this secret is ever removed, the daily job's snapshot + commit
+steps still succeed — the classification steps fail with a clear error.**
+
+How it was created, for reference when renewing it:
 
 1. GitHub → Settings → Developer settings → Personal access tokens →
    **Fine-grained tokens** → Generate new token.
@@ -118,7 +133,13 @@ Also evaluated and NOT added: **snowflake** — its "managed MCP server" is a pe
 
 ## Expected end state
 
-With all Tier 2 + 3 + 3½ secrets in place: **15 of 20 entries snapshotting
-daily** (5 already-ok + 7 static + 2 minted + 1 Slack), the remaining 5 accruing
-daily reachability status honestly. Every secret is env-only; a leaked repo
-never leaks a credential.
+As of 2026-08-27 the seed list is 61 entries, and credentials are no longer the
+main lever on sample size — anonymous reachability is. 43 entries are
+`reachable` without any credential (4 original + 39 promoted from the first
+probe run) and 18 are `auth_required`, of which 9 already snapshot daily with
+the secrets above attached. Every secret is env-only; a leaked repo never leaks
+a credential.
+
+To widen further, run `cmd/probe` over a fresh candidate list rather than
+chasing more vendor credentials — see the README's "Widening the seed list".
+The tiers below still describe the 18 `auth_required` entries.

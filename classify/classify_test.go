@@ -92,11 +92,11 @@ func TestFixtureBattery(t *testing.T) {
 	if s.AsOfDate != "2026-08-03" {
 		t.Fatalf("as_of_date = %s", s.AsOfDate)
 	}
-	if s.Totals.Servers != 3 || s.Totals.OK != 1 || s.Totals.AuthRequired != 1 || s.Totals.Unreachable != 1 {
+	if s.Totals.Servers != 3 || s.Totals.Reachable != 1 || s.Totals.AuthRequired != 1 || s.Totals.Dead != 1 {
 		t.Fatalf("totals roster: %+v", s.Totals)
 	}
-	if s.Totals.ClassifiedDays != 2 { // 01→02 and 02→03 (the no-op pair)
-		t.Fatalf("classified pairs = %d, want 2", s.Totals.ClassifiedDays)
+	if s.Totals.ComparisonPairs != 2 { // 01→02 and 02→03 (the no-op pair)
+		t.Fatalf("comparison pairs = %d, want 2", s.Totals.ComparisonPairs)
 	}
 	var syn *ServerSummary
 	for i := range s.Servers {
@@ -124,14 +124,21 @@ func TestFixtureBattery(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, wantStr := range []string{
-		"| synthetic | ok | 3 | 4 | 5 | 2 | 75% | no |",
-		"| gone-server | unreachable | 0 | 0 | 0 | 0 | — | — |",
-		"| locked-server | auth-required | 0 | 0 | 0 | 0 | — | — |",
-		"timeout after 1m30s",
+		"| synthetic | 3 | 2 | 4 | 5 | 2 | 75% | no |",
 		"classifier `github.com/vinifera-io/collector`@",
+		// 11 changes over 2 comparison pairs, 1 of which carried them.
+		"**11 classified changes across 2 comparison pairs**",
+		"1 of 2 pairs carried at least one change (50%)",
+		"1 of 3 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 1 unreachable.",
 	} {
 		if !strings.Contains(string(rep), wantStr) {
 			t.Fatalf("REPORT.md missing %q\n---\n%s", wantStr, rep)
+		}
+	}
+	// Servers with no observations never dilute the main table.
+	for _, unwanted := range []string{"| gone-server |", "| locked-server |"} {
+		if strings.Contains(string(rep), unwanted) {
+			t.Fatalf("REPORT.md must not list %q\n---\n%s", unwanted, rep)
 		}
 	}
 }

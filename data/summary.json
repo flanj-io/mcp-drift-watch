@@ -4,11 +4,33 @@
   "classifier_version": "v0.0.0-20260824141329-c7224e9cc621",
   "servers": [
     {
+      "server": "agendaforge-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "ainetcafe-netcafe-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
       "server": "apify",
       "url": "https://mcp.apify.com/",
-      "status": "ok",
+      "status": "reachable",
       "authed": true,
+      "probe_verdict": "auth_required",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2026-07-28",
@@ -23,11 +45,23 @@
       "total_changes": 172
     },
     {
+      "server": "applivery-docs-mcp",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
       "server": "atlassian",
       "url": "https://mcp.atlassian.com/v1/mcp",
-      "status": "ok",
+      "status": "reachable",
       "authed": true,
+      "probe_verdict": "auth_required",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2025-11-25",
@@ -38,11 +72,63 @@
       "total_changes": 0
     },
     {
+      "server": "auteng-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "betslipdoctor-mcp",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "biz-yappy-yappy-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "blockrazor-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "brainiall-documents",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
       "server": "cloudflare-docs",
       "url": "https://docs.mcp.cloudflare.com/mcp",
-      "status": "ok",
+      "status": "reachable",
       "authed": false,
+      "probe_verdict": "reachable",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2026-07-28",
@@ -53,11 +139,123 @@
       "total_changes": 0
     },
     {
+      "server": "deepsearch-deepsearch",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "devexpress-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "dnsdoctor-dns-doctor",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "docimprint-api",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "docs-md-markdown-share",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "docwand-pdf",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "fiatdock-fiatdock-mcp",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "fodda-deep-research",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "fusionauth-mcp-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "gh-vonage-vonage-documentation-mcp",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "gingerguide-catalog",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
       "server": "github",
       "url": "https://api.githubcopilot.com/mcp/",
-      "status": "ok",
+      "status": "reachable",
       "authed": true,
+      "probe_verdict": "auth_required",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2026-07-28",
@@ -70,11 +268,33 @@
       "total_changes": 3
     },
     {
+      "server": "guide-capitol-capitolguide",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "htagai-htag-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
       "server": "huggingface",
       "url": "https://huggingface.co/mcp",
-      "status": "ok",
+      "status": "reachable",
       "authed": false,
+      "probe_verdict": "reachable",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2026-07-28",
@@ -87,11 +307,53 @@
       "total_changes": 1
     },
     {
+      "server": "imbawallet-agent-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "infobip-mcp",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "invokera-book-search",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "jojapi-best-keyword-research-api",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
       "server": "linear",
       "url": "https://mcp.linear.app/mcp",
-      "status": "ok",
+      "status": "reachable",
       "authed": true,
+      "probe_verdict": "auth_required",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2026-07-28",
@@ -105,11 +367,53 @@
       "total_changes": 3
     },
     {
+      "server": "liz6-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "microsoft-microsoft-learn-mcp",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "mintmcp-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "moltlinestudio-research",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
       "server": "neon",
       "url": "https://mcp.neon.tech/mcp",
-      "status": "ok",
+      "status": "reachable",
       "authed": true,
+      "probe_verdict": "auth_required",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2025-11-25",
@@ -125,29 +429,45 @@
     {
       "server": "notion",
       "url": "https://mcp.notion.com/mcp",
-      "status": "auth-required",
+      "status": "auth_required",
       "status_detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
       "authed": false,
+      "probe_verdict": "auth_required",
       "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "ntop-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
     {
       "server": "paypal",
       "url": "https://mcp.paypal.com/mcp",
-      "status": "auth-required",
+      "status": "auth_required",
       "status_detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
       "authed": false,
+      "probe_verdict": "auth_required",
       "days_observed": 0,
+      "comparison_pairs": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
     {
       "server": "paypal-sandbox",
       "url": "https://mcp.sandbox.paypal.com/sse",
-      "status": "ok",
+      "status": "reachable",
       "authed": true,
+      "probe_verdict": "auth_required",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2025-03-26",
@@ -160,19 +480,73 @@
     {
       "server": "plaid",
       "url": "https://api.dashboard.plaid.com/mcp/",
-      "status": "auth-required",
+      "status": "auth_required",
       "status_detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
       "authed": false,
+      "probe_verdict": "auth_required",
       "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "politicalcomms-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "redpanda-docs-mcp",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "roxyapi-docs",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "searchcode-mcp",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "seatcanvas-seatcanvas",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
     {
       "server": "sentry",
       "url": "https://mcp.sentry.dev/mcp",
-      "status": "ok",
+      "status": "reachable",
       "authed": true,
+      "probe_verdict": "auth_required",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2026-07-28",
@@ -187,39 +561,57 @@
     {
       "server": "shopify",
       "url": "https://setup.shopify.com/mcp",
-      "status": "auth-required",
+      "status": "auth_required",
       "status_detail": "calling \"initialize\": sending \"initialize\": Forbidden",
       "authed": false,
+      "probe_verdict": "auth_required",
       "days_observed": 0,
+      "comparison_pairs": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
     {
       "server": "slack",
       "url": "https://mcp.slack.com/mcp",
-      "status": "auth-required",
+      "status": "auth_required",
       "status_detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
       "authed": true,
+      "probe_verdict": "auth_required",
       "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "soracom-knowledge",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
     {
       "server": "square",
       "url": "https://mcp.squareup.com/mcp",
-      "status": "auth-required",
+      "status": "auth_required",
       "status_detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
       "authed": false,
+      "probe_verdict": "auth_required",
       "days_observed": 0,
+      "comparison_pairs": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
     {
       "server": "stripe",
       "url": "https://mcp.stripe.com",
-      "status": "ok",
+      "status": "reachable",
       "authed": true,
+      "probe_verdict": "auth_required",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2026-07-28",
@@ -232,9 +624,11 @@
     {
       "server": "supabase",
       "url": "https://mcp.supabase.com/mcp",
-      "status": "ok",
+      "status": "reachable",
       "authed": true,
+      "probe_verdict": "auth_required",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2026-07-28",
@@ -245,11 +639,33 @@
       "total_changes": 0
     },
     {
+      "server": "trendsapi-market-research",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "trysonar-sonar",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
       "server": "twilio",
       "url": "https://mcp.twilio.com/docs",
-      "status": "ok",
+      "status": "reachable",
       "authed": false,
+      "probe_verdict": "reachable",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2025-11-25",
@@ -262,29 +678,35 @@
     {
       "server": "vercel",
       "url": "https://mcp.vercel.com",
-      "status": "auth-required",
+      "status": "auth_required",
       "status_detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
       "authed": false,
+      "probe_verdict": "auth_required",
       "days_observed": 0,
+      "comparison_pairs": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
     {
       "server": "visa",
       "url": "https://mcp.visa.com/mcp",
-      "status": "auth-required",
+      "status": "auth_required",
       "status_detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
       "authed": false,
+      "probe_verdict": "auth_required",
       "days_observed": 0,
+      "comparison_pairs": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
     {
       "server": "visa-doc",
       "url": "https://mcp.visa.com/mcp/doc",
-      "status": "ok",
+      "status": "reachable",
       "authed": false,
+      "probe_verdict": "reachable",
       "days_observed": 4,
+      "comparison_pairs": 3,
       "first_date": "2026-08-24",
       "last_date": "2026-08-27",
       "protocol_version": "2025-11-25",
@@ -295,28 +717,58 @@
       "total_changes": 0
     },
     {
+      "server": "wiselyenterprisesllc-x402-agent-paym",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
       "server": "zoominfo",
       "url": "https://mcp.zoominfo.com/mcp",
-      "status": "auth-required",
+      "status": "auth_required",
       "status_detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
       "authed": false,
+      "probe_verdict": "auth_required",
       "days_observed": 0,
+      "comparison_pairs": 0,
       "changes_by_class": {},
       "total_changes": 0
     }
   ],
   "totals": {
-    "servers": 22,
-    "ok": 13,
+    "servers": 61,
+    "reachable": 13,
     "auth_required": 9,
-    "unreachable": 0,
+    "dead": 0,
     "snapshot_days": 52,
-    "classified_pairs": 39,
+    "comparison_pairs": 39,
     "changes_by_class": {
       "BREAKING": 7,
       "DESCRIPTION": 6,
       "NON_BREAKING": 169
     },
-    "total_changes": 182
+    "total_changes": 182,
+    "reported": {
+      "servers": 13,
+      "comparison_pairs": 39,
+      "pairs_with_changes": 9,
+      "changes": 182,
+      "changes_by_class": {
+        "BREAKING": 7,
+        "DESCRIPTION": 6,
+        "NON_BREAKING": 169
+      }
+    },
+    "candidates": {
+      "total": 61,
+      "reachable": 43,
+      "auth_required": 18,
+      "dead": 0,
+      "snapshotting_with_credentials": 9
+    }
   }
 }

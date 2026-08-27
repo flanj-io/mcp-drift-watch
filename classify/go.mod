@@ -7,4 +7,7 @@ module github.com/vinifera-io/mcp-drift-watch/classify
 
 go 1.27.0
 
-require github.com/vinifera-io/collector v0.0.0-20260824141329-c7224e9cc621
+require (
+	github.com/vinifera-io/collector v0.0.0-20260824141329-c7224e9cc621
+	gopkg.in/yaml.v3 v3.0.1
+)

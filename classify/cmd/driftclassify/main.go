@@ -31,6 +31,6 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("driftclassify: %d snapshot pairs classified, %d changes total, %d appended this run\n",
-		res.Summary.Totals.ClassifiedDays, res.LinesTotal, res.LinesAdded)
+		res.Summary.Totals.ComparisonPairs, res.LinesTotal, res.LinesAdded)
 
 }

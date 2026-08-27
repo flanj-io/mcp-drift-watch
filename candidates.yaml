@@ -1,0 +1,548 @@
+# mcp-drift-watch candidate list — INPUT to `go run ./cmd/probe`, not the
+# watched set. Promotion into servers.yaml happens only after a probe run
+# verifies an endpoint, and only for verdict=reachable (see README "Widening
+# the seed list").
+#
+# Built 2026-08-27 from live sources, not from memory:
+#   - the official MCP registry API (registry.modelcontextprotocol.io/v0/servers).
+#     The registry holds 83,319 version records / 13,965 distinct servers that
+#     publish a `remotes[]` endpoint. Selection here drew on the first 7,588 of
+#     them (401 pages, 6,419 hosts). The registry's cursor is name-ordered, so
+#     that covers namespaces `ac.*` through `io.github.c*` — i.e. ALL of com.*,
+#     ai.*, app.*, dev.*, eu.* (where vendor-operated servers live) and part of
+#     io.github.*.
+#     NOT yet swept: 6,377 servers — the io.github.d–z tail,
+#     io.modelcontextprotocol.*, and me./net./org./sh.*. At this run's 38.5%
+#     hit rate that tail is the single largest remaining lever on sample size.
+#   - the Smithery registry API (registry.smithery.ai/servers) — consulted; its
+#     servers are all hosted behind server.smithery.ai and key-gated, so two are
+#     included as deliberate negative controls rather than excluded on assertion
+#   - the 22 entries already in servers.yaml, so the run yields a consistent
+#     unauthenticated verdict for the existing list too
+#
+# lanes (recorded in `source`):
+#   vendor-host      endpoint on a recognisable vendor's own host
+#   docs-signal      docs/reference/search server — the shape most likely to
+#                    answer anonymously (all 4 currently-anonymous seed servers
+#                    are of this shape)
+#   vendor-operated  other server on its publisher's own domain
+#   existing-seed    already watched
+#   smithery-hosted-control  key-gated host, verdict recorded not assumed
+#
+# `transport` is left empty for new candidates so the probe tries
+# streamable-http and then legacy SSE before calling one dead.
+candidates:
+  - name: stripe
+    url: https://mcp.stripe.com
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] official MCP registry (com.stripe/mcp); docs.stripe.com/mcp documents restricted-key (rk_) bearer for non-OAuth clients"
+
+  - name: github
+    url: https://api.githubcopilot.com/mcp/
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] vendor docs (github/github-mcp-server docs/remote-server.md); PAT bearer documented (classic or fine-grained)"
+
+  - name: paypal
+    url: https://mcp.paypal.com/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] official MCP registry (com.paypal.mcp/mcp); developer.paypal.com/tools/mcp-server documents connecting with a client_credentials-minted REST access token as bearer (docs' /http path 404s; /mcp is live)"
+
+  - name: paypal-sandbox
+    url: https://mcp.sandbox.paypal.com/sse
+    transport: sse
+    in_seed: true
+    source: "[existing-seed] vendor docs (developer.paypal.com/tools/mcp-server endpoint table, /sse); sandbox host speaks legacy HTTP+SSE (with a minted token, /mcp answered 'session not found'), token minted at api-m.sandbox.paypal.com from the sandbox app credentials"
+
+  - name: visa
+    url: https://mcp.visa.com/mcp
+    transport: streamable-http
+    ca_bundle: certs/visa-chain.pem
+    in_seed: true
+    source: "[existing-seed] github.com/visa/mcp (Visa Intelligent Commerce); auth is self-minted JWE bearer gated on VIC+VTS onboarding — not wired. Kept as a status probe"
+
+  - name: visa-doc
+    url: https://mcp.visa.com/mcp/doc
+    transport: streamable-http
+    ca_bundle: certs/visa-chain.pem
+    in_seed: true
+    source: "[existing-seed] Visa's documentation MCP server, discovered via the VIC get-docs tool (github.com/visa/mcp); unauthenticated, verified initialize + tools/list 2026-08-24"
+
+  - name: linear
+    url: https://mcp.linear.app/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] official MCP registry (app.linear/linear); linear.app/docs/mcp documents API-key bearer (lin_api_..., Read-only key recommended)"
+
+  - name: notion
+    url: https://mcp.notion.com/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] official MCP registry (com.notion/mcp); interactive-OAuth-only — vendor FAQ: non-interactive auth 'Not yet' (developers.notion.com). Status probe until that changes"
+
+  - name: sentry
+    url: https://mcp.sentry.dev/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] vendor docs (getsentry/sentry-mcp README); accepts a Sentry user auth token with the custom 'Sentry-Bearer' scheme (plain 'Bearer' is reserved for its OAuth tokens)"
+
+  - name: cloudflare-docs
+    url: https://docs.mcp.cloudflare.com/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] official MCP registry (com.cloudflare.mcp/mcp); the docs server is Cloudflare's unauthenticated one"
+
+  - name: atlassian
+    url: https://mcp.atlassian.com/v1/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] official MCP registry (com.atlassian/atlassian-mcp-server); API-token auth (preview, 2026-02) documented at support.atlassian.com/atlassian-rovo-mcp-server — scoped personal API token as Basic email:token (org admin must enable; service-account key as plain Bearer is the alternative)"
+
+  - name: vercel
+    url: https://mcp.vercel.com
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] official MCP registry (com.vercel/vercel-mcp); interactive-OAuth-only with an approved-client allowlist — probes confirm API tokens are ignored. Status probe"
+
+  - name: huggingface
+    url: https://huggingface.co/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] official MCP registry (co.huggingface/hf-mcp-server); anonymous IS the canonical public surface (authenticated requests return a per-account-configured tool set, wrong thing to watch)"
+
+  - name: supabase
+    url: https://mcp.supabase.com/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] official MCP registry (com.supabase/mcp); supabase.com/docs/guides/getting-started/mcp documents PAT (sbp_...) bearer explicitly for CI"
+
+  - name: neon
+    url: https://mcp.neon.tech/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] vendor docs (neon.com/docs/ai/neon-mcp-server); API-key bearer documented; API-key auth requires /mcp (not the deprecated /sse)"
+
+  - name: square
+    url: https://mcp.squareup.com/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] vendor docs (developer.squareup.com/docs/mcp); interactive-OAuth-only — no client_credentials grant, MCP-client allowlist, static access-token acceptance undocumented. Status probe"
+
+  - name: shopify
+    url: https://setup.shopify.com/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] third-party listing only (mcpservers.org), NOT vendor docs; real endpoint (its OAuth metadata advertises Admin API scopes, auth-code+PKCE only) but interactive merchant OAuth is the sole advertised mechanism. Status probe; per-storefront <store>.myshopify.com/api/mcp is the unauthenticated alternative (decision pending)"
+
+  - name: twilio
+    url: https://mcp.twilio.com/docs
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] vendor docs (twilio.com/docs/ai/mcp); hosted docs MCP, unauthenticated"
+
+  - name: plaid
+    url: https://api.dashboard.plaid.com/mcp/
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] vendor docs (plaid.com/docs/resources/mcp); client_credentials mint at production.plaid.com/oauth/token with scope mcp:dashboard, 15-min TTL; requires Plaid Production approval"
+
+  - name: slack
+    url: https://mcp.slack.com/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] vendor docs (docs.slack.dev/ai/slack-mcp-server); GA 2026-02-17; a user token (xoxp) from your own Slack app with the MCP toggle enabled works as bearer — one-time interactive mint, then static (token rotation off)"
+
+  - name: apify
+    url: https://mcp.apify.com/
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] official MCP registry (com.apify/apify-mcp-server) + docs.apify.com/platform/integrations/mcp; static API-token bearer; no query params = the default tool surface (an anonymous mode exists but only for a filtered 4-tool subset, not the canonical surface)"
+
+  - name: zoominfo
+    url: https://mcp.zoominfo.com/mcp
+    transport: streamable-http
+    in_seed: true
+    source: "[existing-seed] vendor product page (zoominfo.com/solutions/zoominfo-mcp), absent from the MCP registry; interactive Okta OAuth only (auth-code+PKCE, no client_credentials) — vendor points headless use at their REST API instead. Status probe"
+
+  - name: avalara-docs
+    url: https://mcp.avalara.com/docs
+    source: "[vendor-host] official MCP registry (com.avalara/docs, remote type streamable-http, registry updated 2026-06-19)"
+
+  - name: whimsical-mcp
+    url: https://mcp.whimsical.com/mcp
+    source: "[vendor-host] official MCP registry (com.whimsical/mcp, remote type streamable-http, registry updated 2026-08-13)"
+
+  - name: thisdot-docusign-navigator-mcp
+    url: https://docusign-navigator.thisdot.co/mcp
+    source: "[vendor-host] official MCP registry (co.thisdot.docusign-navigator/mcp, remote type streamable-http, registry updated 2025-10-27)"
+
+  - name: microsoft-microsoft-learn-mcp
+    url: https://learn.microsoft.com/api/mcp
+    source: "[vendor-host] official MCP registry (com.microsoft/microsoft-learn-mcp, remote type streamable-http, registry updated 2025-11-21)"
+
+  - name: avalara-elr
+    url: https://mcp.avalara.com/elr
+    source: "[vendor-host] official MCP registry (com.avalara/elr, remote type streamable-http, registry updated 2026-07-21)"
+
+  - name: gh-checkout-mcp
+    url: https://mcp.checkout.com
+    source: "[vendor-host] official MCP registry (io.github.checkout/mcp, remote type streamable-http, registry updated 2026-08-14)"
+
+  - name: ontoramp-knowledge-cartographer
+    url: https://ontoramp-knowledge-cartographer.fly.dev/mcp
+    source: "[vendor-host] official MCP registry (com.ontoramp/knowledge-cartographer, remote type streamable-http, registry updated 2026-06-09)"
+
+  - name: trysonar-sonar
+    url: https://trysonar.app/mcp
+    source: "[vendor-host] official MCP registry (app.trysonar/sonar, remote type streamable-http, registry updated 2026-08-17)"
+
+  - name: infobip-mcp
+    url: https://mcp.infobip.com/search
+    source: "[vendor-host] official MCP registry (com.infobip/mcp, remote type streamable-http, registry updated 2025-10-20)"
+
+  - name: infobip-mcp-2
+    url: https://mcp.infobip.com/search/sse
+    source: "[vendor-host] official MCP registry (com.infobip/mcp, remote type sse, registry updated 2025-10-20)"
+
+  - name: actwise-ideation
+    url: https://actwise.ai/ideation/mcp/v1
+    source: "[vendor-host] official MCP registry (ai.actwise/ideation, remote type streamable-http, registry updated 2026-08-14)"
+
+  - name: smartbear-smartbear-mcp
+    url: https://bugsnag.mcp.smartbear.com/mcp
+    source: "[vendor-host] official MCP registry (com.smartbear/smartbear-mcp, remote type streamable-http, registry updated 2026-08-27)"
+
+  - name: ee-offsite-wristwise
+    url: https://mcp-wristwise.offsite.ee/mcp
+    source: "[vendor-host] official MCP registry (ee.offsite/wristwise, remote type streamable-http, registry updated 2026-07-10)"
+
+  - name: amplitude-mcp-server
+    url: https://mcp.amplitude.com/mcp
+    source: "[vendor-host] official MCP registry (com.amplitude/mcp-server, remote type streamable-http, registry updated 2025-10-16)"
+
+  - name: asterwise-mcp
+    url: https://mcp.asterwise.com/mcp
+    source: "[vendor-host] official MCP registry (com.asterwise/mcp, remote type streamable-http, registry updated 2026-07-25)"
+
+  - name: avalara-atc
+    url: https://mcp.avalara.com/atc
+    source: "[vendor-host] official MCP registry (com.avalara/atc, remote type streamable-http, registry updated 2026-06-19)"
+
+  - name: circleci-mcp
+    url: https://mcp.circleci.com/v1/mcp
+    source: "[vendor-host] official MCP registry (com.circleci/mcp, remote type streamable-http, registry updated 2026-08-11)"
+
+  - name: elasticflow-mcp
+    url: https://mcp.elasticflow.app/mcp
+    source: "[vendor-host] official MCP registry (app.elasticflow/mcp, remote type streamable-http, registry updated 2026-04-13)"
+
+  - name: amplitude-mcp-server-2
+    url: https://mcp.eu.amplitude.com/mcp
+    source: "[vendor-host] official MCP registry (com.amplitude/mcp-server, remote type streamable-http, registry updated 2025-10-16)"
+
+  - name: postman-postman-mcp-server
+    url: https://mcp.eu.postman.com/mcp
+    source: "[vendor-host] official MCP registry (com.postman/postman-mcp-server, remote type streamable-http, registry updated 2026-08-18)"
+
+  - name: postman-postman-mcp-server-2
+    url: https://mcp.eu.postman.com/minimal
+    source: "[vendor-host] official MCP registry (com.postman/postman-mcp-server, remote type streamable-http, registry updated 2026-08-18)"
+
+  - name: ontoramp-governance-assessment
+    url: https://mcp.ontoramp.com/mcp
+    source: "[vendor-host] official MCP registry (com.ontoramp/governance-assessment, remote type streamable-http, registry updated 2026-06-10)"
+
+  - name: postman-postman-mcp-server-3
+    url: https://mcp.postman.com/mcp
+    source: "[vendor-host] official MCP registry (com.postman/postman-mcp-server, remote type streamable-http, registry updated 2026-08-18)"
+
+  - name: sprintcheckout-sprintcheckout
+    url: https://mcp.sprintcheckout.com/mcp
+    source: "[vendor-host] official MCP registry (com.sprintcheckout/sprintcheckout, remote type streamable-http, registry updated 2026-08-26)"
+
+  - name: proscendia-microsoft-365
+    url: https://microsoft-mcp.proscendia.com/mcp
+    source: "[vendor-host] official MCP registry (com.proscendia/microsoft-365, remote type streamable-http, registry updated 2026-08-12)"
+
+  - name: miromiro-miromiro
+    url: https://miromiro.app/mcp
+    source: "[vendor-host] official MCP registry (app.miromiro/miromiro, remote type streamable-http, registry updated 2026-07-28)"
+
+  - name: solenium-netsuite-link
+    url: https://netsuite.solenium.ai/api/v1/mcp
+    source: "[vendor-host] official MCP registry (ai.solenium/netsuite-link, remote type streamable-http, registry updated 2026-07-03)"
+
+  - name: smartbear-swagger-mcp
+    url: https://swagger.mcp.smartbear.com/mcp
+    source: "[vendor-host] official MCP registry (com.smartbear/swagger-mcp, remote type streamable-http, registry updated 2026-08-11)"
+
+  - name: uprampr-marketplace
+    url: https://uprampr.com/mcp
+    source: "[vendor-host] official MCP registry (com.uprampr/marketplace, remote type streamable-http, registry updated 2026-08-10)"
+
+  - name: rampify-rampify-mcp
+    url: https://www.rampify.dev/api/mcp
+    source: "[vendor-host] official MCP registry (dev.rampify/rampify-mcp, remote type streamable-http, registry updated 2026-06-23)"
+
+  - name: seatcanvas-seatcanvas
+    url: https://www.seatcanvas.app/api/mcp
+    source: "[vendor-host] official MCP registry (app.seatcanvas/seatcanvas, remote type streamable-http, registry updated 2026-06-20)"
+
+  - name: wisepenny-wise-penny
+    url: https://www.wisepenny.app/api/mcp
+    source: "[vendor-host] official MCP registry (app.wisepenny/wise-penny, remote type streamable-http, registry updated 2026-07-15)"
+
+  - name: smartbear-smartbear-mcp-2
+    url: https://zephyr.mcp.smartbear.com/mcp
+    source: "[vendor-host] official MCP registry (com.smartbear/smartbear-mcp, remote type streamable-http, registry updated 2026-08-27)"
+
+  - name: gh-vonage-vonage-documentation-mcp
+    url: https://documentation-mcp.vonage.dev/mcp
+    source: "[vendor-host] official MCP registry (io.github.Vonage/vonage-documentation-mcp, remote type streamable-http, registry updated 2025-12-15)"
+
+  - name: gitlab-mcp
+    url: https://gitlab.com/api/v4/mcp
+    source: "[vendor-host] official MCP registry (com.gitlab/mcp, remote type streamable-http, registry updated 2025-10-02)"
+
+  - name: adramp-google-ads
+    url: https://mcp.adramp.ai
+    source: "[vendor-host] official MCP registry (ai.adramp/google-ads, remote type streamable-http, registry updated 2026-03-20)"
+
+  - name: airtable-mcp
+    url: https://mcp.airtable.com/mcp
+    source: "[vendor-host] official MCP registry (com.airtable/mcp, remote type streamable-http, registry updated 2026-05-08)"
+
+  - name: gh-algolia-algolia-productivity
+    url: https://mcp.algolia.com/mcp
+    source: "[vendor-host] official MCP registry (io.github.algolia/algolia-productivity, remote type streamable-http, registry updated 2026-07-24)"
+
+  - name: infobip-mcp-3
+    url: https://mcp.infobip.com/2fa
+    source: "[vendor-host] official MCP registry (com.infobip/mcp, remote type streamable-http, registry updated 2025-10-20)"
+
+  - name: loopwise-mcp
+    url: https://mcp.loopwise.com/
+    source: "[vendor-host] official MCP registry (com.loopwise/mcp, remote type streamable-http, registry updated 2026-04-07)"
+
+  - name: monday-monday-com
+    url: https://mcp.monday.com/mcp
+    source: "[vendor-host] official MCP registry (com.monday/monday.com, remote type streamable-http, registry updated 2025-10-23)"
+
+  - name: monday-monday-com-2
+    url: https://mcp.monday.com/sse
+    source: "[vendor-host] official MCP registry (com.monday/monday.com, remote type sse, registry updated 2025-10-23)"
+
+  - name: newrelic-mcp-server
+    url: https://mcp.newrelic.com/mcp
+    source: "[vendor-host] official MCP registry (com.newrelic/mcp-server, remote type streamable-http, registry updated 2025-10-28)"
+
+  - name: railway-mcp
+    url: https://mcp.railway.com/
+    source: "[vendor-host] official MCP registry (com.railway/mcp, remote type streamable-http, registry updated 2026-04-22)"
+
+  - name: webflow-mcp
+    url: https://mcp.webflow.com/mcp
+    source: "[vendor-host] official MCP registry (com.webflow/mcp, remote type streamable-http, registry updated 2025-10-27)"
+
+  - name: wiselyenterprisesllc-x402-agent-paym
+    url: https://payments.wiselyenterprisesllc.com/ai/mcp
+    source: "[vendor-host] official MCP registry (com.wiselyenterprisesllc/x402-agent-payment-infrastructure, remote type streamable-http, registry updated 2026-05-25)"
+
+  - name: ainetcafe-netcafe-docs
+    url: https://ainetcafe.com/mcp/docs?s=registry
+    source: "[docs-signal] official MCP registry (com.ainetcafe/netcafe-docs, remote type streamable-http, registry updated 2026-08-14)"
+
+  - name: devexpress-docs
+    url: https://api.devexpress.com/mcp/docs
+    source: "[docs-signal] official MCP registry (com.devexpress/docs, remote type streamable-http, registry updated 2026-07-14)"
+
+  - name: htagai-htag-docs
+    url: https://api.htagai.com/mcp/v1/servers/htag-docs/mcp
+    source: "[docs-signal] official MCP registry (com.htagai/htag-docs, remote type streamable-http, registry updated 2026-06-12)"
+
+  - name: superdocs-superdocs
+    url: https://api.superdocs.app/mcp/
+    source: "[docs-signal] official MCP registry (app.superdocs/superdocs, remote type streamable-http, registry updated 2026-07-11)"
+
+  - name: docuwriter-docuwriter
+    url: https://app.docuwriter.ai/mcp
+    source: "[docs-signal] official MCP registry (ai.docuwriter/docuwriter, remote type streamable-http, registry updated 2026-07-03)"
+
+  - name: deepsearch-deepsearch
+    url: https://deepsearch.app/api/mcp
+    source: "[docs-signal] official MCP registry (app.deepsearch/deepsearch, remote type streamable-http, registry updated 2026-08-19)"
+
+  - name: liz6-docs
+    url: https://doc.liz6.com/mcp
+    source: "[docs-signal] official MCP registry (com.liz6/docs, remote type streamable-http, registry updated 2026-08-27)"
+
+  - name: docs-md-markdown-share
+    url: https://docs-md.com/api/mcp
+    source: "[docs-signal] official MCP registry (com.docs-md/markdown-share, remote type streamable-http, registry updated 2026-08-12)"
+
+  - name: applivery-docs-mcp
+    url: https://docs.applivery.com/mcp
+    source: "[docs-signal] official MCP registry (com.applivery.docs/mcp, remote type streamable-http, registry updated 2026-07-03)"
+
+  - name: ntop-docs
+    url: https://docs.ntop.com/mcp
+    source: "[docs-signal] official MCP registry (com.ntop/docs, remote type streamable-http, registry updated 2026-07-13)"
+
+  - name: politicalcomms-docs
+    url: https://docs.politicalcomms.com/mcp
+    source: "[docs-signal] official MCP registry (com.politicalcomms/docs, remote type streamable-http, registry updated 2026-07-30)"
+
+  - name: redpanda-docs-mcp
+    url: https://docs.redpanda.com/mcp
+    source: "[docs-signal] official MCP registry (com.redpanda/docs-mcp, remote type streamable-http, registry updated 2026-08-14)"
+
+  - name: imbawallet-agent-docs
+    url: https://imbawallet.com/mcp/docs
+    source: "[docs-signal] official MCP registry (com.imbawallet/agent-docs, remote type streamable-http, registry updated 2026-08-27)"
+
+  - name: soracom-knowledge
+    url: https://knowledge-mcp.soracom.com
+    source: "[docs-signal] official MCP registry (com.soracom/knowledge, remote type streamable-http, registry updated 2026-08-05)"
+
+  - name: trendsapi-market-research
+    url: https://market-research.api.trendsapi.ai/mcp
+    source: "[docs-signal] official MCP registry (ai.trendsapi/market-research, remote type streamable-http, registry updated 2026-08-18)"
+
+  - name: trendsmcp-market-research
+    url: https://market-research.api.trendsmcp.ai/mcp
+    source: "[docs-signal] official MCP registry (ai.trendsmcp/market-research, remote type streamable-http, registry updated 2026-08-18)"
+
+  - name: agendaforge-docs
+    url: https://mcp.agendaforge.app/mcp/docs
+    source: "[docs-signal] official MCP registry (app.agendaforge/docs, remote type streamable-http, registry updated 2026-08-26)"
+
+  - name: blockrazor-docs
+    url: https://mcp.blockrazor.io/docs
+    source: "[docs-signal] official MCP registry (io.blockrazor/docs, remote type streamable-http, registry updated 2026-07-22)"
+
+  - name: moltlinestudio-research
+    url: https://mcp.moltlinestudio.com/research
+    source: "[docs-signal] official MCP registry (com.moltlinestudio/research, remote type streamable-http, registry updated 2026-08-20)"
+
+  - name: com-signdocs-mcp-server
+    url: https://mcp.signdocs.com.br/mcp
+    source: "[docs-signal] official MCP registry (br.com.signdocs/mcp-server, remote type streamable-http, registry updated 2026-08-27)"
+
+  - name: vidocu-vidocu
+    url: https://mcp.vidocu.ai/
+    source: "[docs-signal] official MCP registry (ai.vidocu/vidocu, remote type streamable-http, registry updated 2026-07-26)"
+
+  - name: roxyapi-docs
+    url: https://roxyapi.com/mcp/docs
+    source: "[docs-signal] official MCP registry (com.roxyapi/docs, remote type streamable-http, registry updated 2026-07-08)"
+
+  - name: squiredocs-mcp
+    url: https://squiredocs.com/mcp
+    source: "[docs-signal] official MCP registry (com.squiredocs/mcp, remote type streamable-http, registry updated 2026-07-22)"
+
+  - name: mintmcp-docs
+    url: https://www.mintmcp.com/docs/mcp
+    source: "[docs-signal] official MCP registry (com.mintmcp/docs, remote type streamable-http, registry updated 2026-07-22)"
+
+  - name: biz-yappy-yappy-docs
+    url: https://yappy.biz/docs/mcp
+    source: "[docs-signal] official MCP registry (biz.yappy/yappy-docs, remote type streamable-http, registry updated 2026-08-25)"
+
+  - name: livingmeta-ai-in-research
+    url: https://ai-in-research.livingmeta.ai/mcp
+    source: "[docs-signal] official MCP registry (ai.livingmeta/ai-in-research, remote type streamable-http, registry updated 2026-07-22)"
+
+  - name: fusionauth-mcp-docs
+    url: https://ai.fusionauth.dev/mcp/docs
+    source: "[docs-signal] official MCP registry (io.fusionauth/mcp-docs, remote type streamable-http, registry updated 2025-11-22)"
+
+  - name: betslipdoctor-mcp
+    url: https://api.betslipdoctor.ai/api/mcp
+    source: "[docs-signal] official MCP registry (ai.betslipdoctor/mcp, remote type streamable-http, registry updated 2026-08-19)"
+
+  - name: brainiall-documents
+    url: https://api.brainiall.com/mcp/documents/mcp
+    source: "[docs-signal] official MCP registry (com.brainiall/documents, remote type streamable-http, registry updated 2026-08-26)"
+
+  - name: docimprint-api
+    url: https://api.docimprint.com/mcp
+    source: "[docs-signal] official MCP registry (com.docimprint/api, remote type streamable-http, registry updated 2026-07-21)"
+
+  - name: dockhold-dockhold
+    url: https://api.dockhold.eu/mcp
+    source: "[docs-signal] official MCP registry (eu.dockhold/dockhold, remote type streamable-http, registry updated 2026-07-05)"
+
+  - name: searchcode-mcp
+    url: https://api.searchcode.com/v1/mcp
+    source: "[docs-signal] official MCP registry (com.searchcode/mcp, remote type streamable-http, registry updated 2026-03-05)"
+
+  - name: paperdock-paperdock
+    url: https://app.paperdock.dev/api/mcp
+    source: "[docs-signal] official MCP registry (dev.paperdock/paperdock, remote type streamable-http, registry updated 2026-08-01)"
+
+  - name: auteng-docs
+    url: https://auteng.ai/mcp/docs
+    source: "[docs-signal] official MCP registry (ai.auteng/docs, remote type streamable-http, registry updated 2026-02-06)"
+
+  - name: branddock-branddock
+    url: https://branddock.app/mcp
+    source: "[vendor-operated] official MCP registry (app.branddock/branddock, remote type streamable-http, registry updated 2026-08-25)"
+
+  - name: guide-capitol-capitolguide
+    url: https://capitol.guide/mcp
+    source: "[vendor-operated] official MCP registry (guide.capitol/capitolguide, remote type streamable-http, registry updated 2026-06-11)"
+
+  - name: neuronsearchlab-mcp
+    url: https://console.neuronsearchlab.com/api/mcp
+    source: "[vendor-operated] official MCP registry (com.neuronsearchlab/mcp, remote type streamable-http, registry updated 2026-08-21)"
+
+  - name: dnsdoctor-dns-doctor
+    url: https://dnsdoctor.dev/mcp
+    source: "[vendor-operated] official MCP registry (dev.dnsdoctor/dns-doctor, remote type streamable-http, registry updated 2026-08-04)"
+
+  - name: fiatdock-fiatdock-mcp
+    url: https://fiatdock.com/mcp
+    source: "[vendor-operated] official MCP registry (com.fiatdock/fiatdock-mcp, remote type streamable-http, registry updated 2026-08-23)"
+
+  - name: gingerguide-catalog
+    url: https://gingerguide.app/mcp
+    source: "[vendor-operated] official MCP registry (app.gingerguide/catalog, remote type streamable-http, registry updated 2026-08-19)"
+
+  - name: invokera-book-search
+    url: https://invokera.com/r/book-search
+    source: "[vendor-operated] official MCP registry (com.invokera/book-search, remote type streamable-http, registry updated 2026-08-04)"
+
+  - name: docpenny-pdf-generator
+    url: https://mcp.docpenny.com/mcp
+    source: "[vendor-operated] official MCP registry (com.docpenny/pdf-generator, remote type streamable-http, registry updated 2026-07-07)"
+
+  - name: docuguru-docuguru
+    url: https://mcp.docuguru.ai/mcp
+    source: "[vendor-operated] official MCP registry (ai.docuguru/docuguru, remote type streamable-http, registry updated 2026-08-01)"
+
+  - name: docwand-pdf
+    url: https://mcp.docwand.app/mcp
+    source: "[vendor-operated] official MCP registry (app.docwand/pdf, remote type streamable-http, registry updated 2026-06-12)"
+
+  - name: fodda-deep-research
+    url: https://mcp.fodda.ai/deep-research
+    source: "[vendor-operated] official MCP registry (ai.fodda/deep-research, remote type streamable-http, registry updated 2026-08-23)"
+
+  - name: hivewiki-hivewiki
+    url: https://mcp.hivewiki.ai/mcp
+    source: "[vendor-operated] official MCP registry (ai.hivewiki/hivewiki, remote type streamable-http, registry updated 2026-06-12)"
+
+  - name: jojapi-best-keyword-research-api
+    url: https://mcp.jojapi.com/best-keyword-research-api
+    source: "[vendor-operated] official MCP registry (com.jojapi/best-keyword-research-api, remote type streamable-http, registry updated 2026-08-19)"
+
+  - name: smithery-222wcnm-bilistalkermcp
+    url: https://server.smithery.ai/@222wcnm/bilistalkermcp/mcp
+    source: "[smithery-hosted-control] official MCP registry (ai.smithery/222wcnm-bilistalkermcp, remote type streamable-http, registry updated 2025-10-02)"
+
+  - name: smithery-aman-amith-shastry-scientif
+    url: https://server.smithery.ai/@Aman-Amith-Shastry/scientific_computation_mcp/mcp
+    source: "[smithery-hosted-control] official MCP registry (ai.smithery/Aman-Amith-Shastry-scientific_computation_mcp, remote type streamable-http, registry updated 2025-09-12)"
+

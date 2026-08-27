@@ -4,48 +4,32 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **2026-08-27** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 22 servers watched (13 ok · 9 auth-required · 0 unreachable) · 52 snapshot-days stored · 39 snapshot pairs classified · **182 classified changes** (7 BREAKING · 169 NON_BREAKING · 6 DESCRIPTION)
+As of **2026-08-27** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 61 candidate servers · 52 snapshot-days stored · **182 classified changes** (7 BREAKING · 169 NON_BREAKING · 6 DESCRIPTION)
 
-Changes require at least 2 snapshot days for a server; a server below that
-line has no classifiable pair yet, and its zeros mean "no history", not "no
-drift". Non-ok statuses are the honest per-run reachability — an endpoint
-moving, opening up, or breaking is drift signal too.
+The table below lists only servers that are reachable in the latest run and
+have at least one observation day — a server with no observations contributes
+nothing to a drift-frequency number. Every other candidate is retained as data
+in `servers.yaml` and `data/summary.json`; the footer counts them.
 
-| Server | Status (latest) | Days observed | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
-|---|---|---:|---:|---:|---:|---:|---|
-| apify | ok | 4 | 7 | 163 | 2 | 100% | no |
-| atlassian | ok | 4 | 0 | 0 | 0 | 0% | yes |
-| cloudflare-docs | ok | 4 | 0 | 0 | 0 | 50% | yes |
-| github | ok | 4 | 0 | 3 | 0 | 0% | no |
-| huggingface | ok | 4 | 0 | 0 | 1 | 50% | no |
-| linear | ok | 4 | 0 | 2 | 1 | 0% | yes |
-| neon | ok | 4 | 0 | 1 | 1 | 0% | yes |
-| notion | auth-required | 0 | 0 | 0 | 0 | — | — |
-| paypal | auth-required | 0 | 0 | 0 | 0 | — | — |
-| paypal-sandbox | ok | 4 | 0 | 0 | 0 | 0% | yes |
-| plaid | auth-required | 0 | 0 | 0 | 0 | — | — |
-| sentry | ok | 4 | 0 | 0 | 1 | 33.33% | yes |
-| shopify | auth-required | 0 | 0 | 0 | 0 | — | — |
-| slack | auth-required | 0 | 0 | 0 | 0 | — | — |
-| square | auth-required | 0 | 0 | 0 | 0 | — | — |
-| stripe | ok | 4 | 0 | 0 | 0 | 77.77% | no |
-| supabase | ok | 4 | 0 | 0 | 0 | 0% | no |
-| twilio | ok | 4 | 0 | 0 | 0 | 0% | no |
-| vercel | auth-required | 0 | 0 | 0 | 0 | — | — |
-| visa | auth-required | 0 | 0 | 0 | 0 | — | — |
-| visa-doc | ok | 4 | 0 | 0 | 0 | 0% | yes |
-| zoominfo | auth-required | 0 | 0 | 0 | 0 | — | — |
+| Server | Observation days | Comparison pairs | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
+|---|---:|---:|---:|---:|---:|---:|---|
+| apify | 4 | 3 | 7 | 163 | 2 | 100% | no |
+| atlassian | 4 | 3 | 0 | 0 | 0 | 0% | yes |
+| cloudflare-docs | 4 | 3 | 0 | 0 | 0 | 50% | yes |
+| github | 4 | 3 | 0 | 3 | 0 | 0% | no |
+| huggingface | 4 | 3 | 0 | 0 | 1 | 50% | no |
+| linear | 4 | 3 | 0 | 2 | 1 | 0% | yes |
+| neon | 4 | 3 | 0 | 1 | 1 | 0% | yes |
+| paypal-sandbox | 4 | 3 | 0 | 0 | 0 | 0% | yes |
+| sentry | 4 | 3 | 0 | 0 | 1 | 33.33% | yes |
+| stripe | 4 | 3 | 0 | 0 | 0 | 77.77% | no |
+| supabase | 4 | 3 | 0 | 0 | 0 | 0% | no |
+| twilio | 4 | 3 | 0 | 0 | 0 | 0% | no |
+| visa-doc | 4 | 3 | 0 | 0 | 0 | 0% | yes |
 
-## Non-ok servers, latest run detail
+Drift rate over the reported set: **182 classified changes across 39 comparison pairs** (4.67 per pair) · 9 of 39 pairs carried at least one change (23.08%) · 7 BREAKING · 169 NON_BREAKING · 6 DESCRIPTION.
 
-- **notion** (`https://mcp.notion.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **paypal** (`https://mcp.paypal.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **plaid** (`https://api.dashboard.plaid.com/mcp/`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **shopify** (`https://setup.shopify.com/mcp`): auth-required — calling "initialize": sending "initialize": Forbidden
-- **slack** (`https://mcp.slack.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **square** (`https://mcp.squareup.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **vercel** (`https://mcp.vercel.com`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **visa** (`https://mcp.visa.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
-- **zoominfo** (`https://mcp.zoominfo.com/mcp`): auth-required — calling "initialize": sending "initialize": Unauthorized
+18 of 61 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 0 unreachable.
+9 of those 18 are snapshotted daily with credentials attached.
 
 Per-change evidence: `data/changes.jsonl` (one line per classified change: date, prev_date, server, class, rule, tool, field_path, before/after fragments). Machine-readable rollup: `data/summary.json`.

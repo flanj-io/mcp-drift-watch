@@ -142,8 +142,8 @@
   {
     "server": "gh-vonage-vonage-documentation-mcp",
     "url": "https://documentation-mcp.vonage.dev/mcp",
-    "status": "unreachable",
-    "detail": "calling \"initialize\": rejected by transport: sending \"initialize\": Bad Gateway",
+    "status": "ok",
+    "toolCount": 7,
     "authed": false
   },
   {
@@ -219,8 +219,8 @@
   {
     "server": "liz6-docs",
     "url": "https://doc.liz6.com/mcp",
-    "status": "ok",
-    "toolCount": 5,
+    "status": "unreachable",
+    "detail": "timeout after 1m30s",
     "authed": false
   },
   {

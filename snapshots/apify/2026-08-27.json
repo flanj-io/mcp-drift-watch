@@ -519,16 +519,13 @@
                               },
                               "headers": {
                                 "properties": {
-                                  "accept-ch": {
-                                    "type": "string"
-                                  },
-                                  "accept-ch-lifetime": {
-                                    "type": "string"
-                                  },
                                   "accept-ranges": {
                                     "type": "string"
                                   },
-                                  "access-control-allow-origin": {
+                                  "access-control-allow-headers": {
+                                    "type": "string"
+                                  },
+                                  "access-control-allow-methods": {
                                     "type": "string"
                                   },
                                   "age": {
@@ -540,13 +537,13 @@
                                   "cache-control": {
                                     "type": "string"
                                   },
-                                  "cache-status": {
-                                    "type": "string"
-                                  },
-                                  "cdn-cache-control": {
+                                  "cf-apo-via": {
                                     "type": "string"
                                   },
                                   "cf-cache-status": {
+                                    "type": "string"
+                                  },
+                                  "cf-nonce-generator": {
                                     "type": "string"
                                   },
                                   "cf-ray": {
@@ -555,13 +552,7 @@
                                   "connection": {
                                     "type": "string"
                                   },
-                                  "content-disposition": {
-                                    "type": "string"
-                                  },
                                   "content-encoding": {
-                                    "type": "string"
-                                  },
-                                  "content-language": {
                                     "type": "string"
                                   },
                                   "content-length": {
@@ -573,16 +564,22 @@
                                   "content-type": {
                                     "type": "string"
                                   },
+                                  "cross-origin-embedder-policy": {
+                                    "type": "string"
+                                  },
+                                  "cross-origin-embedder-policy-report-only": {
+                                    "type": "string"
+                                  },
                                   "cross-origin-opener-policy": {
+                                    "type": "string"
+                                  },
+                                  "cross-origin-opener-policy-report-only": {
                                     "type": "string"
                                   },
                                   "cross-origin-resource-policy": {
                                     "type": "string"
                                   },
                                   "date": {
-                                    "type": "string"
-                                  },
-                                  "document-policy": {
                                     "type": "string"
                                   },
                                   "etag": {
@@ -594,9 +591,6 @@
                                   "expires": {
                                     "type": "string"
                                   },
-                                  "feature-policy": {
-                                    "type": "string"
-                                  },
                                   "last-modified": {
                                     "type": "string"
                                   },
@@ -604,15 +598,6 @@
                                     "type": "string"
                                   },
                                   "nel": {
-                                    "type": "string"
-                                  },
-                                  "netlify-vary": {
-                                    "type": "string"
-                                  },
-                                  "origin-agent-cluster": {
-                                    "type": "string"
-                                  },
-                                  "origin-trial": {
                                     "type": "string"
                                   },
                                   "p3p": {
@@ -630,12 +615,6 @@
                                   "report-to": {
                                     "type": "string"
                                   },
-                                  "reporting-endpoints": {
-                                    "type": "string"
-                                  },
-                                  "retry-after": {
-                                    "type": "string"
-                                  },
                                   "server": {
                                     "type": "string"
                                   },
@@ -643,10 +622,10 @@
                                     "type": "string"
                                   },
                                   "set-cookie": {},
-                                  "set-login": {
+                                  "strict-transport-security": {
                                     "type": "string"
                                   },
-                                  "strict-transport-security": {
+                                  "transfer-encoding": {
                                     "type": "string"
                                   },
                                   "useragentreductionoptout": {
@@ -664,124 +643,40 @@
                                   "x-amz-cf-pop": {
                                     "type": "string"
                                   },
-                                  "x-amz-replication-status": {
-                                    "type": "string"
-                                  },
-                                  "x-amz-server-side-encryption": {
-                                    "type": "string"
-                                  },
-                                  "x-amz-version-id": {
+                                  "x-broker": {
                                     "type": "string"
                                   },
                                   "x-cache": {
                                     "type": "string"
                                   },
-                                  "x-cache-hits": {
-                                    "type": "string"
-                                  },
-                                  "x-cache-id": {
-                                    "type": "string"
-                                  },
-                                  "x-cache-status": {
-                                    "type": "string"
-                                  },
-                                  "x-cache-type": {
-                                    "type": "string"
-                                  },
                                   "x-cdn-traceid": {
                                     "type": "string"
                                   },
-                                  "x-client-ip": {
+                                  "x-content-security-policy": {
                                     "type": "string"
                                   },
                                   "x-content-type-options": {
                                     "type": "string"
                                   },
-                                  "x-download-options": {
+                                  "x-display-context": {
+                                    "type": "string"
+                                  },
+                                  "x-duckduckgo-locale": {
                                     "type": "string"
                                   },
                                   "x-eventid": {
                                     "type": "string"
                                   },
-                                  "x-fb-connection-quality": {
-                                    "type": "string"
-                                  },
-                                  "x-fb-debug": {
-                                    "type": "string"
-                                  },
                                   "x-frame-options": {
-                                    "type": "string"
-                                  },
-                                  "x-github-edge-region": {
-                                    "type": "string"
-                                  },
-                                  "x-github-request-id": {
-                                    "type": "string"
-                                  },
-                                  "x-goog-generation": {
-                                    "type": "string"
-                                  },
-                                  "x-goog-hash": {
-                                    "type": "string"
-                                  },
-                                  "x-goog-meta-goog-reserved-file-mtime": {
-                                    "type": "string"
-                                  },
-                                  "x-goog-metageneration": {
-                                    "type": "string"
-                                  },
-                                  "x-goog-storage-class": {
-                                    "type": "string"
-                                  },
-                                  "x-goog-stored-content-encoding": {
-                                    "type": "string"
-                                  },
-                                  "x-goog-stored-content-length": {
-                                    "type": "string"
-                                  },
-                                  "x-guploader-uploadid": {
-                                    "type": "string"
-                                  },
-                                  "x-matched-path": {
-                                    "type": "string"
-                                  },
-                                  "x-nextjs-cache": {
-                                    "type": "string"
-                                  },
-                                  "x-nextjs-prerender": {
-                                    "type": "string"
-                                  },
-                                  "x-nextjs-stale-time": {
-                                    "type": "string"
-                                  },
-                                  "x-nf-request-id": {
                                     "type": "string"
                                   },
                                   "x-permitted-cross-domain-policies": {
                                     "type": "string"
                                   },
-                                  "x-pingback": {
+                                  "x-robots-tag": {
                                     "type": "string"
                                   },
-                                  "x-powered-by": {
-                                    "type": "string"
-                                  },
-                                  "x-request-id": {
-                                    "type": "string"
-                                  },
-                                  "x-served-by": {
-                                    "type": "string"
-                                  },
-                                  "x-timer": {
-                                    "type": "string"
-                                  },
-                                  "x-ua-compatible": {
-                                    "type": "string"
-                                  },
-                                  "x-vercel-cache": {
-                                    "type": "string"
-                                  },
-                                  "x-vercel-id": {
+                                  "x-server-id": {
                                     "type": "string"
                                   },
                                   "x-xss-protection": {
@@ -805,20 +700,18 @@
                                           "@type": {
                                             "type": "string"
                                           },
-                                          "articleSection": {
+                                          "alternateName": {
                                             "type": "string"
+                                          },
+                                          "articleSection": {
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "type": "array"
                                           },
                                           "author": {
                                             "properties": {
                                               "@id": {
-                                                "type": "string"
-                                              }
-                                            },
-                                            "type": "object"
-                                          },
-                                          "brand": {
-                                            "properties": {
-                                              "@type": {
                                                 "type": "string"
                                               },
                                               "name": {
@@ -835,14 +728,6 @@
                                             },
                                             "type": "object"
                                           },
-                                          "creator": {
-                                            "properties": {
-                                              "@id": {
-                                                "type": "string"
-                                              }
-                                            },
-                                            "type": "object"
-                                          },
                                           "dateModified": {
                                             "type": "string"
                                           },
@@ -852,13 +737,32 @@
                                           "description": {
                                             "type": "string"
                                           },
-                                          "email": {
-                                            "type": "string"
-                                          },
                                           "headline": {
                                             "type": "string"
                                           },
-                                          "image": {},
+                                          "image": {
+                                            "properties": {
+                                              "@id": {
+                                                "type": "string"
+                                              },
+                                              "@type": {
+                                                "type": "string"
+                                              },
+                                              "caption": {
+                                                "type": "string"
+                                              },
+                                              "contentUrl": {
+                                                "type": "string"
+                                              },
+                                              "inLanguage": {
+                                                "type": "string"
+                                              },
+                                              "url": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "type": "object"
+                                          },
                                           "inLanguage": {
                                             "type": "string"
                                           },
@@ -873,9 +777,6 @@
                                           "itemListElement": {
                                             "items": {
                                               "properties": {
-                                                "@id": {
-                                                  "type": "string"
-                                                },
                                                 "@type": {
                                                   "type": "string"
                                                 },
@@ -885,36 +786,8 @@
                                                 "name": {
                                                   "type": "string"
                                                 },
-                                                "nextItem": {
-                                                  "properties": {
-                                                    "@id": {
-                                                      "type": "string"
-                                                    },
-                                                    "@type": {
-                                                      "type": "string"
-                                                    },
-                                                    "name": {
-                                                      "type": "string"
-                                                    }
-                                                  },
-                                                  "type": "object"
-                                                },
                                                 "position": {
                                                   "type": "number"
-                                                },
-                                                "previousItem": {
-                                                  "properties": {
-                                                    "@id": {
-                                                      "type": "string"
-                                                    },
-                                                    "@type": {
-                                                      "type": "string"
-                                                    },
-                                                    "name": {
-                                                      "type": "string"
-                                                    }
-                                                  },
-                                                  "type": "object"
                                                 }
                                               },
                                               "type": "object"
@@ -929,49 +802,63 @@
                                               "@type": {
                                                 "type": "string"
                                               },
+                                              "caption": {
+                                                "type": "string"
+                                              },
+                                              "contentUrl": {
+                                                "type": "string"
+                                              },
+                                              "height": {
+                                                "type": "number"
+                                              },
+                                              "inLanguage": {
+                                                "type": "string"
+                                              },
                                               "url": {
                                                 "type": "string"
+                                              },
+                                              "width": {
+                                                "type": "number"
                                               }
                                             },
                                             "type": "object"
                                           },
-                                          "mainEntity": {
-                                            "items": {
-                                              "properties": {
-                                                "@type": {
-                                                  "type": "string"
-                                                },
-                                                "acceptedAnswer": {
-                                                  "properties": {
-                                                    "@type": {
-                                                      "type": "string"
-                                                    },
-                                                    "text": {
-                                                      "type": "string"
-                                                    }
-                                                  },
-                                                  "type": "object"
-                                                },
-                                                "name": {
-                                                  "type": "string"
-                                                }
-                                              },
-                                              "type": "object"
-                                            },
-                                            "type": "array"
-                                          },
-                                          "mainEntityOfPage": {},
-                                          "name": {
-                                            "type": "string"
-                                          },
-                                          "offers": {},
-                                          "primaryImageOfPage": {
+                                          "mainEntityOfPage": {
                                             "properties": {
                                               "@id": {
                                                 "type": "string"
                                               }
                                             },
                                             "type": "object"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "potentialAction": {
+                                            "items": {
+                                              "properties": {
+                                                "@type": {
+                                                  "type": "string"
+                                                },
+                                                "query-input": {
+                                                  "properties": {
+                                                    "@type": {
+                                                      "type": "string"
+                                                    },
+                                                    "valueName": {
+                                                      "type": "string"
+                                                    },
+                                                    "valueRequired": {
+                                                      "type": "boolean"
+                                                    }
+                                                  },
+                                                  "type": "object"
+                                                },
+                                                "target": {}
+                                              },
+                                              "type": "object"
+                                            },
+                                            "type": "array"
                                           },
                                           "publisher": {
                                             "properties": {
@@ -989,108 +876,16 @@
                                           },
                                           "url": {
                                             "type": "string"
+                                          },
+                                          "wordCount": {
+                                            "type": "number"
                                           }
                                         },
                                         "type": "object"
                                       },
                                       "type": "array"
-                                    },
-                                    "@id": {
-                                      "type": "string"
                                     },
                                     "@type": {
-                                      "type": "string"
-                                    },
-                                    "address": {
-                                      "properties": {
-                                        "@type": {
-                                          "type": "string"
-                                        },
-                                        "addressCountry": {
-                                          "type": "string"
-                                        },
-                                        "addressLocality": {
-                                          "type": "string"
-                                        },
-                                        "postalCode": {
-                                          "type": "string"
-                                        },
-                                        "streetAddress": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "type": "object"
-                                    },
-                                    "aggregateRating": {
-                                      "properties": {
-                                        "@type": {
-                                          "type": "string"
-                                        },
-                                        "bestRating": {
-                                          "type": "number"
-                                        },
-                                        "ratingValue": {
-                                          "type": "number"
-                                        },
-                                        "reviewCount": {
-                                          "type": "number"
-                                        },
-                                        "worstRating": {
-                                          "type": "number"
-                                        }
-                                      },
-                                      "type": "object"
-                                    },
-                                    "alternateName": {
-                                      "type": "string"
-                                    },
-                                    "applicationCategory": {
-                                      "type": "string"
-                                    },
-                                    "author": {
-                                      "properties": {
-                                        "@type": {
-                                          "type": "string"
-                                        },
-                                        "name": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "type": "object"
-                                    },
-                                    "contactPoint": {
-                                      "items": {
-                                        "properties": {
-                                          "@type": {
-                                            "type": "string"
-                                          },
-                                          "contactType": {
-                                            "type": "string"
-                                          },
-                                          "email": {
-                                            "type": "string"
-                                          }
-                                        },
-                                        "type": "object"
-                                      },
-                                      "type": "array"
-                                    },
-                                    "dateModified": {
-                                      "type": "string"
-                                    },
-                                    "datePublished": {
-                                      "type": "string"
-                                    },
-                                    "description": {
-                                      "type": "string"
-                                    },
-                                    "foundingDate": {
-                                      "type": "string"
-                                    },
-                                    "headline": {
-                                      "type": "string"
-                                    },
-                                    "image": {
                                       "type": "string"
                                     },
                                     "itemListElement": {
@@ -1100,10 +895,15 @@
                                             "type": "string"
                                           },
                                           "item": {
-                                            "type": "string"
-                                          },
-                                          "name": {
-                                            "type": "string"
+                                            "properties": {
+                                              "@id": {
+                                                "type": "string"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "type": "object"
                                           },
                                           "position": {
                                             "type": "number"
@@ -1112,69 +912,6 @@
                                         "type": "object"
                                       },
                                       "type": "array"
-                                    },
-                                    "legalName": {
-                                      "type": "string"
-                                    },
-                                    "logo": {
-                                      "properties": {
-                                        "@type": {
-                                          "type": "string"
-                                        },
-                                        "url": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "type": "object"
-                                    },
-                                    "mainEntity": {
-                                      "type": "string"
-                                    },
-                                    "name": {
-                                      "type": "string"
-                                    },
-                                    "potentialAction": {
-                                      "properties": {
-                                        "@type": {
-                                          "type": "string"
-                                        },
-                                        "query-input": {
-                                          "type": "string"
-                                        },
-                                        "target": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "type": "object"
-                                    },
-                                    "publisher": {
-                                      "properties": {
-                                        "@type": {
-                                          "type": "string"
-                                        },
-                                        "logo": {
-                                          "properties": {
-                                            "@type": {
-                                              "type": "string"
-                                            },
-                                            "url": {
-                                              "type": "string"
-                                            }
-                                          },
-                                          "type": "object"
-                                        },
-                                        "name": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "type": "object"
-                                    },
-                                    "sameAs": {},
-                                    "url": {
-                                      "type": "string"
-                                    },
-                                    "vatID": {
-                                      "type": "string"
                                     }
                                   },
                                   "type": "object"
@@ -1215,26 +952,6 @@
                           },
                           "query": {
                             "type": "string"
-                          },
-                          "searchResult": {
-                            "properties": {
-                              "description": {
-                                "type": "string"
-                              },
-                              "rank": {
-                                "type": "number"
-                              },
-                              "resultType": {
-                                "type": "string"
-                              },
-                              "title": {
-                                "type": "string"
-                              },
-                              "url": {
-                                "type": "string"
-                              }
-                            },
-                            "type": "object"
                           },
                           "text": {
                             "type": "string"

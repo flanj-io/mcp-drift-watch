@@ -7,13 +7,6 @@
     "authed": false
   },
   {
-    "server": "ainetcafe-netcafe-docs",
-    "url": "https://ainetcafe.com/mcp/docs?s=registry",
-    "status": "ok",
-    "toolCount": 23,
-    "authed": false
-  },
-  {
     "server": "apify",
     "url": "https://mcp.apify.com/",
     "status": "ok",
@@ -21,7 +14,7 @@
     "authed": true
   },
   {
-    "server": "applivery-docs-mcp",
+    "server": "applivery-docs",
     "url": "https://docs.applivery.com/mcp",
     "status": "ok",
     "toolCount": 4,
@@ -42,17 +35,10 @@
     "authed": false
   },
   {
-    "server": "betslipdoctor-mcp",
+    "server": "betslipdoctor",
     "url": "https://api.betslipdoctor.ai/api/mcp",
     "status": "ok",
     "toolCount": 7,
-    "authed": false
-  },
-  {
-    "server": "biz-yappy-yappy-docs",
-    "url": "https://yappy.biz/docs/mcp",
-    "status": "ok",
-    "toolCount": 3,
     "authed": false
   },
   {
@@ -63,10 +49,17 @@
     "authed": false
   },
   {
-    "server": "brainiall-documents",
+    "server": "brainiall-docs",
     "url": "https://api.brainiall.com/mcp/documents/mcp",
     "status": "ok",
     "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "capitolguide",
+    "url": "https://capitol.guide/mcp",
+    "status": "ok",
+    "toolCount": 9,
     "authed": false
   },
   {
@@ -77,7 +70,7 @@
     "authed": false
   },
   {
-    "server": "deepsearch-deepsearch",
+    "server": "deepsearch",
     "url": "https://deepsearch.app/api/mcp",
     "status": "ok",
     "toolCount": 3,
@@ -91,63 +84,56 @@
     "authed": false
   },
   {
-    "server": "dnsdoctor-dns-doctor",
+    "server": "dnsdoctor",
     "url": "https://dnsdoctor.dev/mcp",
     "status": "ok",
     "toolCount": 15,
     "authed": false
   },
   {
-    "server": "docimprint-api",
+    "server": "docimprint",
     "url": "https://api.docimprint.com/mcp",
     "status": "ok",
     "toolCount": 22,
     "authed": false
   },
   {
-    "server": "docs-md-markdown-share",
+    "server": "docs-md",
     "url": "https://docs-md.com/api/mcp",
     "status": "ok",
     "toolCount": 3,
     "authed": false
   },
   {
-    "server": "docwand-pdf",
+    "server": "docwand",
     "url": "https://mcp.docwand.app/mcp",
     "status": "ok",
     "toolCount": 4,
     "authed": false
   },
   {
-    "server": "fiatdock-fiatdock-mcp",
+    "server": "fiatdock",
     "url": "https://fiatdock.com/mcp",
     "status": "ok",
     "toolCount": 18,
     "authed": false
   },
   {
-    "server": "fodda-deep-research",
+    "server": "fodda-research",
     "url": "https://mcp.fodda.ai/deep-research",
     "status": "ok",
     "toolCount": 14,
     "authed": false
   },
   {
-    "server": "fusionauth-mcp-docs",
+    "server": "fusionauth-docs",
     "url": "https://ai.fusionauth.dev/mcp/docs",
     "status": "ok",
     "toolCount": 2,
     "authed": false
   },
   {
-    "server": "gh-vonage-vonage-documentation-mcp",
-    "url": "https://documentation-mcp.vonage.dev/mcp",
-    "status": "ok",
-    "toolCount": 7,
-    "authed": false
-  },
-  {
-    "server": "gingerguide-catalog",
+    "server": "gingerguide",
     "url": "https://gingerguide.app/mcp",
     "status": "ok",
     "toolCount": 4,
@@ -161,14 +147,7 @@
     "authed": true
   },
   {
-    "server": "guide-capitol-capitolguide",
-    "url": "https://capitol.guide/mcp",
-    "status": "ok",
-    "toolCount": 9,
-    "authed": false
-  },
-  {
-    "server": "htagai-htag-docs",
+    "server": "htagai-docs",
     "url": "https://api.htagai.com/mcp/v1/servers/htag-docs/mcp",
     "status": "ok",
     "toolCount": 5,
@@ -182,31 +161,24 @@
     "authed": false
   },
   {
-    "server": "imbawallet-agent-docs",
+    "server": "imbawallet-docs",
     "url": "https://imbawallet.com/mcp/docs",
     "status": "ok",
     "toolCount": 5,
     "authed": false
   },
   {
-    "server": "infobip-mcp",
+    "server": "infobip-search",
     "url": "https://mcp.infobip.com/search",
     "status": "ok",
     "toolCount": 1,
     "authed": false
   },
   {
-    "server": "invokera-book-search",
+    "server": "invokera",
     "url": "https://invokera.com/r/book-search",
     "status": "ok",
     "toolCount": 2,
-    "authed": false
-  },
-  {
-    "server": "jojapi-best-keyword-research-api",
-    "url": "https://mcp.jojapi.com/best-keyword-research-api",
-    "status": "ok",
-    "toolCount": 1,
     "authed": false
   },
   {
@@ -217,14 +189,7 @@
     "authed": true
   },
   {
-    "server": "liz6-docs",
-    "url": "https://doc.liz6.com/mcp",
-    "status": "unreachable",
-    "detail": "timeout after 1m30s",
-    "authed": false
-  },
-  {
-    "server": "microsoft-microsoft-learn-mcp",
+    "server": "microsoft-learn",
     "url": "https://learn.microsoft.com/api/mcp",
     "status": "ok",
     "toolCount": 3,
@@ -238,7 +203,7 @@
     "authed": false
   },
   {
-    "server": "moltlinestudio-research",
+    "server": "moltline-research",
     "url": "https://mcp.moltlinestudio.com/research",
     "status": "ok",
     "toolCount": 8,
@@ -294,7 +259,7 @@
     "authed": false
   },
   {
-    "server": "redpanda-docs-mcp",
+    "server": "redpanda-docs",
     "url": "https://docs.redpanda.com/mcp",
     "status": "ok",
     "toolCount": 5,
@@ -308,14 +273,14 @@
     "authed": false
   },
   {
-    "server": "searchcode-mcp",
+    "server": "searchcode",
     "url": "https://api.searchcode.com/v1/mcp",
     "status": "ok",
     "toolCount": 6,
     "authed": false
   },
   {
-    "server": "seatcanvas-seatcanvas",
+    "server": "seatcanvas",
     "url": "https://www.seatcanvas.app/api/mcp",
     "status": "ok",
     "toolCount": 3,
@@ -371,13 +336,7 @@
     "authed": true
   },
   {
-    "server": "trendsapi-market-research",
-    "url": "https://market-research.api.trendsapi.ai/mcp",
-    "status": "ok",
-    "authed": false
-  },
-  {
-    "server": "trysonar-sonar",
+    "server": "trysonar",
     "url": "https://trysonar.app/mcp",
     "status": "ok",
     "toolCount": 53,
@@ -412,10 +371,17 @@
     "authed": false
   },
   {
-    "server": "wiselyenterprisesllc-x402-agent-paym",
-    "url": "https://payments.wiselyenterprisesllc.com/ai/mcp",
+    "server": "vonage-docs",
+    "url": "https://documentation-mcp.vonage.dev/mcp",
     "status": "ok",
-    "toolCount": 65,
+    "toolCount": 7,
+    "authed": false
+  },
+  {
+    "server": "yappy-docs",
+    "url": "https://yappy.biz/docs/mcp",
+    "status": "ok",
+    "toolCount": 3,
     "authed": false
   },
   {

@@ -1,0 +1,95 @@
+{
+  "server": "gingerguide",
+  "url": "https://gingerguide.app/mcp",
+  "date": "2026-08-27",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "gingerguide",
+    "title": "Gingerguide City Catalog",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 4,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Totals for the whole catalog (cities, sights, countries), the supported languages, and the app download links.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "get_catalog_overview",
+      "title": "Catalog overview"
+    },
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Get one city with all of its narrated sights (name, one-line description, category, coordinates, and visit minutes).",
+      "inputSchema": {
+        "properties": {
+          "city_id": {
+            "description": "City id, e.g. \"rome\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "city_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_city_guide",
+      "title": "Get city guide"
+    },
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List covered countries and how many cities each one has.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_countries",
+      "title": "List countries"
+    },
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Find Gingerguide cities by name or country. Returns matching cities with their sight count and web guide URL. Omit query to list all.",
+      "inputSchema": {
+        "properties": {
+          "country": {
+            "description": "Restrict to this country.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "City or country text to match.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "search_cities",
+      "title": "Search cities"
+    }
+  ]
+}

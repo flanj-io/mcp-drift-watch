@@ -18,6 +18,15 @@ const (
 	StatusDead         = "dead"
 )
 
+// Tier records whether an entry's operator is a name a reader recognises. The
+// watch collects both — sample size is scarce — but a drift claim made over
+// long-tail servers is a claim about the ecosystem, not about vendors, so the
+// report and the site have to be able to tell them apart.
+const (
+	TierVendor   = "vendor"
+	TierLongTail = "long-tail"
+)
+
 type Server struct {
 	Name      string `yaml:"name"`
 	URL       string `yaml:"url"`
@@ -43,6 +52,8 @@ type Server struct {
 	// FirstSeen is the date (YYYY-MM-DD) this endpoint was first verified by a
 	// probe run — provenance for when the entry entered the watched set.
 	FirstSeen string `yaml:"first_seen,omitempty"`
+	// Tier is vendor | long-tail — see TierVendor.
+	Tier string `yaml:"tier"`
 	// CABundle optionally names a repo-relative PEM file of public CA certs to
 	// trust for this server instead of the system pool (for endpoints whose
 	// served chain roots outside standard Linux trust stores — see certs/).
@@ -91,6 +102,15 @@ func Load(path string) (*Config, error) {
 			}
 		default:
 			return nil, fmt.Errorf("%s: server %q has invalid auth %q", path, s.Name, s.Auth)
+		}
+		switch s.Tier {
+		case TierVendor, TierLongTail:
+		case "":
+			return nil, fmt.Errorf("%s: server %q: missing tier (want %s or %s)",
+				path, s.Name, TierVendor, TierLongTail)
+		default:
+			return nil, fmt.Errorf("%s: server %q has invalid tier %q (want %s or %s)",
+				path, s.Name, s.Tier, TierVendor, TierLongTail)
 		}
 		switch s.Status {
 		case StatusReachable, StatusAuthRequired, StatusDead:

@@ -23,11 +23,17 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+
+	"github.com/vinifera-io/mcp-drift-watch/internal/config"
 )
 
 // maxFindings caps the rendered feed so the page stays a page. The full record
 // is always data/changes.jsonl.
-const maxFindings = 400
+const maxFindings = 1000
+
+// findingsPerPage is the client-side page size for the findings tab. The feed
+// only grows, so it is paginated from day one rather than when it hurts.
+const findingsPerPage = 25
 
 // summaryFile mirrors the fields of data/summary.json this package needs. It is
 // a local struct on purpose: importing the classify module would drag the
@@ -122,8 +128,11 @@ func reportable(class string) bool {
 }
 
 type ServerRow struct {
-	Server          string
-	URL             string
+	Server string
+	URL    string
+	// Tier is vendor | long-tail, from servers.yaml. A reader judges the table
+	// by whether the names on it mean anything, so it is shown, not implied.
+	Tier            string
 	DaysObserved    int
 	ComparisonPairs int
 	Breaking        int
@@ -177,9 +186,12 @@ type Page struct {
 	Reported          ReportedTotals
 	Candidates        Candidates
 	Servers           []ServerRow
+	VendorServers     int
+	LongTailServers   int
 	Findings          []Finding
 	FindingsShown     int
 	FindingsTotal     int
+	FindingsPerPage   int
 	Rules             []RuleCount
 	Concentration     Concentration
 	// SignalPairs is how many comparisons carried a breaking or wording
@@ -209,12 +221,17 @@ func Build(root string) (*Page, error) {
 	if err != nil {
 		return nil, err
 	}
+	tiers, err := seedTiers(root)
+	if err != nil {
+		return nil, err
+	}
 
 	p := &Page{
 		AsOfDate:          sum.AsOfDate,
 		ClassifierModule:  sum.ClassifierModule,
 		ClassifierVersion: sum.ClassifierVersion,
 		SnapshotDays:      sum.Totals.SnapshotDays,
+		FindingsPerPage:   findingsPerPage,
 	}
 	r := sum.Totals.Reported
 	p.Reported = ReportedTotals{
@@ -239,7 +256,7 @@ func Build(root string) (*Page, error) {
 			cov = trimFloat(*s.OutputSchemaCoveragePct) + "%"
 		}
 		p.Servers = append(p.Servers, ServerRow{
-			Server: s.Server, URL: s.URL,
+			Server: s.Server, URL: s.URL, Tier: tiers[s.Server],
 			DaysObserved: s.DaysObserved, ComparisonPairs: s.ComparisonPairs,
 			Breaking:     s.ChangesByClass["BREAKING"],
 			NonBreaking:  s.ChangesByClass["NON_BREAKING"],
@@ -248,12 +265,25 @@ func Build(root string) (*Page, error) {
 			ProtocolVersion: s.ProtocolVersion,
 		})
 	}
+	// Recognisable operators first: the table is read top-down, and the names
+	// at the top are what a reader judges the dataset by.
 	sort.SliceStable(p.Servers, func(i, j int) bool {
-		if p.Servers[i].TotalChanges != p.Servers[j].TotalChanges {
-			return p.Servers[i].TotalChanges > p.Servers[j].TotalChanges
+		a, b := p.Servers[i], p.Servers[j]
+		if (a.Tier == config.TierVendor) != (b.Tier == config.TierVendor) {
+			return a.Tier == config.TierVendor
 		}
-		return p.Servers[i].Server < p.Servers[j].Server
+		if a.TotalChanges != b.TotalChanges {
+			return a.TotalChanges > b.TotalChanges
+		}
+		return a.Server < b.Server
 	})
+	for _, row := range p.Servers {
+		if row.Tier == config.TierVendor {
+			p.VendorServers++
+		} else {
+			p.LongTailServers++
+		}
+	}
 
 	// Keep only what the page reports on: breaking changes and wording changes.
 	var signal []changeLine
@@ -427,4 +457,23 @@ func WriteFile(root, path string, standalone bool) (*Page, error) {
 		return nil, err
 	}
 	return p, os.WriteFile(path, buf.Bytes(), 0o644)
+}
+
+// seedTiers reads each entry's tier from servers.yaml. A missing seed file is
+// not an error (the renderer is also used over bare fixtures); a malformed one
+// is, because a silently untiered table misrepresents the sample.
+func seedTiers(root string) (map[string]string, error) {
+	path := filepath.Join(root, "servers.yaml")
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return map[string]string{}, nil
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(cfg.Servers))
+	for _, s := range cfg.Servers {
+		out[s.Name] = s.Tier
+	}
+	return out, nil
 }

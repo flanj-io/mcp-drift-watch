@@ -33,7 +33,7 @@ func TestLoadValidatesStatus(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			body := "servers:\n  - name: x\n    url: https://x.example/mcp\n    transport: streamable-http\n    auth: none\n"
+			body := "servers:\n  - name: x\n    url: https://x.example/mcp\n    transport: streamable-http\n    auth: none\n    tier: vendor\n"
 			if tc.status != "" {
 				body += "    status: " + tc.status + "\n"
 			}
@@ -57,6 +57,7 @@ func TestLoadReadsFirstSeen(t *testing.T) {
     transport: streamable-http
     auth: none
     first_seen: "2026-08-27"
+    tier: vendor
     status: reachable
 `)
 	cfg, err := Load(p)
@@ -78,9 +79,10 @@ func TestLoadRealSeedFile(t *testing.T) {
 	if len(cfg.Servers) == 0 {
 		t.Fatal("seed list is empty")
 	}
-	byStatus := map[string]int{}
+	byStatus, byTier := map[string]int{}, map[string]int{}
 	for _, s := range cfg.Servers {
 		byStatus[s.Status]++
+		byTier[s.Tier]++
 		if s.FirstSeen == "" {
 			t.Errorf("%s: missing first_seen", s.Name)
 		}
@@ -93,5 +95,8 @@ func TestLoadRealSeedFile(t *testing.T) {
 	if byStatus[StatusReachable] == 0 {
 		t.Fatal("no reachable servers in the seed list")
 	}
-	t.Logf("seed list: %d servers %v", len(cfg.Servers), byStatus)
+	if byTier[TierVendor] == 0 {
+		t.Error("no vendor-tier servers in the seed list")
+	}
+	t.Logf("seed list: %d servers %v %v", len(cfg.Servers), byStatus, byTier)
 }

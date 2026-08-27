@@ -21,23 +21,6 @@
       "total_changes": 0
     },
     {
-      "server": "ainetcafe-netcafe-docs",
-      "url": "https://ainetcafe.com/mcp/docs?s=registry",
-      "status": "reachable",
-      "authed": false,
-      "probe_verdict": "reachable",
-      "days_observed": 1,
-      "comparison_pairs": 0,
-      "first_date": "2026-08-27",
-      "last_date": "2026-08-27",
-      "protocol_version": "2026-07-28",
-      "tool_count": 23,
-      "output_schema_coverage_pct": 69.56,
-      "list_changed_declared": false,
-      "changes_by_class": {},
-      "total_changes": 0
-    },
-    {
       "server": "apify",
       "url": "https://mcp.apify.com/",
       "status": "reachable",
@@ -59,7 +42,7 @@
       "total_changes": 235
     },
     {
-      "server": "applivery-docs-mcp",
+      "server": "applivery-docs",
       "url": "https://docs.applivery.com/mcp",
       "status": "reachable",
       "authed": false,
@@ -110,7 +93,7 @@
       "total_changes": 0
     },
     {
-      "server": "betslipdoctor-mcp",
+      "server": "betslipdoctor",
       "url": "https://api.betslipdoctor.ai/api/mcp",
       "status": "reachable",
       "authed": false,
@@ -121,23 +104,6 @@
       "last_date": "2026-08-27",
       "protocol_version": "2025-06-18",
       "tool_count": 7,
-      "output_schema_coverage_pct": 0,
-      "list_changed_declared": false,
-      "changes_by_class": {},
-      "total_changes": 0
-    },
-    {
-      "server": "biz-yappy-yappy-docs",
-      "url": "https://yappy.biz/docs/mcp",
-      "status": "reachable",
-      "authed": false,
-      "probe_verdict": "reachable",
-      "days_observed": 1,
-      "comparison_pairs": 0,
-      "first_date": "2026-08-27",
-      "last_date": "2026-08-27",
-      "protocol_version": "2025-06-18",
-      "tool_count": 3,
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
@@ -161,7 +127,7 @@
       "total_changes": 0
     },
     {
-      "server": "brainiall-documents",
+      "server": "brainiall-docs",
       "url": "https://api.brainiall.com/mcp/documents/mcp",
       "status": "reachable",
       "authed": false,
@@ -174,6 +140,23 @@
       "tool_count": 3,
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "capitolguide",
+      "url": "https://capitol.guide/mcp",
+      "status": "reachable",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 1,
+      "comparison_pairs": 0,
+      "first_date": "2026-08-27",
+      "last_date": "2026-08-27",
+      "protocol_version": "2024-11-05",
+      "tool_count": 9,
+      "output_schema_coverage_pct": 0,
+      "list_changed_declared": false,
       "changes_by_class": {},
       "total_changes": 0
     },
@@ -195,7 +178,7 @@
       "total_changes": 0
     },
     {
-      "server": "deepsearch-deepsearch",
+      "server": "deepsearch",
       "url": "https://deepsearch.app/api/mcp",
       "status": "reachable",
       "authed": false,
@@ -229,7 +212,7 @@
       "total_changes": 0
     },
     {
-      "server": "dnsdoctor-dns-doctor",
+      "server": "dnsdoctor",
       "url": "https://dnsdoctor.dev/mcp",
       "status": "reachable",
       "authed": false,
@@ -246,7 +229,7 @@
       "total_changes": 0
     },
     {
-      "server": "docimprint-api",
+      "server": "docimprint",
       "url": "https://api.docimprint.com/mcp",
       "status": "reachable",
       "authed": false,
@@ -263,7 +246,7 @@
       "total_changes": 0
     },
     {
-      "server": "docs-md-markdown-share",
+      "server": "docs-md",
       "url": "https://docs-md.com/api/mcp",
       "status": "reachable",
       "authed": false,
@@ -280,7 +263,7 @@
       "total_changes": 0
     },
     {
-      "server": "docwand-pdf",
+      "server": "docwand",
       "url": "https://mcp.docwand.app/mcp",
       "status": "reachable",
       "authed": false,
@@ -297,7 +280,7 @@
       "total_changes": 0
     },
     {
-      "server": "fiatdock-fiatdock-mcp",
+      "server": "fiatdock",
       "url": "https://fiatdock.com/mcp",
       "status": "reachable",
       "authed": false,
@@ -314,7 +297,7 @@
       "total_changes": 0
     },
     {
-      "server": "fodda-deep-research",
+      "server": "fodda-research",
       "url": "https://mcp.fodda.ai/deep-research",
       "status": "reachable",
       "authed": false,
@@ -331,7 +314,7 @@
       "total_changes": 0
     },
     {
-      "server": "fusionauth-mcp-docs",
+      "server": "fusionauth-docs",
       "url": "https://ai.fusionauth.dev/mcp/docs",
       "status": "reachable",
       "authed": false,
@@ -348,24 +331,7 @@
       "total_changes": 0
     },
     {
-      "server": "gh-vonage-vonage-documentation-mcp",
-      "url": "https://documentation-mcp.vonage.dev/mcp",
-      "status": "reachable",
-      "authed": false,
-      "probe_verdict": "reachable",
-      "days_observed": 1,
-      "comparison_pairs": 0,
-      "first_date": "2026-08-27",
-      "last_date": "2026-08-27",
-      "protocol_version": "2025-06-18",
-      "tool_count": 7,
-      "output_schema_coverage_pct": 0,
-      "list_changed_declared": true,
-      "changes_by_class": {},
-      "total_changes": 0
-    },
-    {
-      "server": "gingerguide-catalog",
+      "server": "gingerguide",
       "url": "https://gingerguide.app/mcp",
       "status": "reachable",
       "authed": false,
@@ -401,24 +367,7 @@
       "total_changes": 3
     },
     {
-      "server": "guide-capitol-capitolguide",
-      "url": "https://capitol.guide/mcp",
-      "status": "reachable",
-      "authed": false,
-      "probe_verdict": "reachable",
-      "days_observed": 1,
-      "comparison_pairs": 0,
-      "first_date": "2026-08-27",
-      "last_date": "2026-08-27",
-      "protocol_version": "2024-11-05",
-      "tool_count": 9,
-      "output_schema_coverage_pct": 0,
-      "list_changed_declared": false,
-      "changes_by_class": {},
-      "total_changes": 0
-    },
-    {
-      "server": "htagai-htag-docs",
+      "server": "htagai-docs",
       "url": "https://api.htagai.com/mcp/v1/servers/htag-docs/mcp",
       "status": "reachable",
       "authed": false,
@@ -454,7 +403,7 @@
       "total_changes": 1
     },
     {
-      "server": "imbawallet-agent-docs",
+      "server": "imbawallet-docs",
       "url": "https://imbawallet.com/mcp/docs",
       "status": "reachable",
       "authed": false,
@@ -471,7 +420,7 @@
       "total_changes": 0
     },
     {
-      "server": "infobip-mcp",
+      "server": "infobip-search",
       "url": "https://mcp.infobip.com/search",
       "status": "reachable",
       "authed": false,
@@ -488,7 +437,7 @@
       "total_changes": 0
     },
     {
-      "server": "invokera-book-search",
+      "server": "invokera",
       "url": "https://invokera.com/r/book-search",
       "status": "reachable",
       "authed": false,
@@ -499,23 +448,6 @@
       "last_date": "2026-08-27",
       "protocol_version": "2025-06-18",
       "tool_count": 2,
-      "output_schema_coverage_pct": 0,
-      "list_changed_declared": false,
-      "changes_by_class": {},
-      "total_changes": 0
-    },
-    {
-      "server": "jojapi-best-keyword-research-api",
-      "url": "https://mcp.jojapi.com/best-keyword-research-api",
-      "status": "reachable",
-      "authed": false,
-      "probe_verdict": "reachable",
-      "days_observed": 1,
-      "comparison_pairs": 0,
-      "first_date": "2026-08-27",
-      "last_date": "2026-08-27",
-      "protocol_version": "2025-06-18",
-      "tool_count": 1,
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
@@ -542,25 +474,7 @@
       "total_changes": 3
     },
     {
-      "server": "liz6-docs",
-      "url": "https://doc.liz6.com/mcp",
-      "status": "dead",
-      "status_detail": "timeout after 1m30s",
-      "authed": false,
-      "probe_verdict": "reachable",
-      "days_observed": 1,
-      "comparison_pairs": 0,
-      "first_date": "2026-08-27",
-      "last_date": "2026-08-27",
-      "protocol_version": "2026-07-28",
-      "tool_count": 5,
-      "output_schema_coverage_pct": 100,
-      "list_changed_declared": false,
-      "changes_by_class": {},
-      "total_changes": 0
-    },
-    {
-      "server": "microsoft-microsoft-learn-mcp",
+      "server": "microsoft-learn",
       "url": "https://learn.microsoft.com/api/mcp",
       "status": "reachable",
       "authed": false,
@@ -594,7 +508,7 @@
       "total_changes": 0
     },
     {
-      "server": "moltlinestudio-research",
+      "server": "moltline-research",
       "url": "https://mcp.moltlinestudio.com/research",
       "status": "reachable",
       "authed": false,
@@ -718,7 +632,7 @@
       "total_changes": 0
     },
     {
-      "server": "redpanda-docs-mcp",
+      "server": "redpanda-docs",
       "url": "https://docs.redpanda.com/mcp",
       "status": "reachable",
       "authed": false,
@@ -752,7 +666,7 @@
       "total_changes": 0
     },
     {
-      "server": "searchcode-mcp",
+      "server": "searchcode",
       "url": "https://api.searchcode.com/v1/mcp",
       "status": "reachable",
       "authed": false,
@@ -769,7 +683,7 @@
       "total_changes": 0
     },
     {
-      "server": "seatcanvas-seatcanvas",
+      "server": "seatcanvas",
       "url": "https://www.seatcanvas.app/api/mcp",
       "status": "reachable",
       "authed": false,
@@ -892,24 +806,7 @@
       "total_changes": 0
     },
     {
-      "server": "trendsapi-market-research",
-      "url": "https://market-research.api.trendsapi.ai/mcp",
-      "status": "reachable",
-      "authed": false,
-      "probe_verdict": "reachable",
-      "days_observed": 1,
-      "comparison_pairs": 0,
-      "first_date": "2026-08-27",
-      "last_date": "2026-08-27",
-      "protocol_version": "2025-03-26",
-      "tool_count": 0,
-      "output_schema_coverage_pct": 0,
-      "list_changed_declared": false,
-      "changes_by_class": {},
-      "total_changes": 0
-    },
-    {
-      "server": "trysonar-sonar",
+      "server": "trysonar",
       "url": "https://trysonar.app/mcp",
       "status": "reachable",
       "authed": false,
@@ -984,8 +881,8 @@
       "total_changes": 0
     },
     {
-      "server": "wiselyenterprisesllc-x402-agent-paym",
-      "url": "https://payments.wiselyenterprisesllc.com/ai/mcp",
+      "server": "vonage-docs",
+      "url": "https://documentation-mcp.vonage.dev/mcp",
       "status": "reachable",
       "authed": false,
       "probe_verdict": "reachable",
@@ -994,7 +891,24 @@
       "first_date": "2026-08-27",
       "last_date": "2026-08-27",
       "protocol_version": "2025-06-18",
-      "tool_count": 65,
+      "tool_count": 7,
+      "output_schema_coverage_pct": 0,
+      "list_changed_declared": true,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "yappy-docs",
+      "url": "https://yappy.biz/docs/mcp",
+      "status": "reachable",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 1,
+      "comparison_pairs": 0,
+      "first_date": "2026-08-27",
+      "last_date": "2026-08-27",
+      "protocol_version": "2025-06-18",
+      "tool_count": 3,
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
@@ -1014,11 +928,11 @@
     }
   ],
   "totals": {
-    "servers": 61,
-    "reachable": 51,
+    "servers": 56,
+    "reachable": 47,
     "auth_required": 9,
-    "dead": 1,
-    "snapshot_days": 91,
+    "dead": 0,
+    "snapshot_days": 86,
     "comparison_pairs": 39,
     "changes_by_class": {
       "BREAKING": 14,
@@ -1027,7 +941,7 @@
     },
     "total_changes": 245,
     "reported": {
-      "servers": 51,
+      "servers": 47,
       "comparison_pairs": 39,
       "pairs_with_changes": 9,
       "changes": 245,
@@ -1038,8 +952,8 @@
       }
     },
     "candidates": {
-      "total": 61,
-      "reachable": 43,
+      "total": 56,
+      "reachable": 38,
       "auth_required": 18,
       "dead": 0,
       "snapshotting_with_credentials": 9

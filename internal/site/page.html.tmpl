@@ -344,6 +344,79 @@
   td.hot { color: var(--sev-breaking); font-weight: 600; }
   td.warn { color: var(--sev-warning); font-weight: 600; }
 
+  /* ---- tabs ---- */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 22px;
+  }
+  .tab {
+    appearance: none;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    color: var(--ink-faint);
+    font-family: var(--f-sans);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 16px;
+    cursor: pointer;
+    margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tab[aria-selected="true"] {
+    background: var(--surface);
+    border-color: var(--rule);
+    border-bottom: 1px solid var(--surface);
+    color: var(--ink);
+  }
+  .tab .count {
+    font-family: var(--f-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin-left: 6px;
+  }
+  [role="tabpanel"][hidden] { display: none; }
+
+  .tier {
+    font-family: var(--f-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border: 1px solid var(--rule);
+    color: var(--ink-faint);
+  }
+  .tier.t-vendor { color: var(--accent-ink); border-color: var(--accent); }
+
+  /* ---- pagination ---- */
+  .pager {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 18px;
+    font-family: var(--f-mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+  .pager button {
+    appearance: none;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    color: var(--ink);
+    font-family: var(--f-mono);
+    font-size: 12px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .pager button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .pager button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .pager button:disabled { opacity: 0.4; cursor: default; }
+  .finding[hidden] { display: none; }
+
   footer {
     border-top: 1px solid var(--rule);
     padding-top: 22px;
@@ -465,105 +538,112 @@
   </section>
   {{end}}
 
-  {{if .Rules}}
   <section>
-    <div>
-      <h2>What kind of change</h2>
-      <p class="section-note">
+    <div class="tabs" role="tablist" aria-label="Dataset views">
+      <button class="tab" id="tab-servers" role="tab" aria-controls="panel-servers" aria-selected="true">
+        Servers reporting data<span class="count">{{.Reported.Servers}}</span>
+      </button>
+      <button class="tab" id="tab-findings" role="tab" aria-controls="panel-findings" aria-selected="false" tabindex="-1">
+        Findings<span class="count">{{.FindingsTotal}}</span>
+      </button>
+    </div>
+
+    <div id="panel-servers" role="tabpanel" aria-labelledby="tab-servers">
+      {{if .Servers}}
+      <p class="section-note" style="margin-bottom:16px">
+        Servers reachable in the latest run and observed at least once &mdash; {{.VendorServers}}
+        whose operator is a recognisable name, {{.LongTailServers}} long-tail. A server with no
+        observations cannot contribute to a rate, so it is not listed. Additive changes are stored
+        but not counted in these columns.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Server</th>
+              <th>Operator</th>
+              <th style="text-align:right">Days</th>
+              <th style="text-align:right">Comparisons</th>
+              <th style="text-align:right">Breaking</th>
+              <th style="text-align:right">Wording</th>
+              <th style="text-align:right">outputSchema</th>
+              <th>Protocol</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Servers}}
+            <tr>
+              <td class="name">{{.Server}}</td>
+              <td><span class="tier t-{{if eq .Tier "vendor"}}vendor{{else}}longtail{{end}}">{{if .Tier}}{{.Tier}}{{else}}&mdash;{{end}}</span></td>
+              <td class="num">{{.DaysObserved}}</td>
+              <td class="num{{if eq .ComparisonPairs 0}} zero{{end}}">{{.ComparisonPairs}}</td>
+              <td class="num{{if gt .Breaking 0}} hot{{else}} zero{{end}}">{{.Breaking}}</td>
+              <td class="num{{if gt .Description 0}} warn{{else}} zero{{end}}">{{.Description}}</td>
+              <td class="num">{{.Coverage}}</td>
+              <td class="f-rule">{{if .ProtocolVersion}}{{.ProtocolVersion}}{{else}}&mdash;{{end}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="section-note">No server is currently both reachable and observed at least once.</p>
+      {{end}}
+    </div>
+
+    <div id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden>
+      {{if .Rules}}
+      <p class="section-note" style="margin-bottom:14px">
         Every finding carries a stable rule id from the classifier, and the same severity the
         collector records in its local store: <b style="color:var(--sev-breaking)">breaking</b>
         for a change that can break a caller, <b style="color:var(--sev-warning)">warning</b> for
-        a change to the wording an agent steers on.
+        a change to the wording an agent steers on. Wording changes show the exact edit.
       </p>
-    </div>
-    <div class="dist">
-      <div class="dist-bar">
-        {{range .Rules}}<div class="dist-seg s-{{severity .Class}}" style="width:{{.Pct}}%" title="{{.Rule}}: {{.Count}}"></div>{{end}}
-      </div>
-      <div class="dist-legend">
-        {{range .Rules}}<span><i class="swatch s-{{severity .Class}}"></i>{{.Rule}} <b>{{.Count}}</b></span>{{end}}
-      </div>
-    </div>
-  </section>
-  {{end}}
-
-  {{if .Findings}}
-  <section>
-    <div>
-      <h2>Findings</h2>
-      <p class="section-note">
-        Newest first &mdash; showing {{.FindingsShown}} of {{.FindingsTotal}}. Each row is one
-        classified difference between two consecutive daily snapshots of the same server.
-        Wording changes show the exact edit.
-      </p>
-    </div>
-    <div class="feed">
-      {{range .Findings}}
-      <article class="finding s-{{.Severity}}">
-        <div class="f-when">{{.PrevDate}}<br>&rarr; {{.Date}}</div>
-        <div class="f-main">
-          <div class="f-head">
-            <span class="chip s-{{.Severity}}">{{.Severity}}</span>
-            <span class="f-server">{{.Server}}</span>
-            <span class="f-rule">{{.Rule}}</span>
-          </div>
-          <div class="f-path"><b>{{.Tool}}</b>{{if .FieldPath}} &middot; {{.FieldPath}}{{end}}</div>
-          {{if .DescDiff}}
-          <div class="worddiff">{{range .DescDiff}}{{if eq .Op "eq"}}{{.Text}} {{else if eq .Op "del"}}<del>{{.Text}}</del> {{else if eq .Op "ins"}}<ins>{{.Text}}</ins> {{else}}<span class="gap">[&hellip;]</span> {{end}}{{end}}</div>
-          {{else if or .Before .After}}
-          <div class="f-diff">
-            {{if .Before}}<span class="frag was">{{.Before}}</span>{{end}}
-            {{if and .Before .After}}<span class="arrow">&rarr;</span>{{end}}
-            {{if .After}}<span class="frag now">{{.After}}</span>{{end}}
-          </div>
-          {{end}}
+      <div class="dist" style="margin-bottom:24px">
+        <div class="dist-bar">
+          {{range .Rules}}<div class="dist-seg s-{{severity .Class}}" style="width:{{.Pct}}%" title="{{.Rule}}: {{.Count}}"></div>{{end}}
         </div>
-      </article>
+        <div class="dist-legend">
+          {{range .Rules}}<span><i class="swatch s-{{severity .Class}}"></i>{{.Rule}} <b>{{.Count}}</b></span>{{end}}
+        </div>
+      </div>
+      {{end}}
+
+      {{if .Findings}}
+      <div class="feed" id="feed" data-page-size="{{.FindingsPerPage}}">
+        {{range .Findings}}
+        <article class="finding s-{{.Severity}}">
+          <div class="f-when">{{.PrevDate}}<br>&rarr; {{.Date}}</div>
+          <div class="f-main">
+            <div class="f-head">
+              <span class="chip s-{{.Severity}}">{{.Severity}}</span>
+              <span class="f-server">{{.Server}}</span>
+              <span class="f-rule">{{.Rule}}</span>
+            </div>
+            <div class="f-path"><b>{{.Tool}}</b>{{if .FieldPath}} &middot; {{.FieldPath}}{{end}}</div>
+            {{if .DescDiff}}
+            <div class="worddiff">{{range .DescDiff}}{{if eq .Op "eq"}}{{.Text}} {{else if eq .Op "del"}}<del>{{.Text}}</del> {{else if eq .Op "ins"}}<ins>{{.Text}}</ins> {{else}}<span class="gap">[&hellip;]</span> {{end}}{{end}}</div>
+            {{else if or .Before .After}}
+            <div class="f-diff">
+              {{if .Before}}<span class="frag was">{{.Before}}</span>{{end}}
+              {{if and .Before .After}}<span class="arrow">&rarr;</span>{{end}}
+              {{if .After}}<span class="frag now">{{.After}}</span>{{end}}
+            </div>
+            {{end}}
+          </div>
+        </article>
+        {{end}}
+      </div>
+      <div class="pager" id="pager" hidden>
+        <button type="button" id="prev">&larr; Newer</button>
+        <span id="pageinfo"></span>
+        <button type="button" id="next">Older &rarr;</button>
+      </div>
+      {{else}}
+      <p class="section-note">No breaking or wording changes recorded yet.</p>
       {{end}}
     </div>
   </section>
-  {{end}}
-
-  {{if .Servers}}
-  <section>
-    <div>
-      <h2>Servers reporting data</h2>
-      <p class="section-note">
-        Only servers reachable in the latest run and observed at least once. A server with no
-        observations cannot contribute to a rate, so it is not listed here. Additive changes are
-        stored but not counted in these columns.
-      </p>
-    </div>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Server</th>
-            <th style="text-align:right">Days</th>
-            <th style="text-align:right">Comparisons</th>
-            <th style="text-align:right">Breaking</th>
-            <th style="text-align:right">Wording</th>
-            <th style="text-align:right">outputSchema</th>
-            <th>Protocol</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{range .Servers}}
-          <tr>
-            <td class="name">{{.Server}}</td>
-            <td class="num">{{.DaysObserved}}</td>
-            <td class="num{{if eq .ComparisonPairs 0}} zero{{end}}">{{.ComparisonPairs}}</td>
-            <td class="num{{if gt .Breaking 0}} hot{{else}} zero{{end}}">{{.Breaking}}</td>
-            <td class="num{{if gt .Description 0}} warn{{else}} zero{{end}}">{{.Description}}</td>
-            <td class="num">{{.Coverage}}</td>
-            <td class="f-rule">{{if .ProtocolVersion}}{{.ProtocolVersion}}{{else}}&mdash;{{end}}</td>
-          </tr>
-          {{end}}
-        </tbody>
-      </table>
-    </div>
-  </section>
-  {{end}}
 
   <footer>
     <p>
@@ -580,3 +660,56 @@
     </p>
   </footer>
 </div>
+
+<script>
+(function () {
+  var tabs = [document.getElementById('tab-servers'), document.getElementById('tab-findings')];
+  var panels = [document.getElementById('panel-servers'), document.getElementById('panel-findings')];
+
+  function select(i) {
+    tabs.forEach(function (t, n) {
+      var on = n === i;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      panels[n].hidden = !on;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { select(i); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var next = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+      select(next);
+      tabs[next].focus();
+    });
+  });
+
+  var feed = document.getElementById('feed');
+  if (!feed) return;
+  var rows = Array.prototype.slice.call(feed.querySelectorAll('.finding'));
+  var size = parseInt(feed.dataset.pageSize, 10) || 25;
+  var pages = Math.max(1, Math.ceil(rows.length / size));
+  var page = 0;
+  var pager = document.getElementById('pager');
+  var info = document.getElementById('pageinfo');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+
+  function draw() {
+    rows.forEach(function (r, i) {
+      r.hidden = i < page * size || i >= (page + 1) * size;
+    });
+    var from = page * size + 1;
+    var to = Math.min((page + 1) * size, rows.length);
+    info.textContent = from + '\u2013' + to + ' of ' + rows.length;
+    prev.disabled = page === 0;
+    next.disabled = page >= pages - 1;
+  }
+  if (pages > 1) {
+    pager.hidden = false;
+    prev.addEventListener('click', function () { if (page > 0) { page--; draw(); feed.scrollIntoView({block: 'start'}); } });
+    next.addEventListener('click', function () { if (page < pages - 1) { page++; draw(); feed.scrollIntoView({block: 'start'}); } });
+  }
+  draw();
+})();
+</script>

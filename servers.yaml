@@ -39,6 +39,7 @@ servers:
     auth: bearer:MCP_STRIPE_TOKEN
     source_of_url: "official MCP registry (com.stripe/mcp); docs.stripe.com/mcp documents restricted-key (rk_) bearer for non-OAuth clients"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: github
@@ -47,6 +48,7 @@ servers:
     auth: bearer:MCP_GITHUB_TOKEN
     source_of_url: "vendor docs (github/github-mcp-server docs/remote-server.md); PAT bearer documented (classic or fine-grained)"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   # The MCP_PAYPAL_* secrets currently hold SANDBOX app credentials (2026-08-24),
@@ -59,6 +61,7 @@ servers:
     auth: none
     source_of_url: "official MCP registry (com.paypal.mcp/mcp); developer.paypal.com/tools/mcp-server documents connecting with a client_credentials-minted REST access token as bearer (docs' /http path 404s; /mcp is live)"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: paypal-sandbox
@@ -67,6 +70,7 @@ servers:
     auth: paypal-sandbox-client-credentials
     source_of_url: "vendor docs (developer.paypal.com/tools/mcp-server endpoint table, /sse); sandbox host speaks legacy HTTP+SSE (with a minted token, /mcp answered 'session not found'), token minted at api-m.sandbox.paypal.com from the sandbox app credentials"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: visa
@@ -75,6 +79,7 @@ servers:
     auth: none
     source_of_url: "github.com/visa/mcp (Visa Intelligent Commerce); auth is self-minted JWE bearer gated on VIC+VTS onboarding — not wired. Kept as a status probe"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
     ca_bundle: certs/visa-chain.pem
 
@@ -84,6 +89,7 @@ servers:
     auth: none
     source_of_url: "Visa's documentation MCP server, discovered via the VIC get-docs tool (github.com/visa/mcp); unauthenticated, verified initialize + tools/list 2026-08-24"
     first_seen: "2026-08-24"
+    tier: vendor
     status: reachable
     ca_bundle: certs/visa-chain.pem
 
@@ -93,6 +99,7 @@ servers:
     auth: bearer:MCP_LINEAR_API_KEY
     source_of_url: "official MCP registry (app.linear/linear); linear.app/docs/mcp documents API-key bearer (lin_api_..., Read-only key recommended)"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: notion
@@ -101,6 +108,7 @@ servers:
     auth: none
     source_of_url: "official MCP registry (com.notion/mcp); interactive-OAuth-only — vendor FAQ: non-interactive auth 'Not yet' (developers.notion.com). Status probe until that changes"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: sentry
@@ -109,6 +117,7 @@ servers:
     auth: sentry-bearer:MCP_SENTRY_TOKEN
     source_of_url: "vendor docs (getsentry/sentry-mcp README); accepts a Sentry user auth token with the custom 'Sentry-Bearer' scheme (plain 'Bearer' is reserved for its OAuth tokens)"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: cloudflare-docs
@@ -117,6 +126,7 @@ servers:
     auth: none
     source_of_url: "official MCP registry (com.cloudflare.mcp/mcp); the docs server is Cloudflare's unauthenticated one"
     first_seen: "2026-08-24"
+    tier: vendor
     status: reachable
 
   - name: atlassian
@@ -125,6 +135,7 @@ servers:
     auth: basic:MCP_ATLASSIAN_BASIC
     source_of_url: "official MCP registry (com.atlassian/atlassian-mcp-server); API-token auth (preview, 2026-02) documented at support.atlassian.com/atlassian-rovo-mcp-server — scoped personal API token as Basic email:token (org admin must enable; service-account key as plain Bearer is the alternative)"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: vercel
@@ -133,6 +144,7 @@ servers:
     auth: none
     source_of_url: "official MCP registry (com.vercel/vercel-mcp); interactive-OAuth-only with an approved-client allowlist — probes confirm API tokens are ignored. Status probe"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: huggingface
@@ -141,6 +153,7 @@ servers:
     auth: none
     source_of_url: "official MCP registry (co.huggingface/hf-mcp-server); anonymous IS the canonical public surface (authenticated requests return a per-account-configured tool set, wrong thing to watch)"
     first_seen: "2026-08-24"
+    tier: vendor
     status: reachable
 
   - name: supabase
@@ -149,6 +162,7 @@ servers:
     auth: bearer:MCP_SUPABASE_PAT
     source_of_url: "official MCP registry (com.supabase/mcp); supabase.com/docs/guides/getting-started/mcp documents PAT (sbp_...) bearer explicitly for CI"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: neon
@@ -157,6 +171,7 @@ servers:
     auth: bearer:MCP_NEON_API_KEY
     source_of_url: "vendor docs (neon.com/docs/ai/neon-mcp-server); API-key bearer documented; API-key auth requires /mcp (not the deprecated /sse)"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: square
@@ -165,6 +180,7 @@ servers:
     auth: none
     source_of_url: "vendor docs (developer.squareup.com/docs/mcp); interactive-OAuth-only — no client_credentials grant, MCP-client allowlist, static access-token acceptance undocumented. Status probe"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: shopify
@@ -173,6 +189,7 @@ servers:
     auth: none
     source_of_url: "third-party listing only (mcpservers.org), NOT vendor docs; real endpoint (its OAuth metadata advertises Admin API scopes, auth-code+PKCE only) but interactive merchant OAuth is the sole advertised mechanism. Status probe; per-storefront <store>.myshopify.com/api/mcp is the unauthenticated alternative (decision pending)"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: twilio
@@ -181,6 +198,7 @@ servers:
     auth: none
     source_of_url: "vendor docs (twilio.com/docs/ai/mcp); hosted docs MCP, unauthenticated"
     first_seen: "2026-08-24"
+    tier: vendor
     status: reachable
 
   # Parked 2026-08-24: Plaid's MCP is Production-only and Production approval
@@ -193,6 +211,7 @@ servers:
     auth: none
     source_of_url: "vendor docs (plaid.com/docs/resources/mcp); client_credentials mint at production.plaid.com/oauth/token with scope mcp:dashboard, 15-min TTL; requires Plaid Production approval"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: slack
@@ -201,6 +220,7 @@ servers:
     auth: bearer:MCP_SLACK_USER_TOKEN
     source_of_url: "vendor docs (docs.slack.dev/ai/slack-mcp-server); GA 2026-02-17; a user token (xoxp) from your own Slack app with the MCP toggle enabled works as bearer — one-time interactive mint, then static (token rotation off)"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: apify
@@ -209,6 +229,7 @@ servers:
     auth: bearer:MCP_APIFY_TOKEN
     source_of_url: "official MCP registry (com.apify/apify-mcp-server) + docs.apify.com/platform/integrations/mcp; static API-token bearer; no query params = the default tool surface (an anonymous mode exists but only for a filtered 4-tool subset, not the canonical surface)"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   - name: zoominfo
@@ -217,6 +238,7 @@ servers:
     auth: none
     source_of_url: "vendor product page (zoominfo.com/solutions/zoominfo-mcp), absent from the MCP registry; interactive Okta OAuth only (auth-code+PKCE, no client_credentials) — vendor points headless use at their REST API instead. Status probe"
     first_seen: "2026-08-24"
+    tier: vendor
     status: auth_required
 
   # ---- promoted 2026-08-27 from the first probe run --------------------
@@ -229,22 +251,16 @@ servers:
     auth: none
     source_of_url: "[docs-signal] official MCP registry (app.agendaforge/docs, remote type streamable-http, registry updated 2026-08-26); probe 2026-08-27: 2 tools, outputSchema on 0, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: ainetcafe-netcafe-docs
-    url: https://ainetcafe.com/mcp/docs?s=registry
-    transport: streamable-http
-    auth: none
-    source_of_url: "[docs-signal] official MCP registry (com.ainetcafe/netcafe-docs, remote type streamable-http, registry updated 2026-08-14); probe 2026-08-27: 23 tools, outputSchema on 16, protocol 2026-07-28"
-    first_seen: "2026-08-27"
-    status: reachable
-
-  - name: applivery-docs-mcp
+  - name: applivery-docs
     url: https://docs.applivery.com/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.applivery.docs/mcp, remote type streamable-http, registry updated 2026-07-03); probe 2026-08-27: 4 tools, outputSchema on 3, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
   - name: auteng-docs
@@ -253,22 +269,25 @@ servers:
     auth: none
     source_of_url: "[docs-signal] official MCP registry (ai.auteng/docs, remote type streamable-http, registry updated 2026-02-06); probe 2026-08-27: 7 tools, outputSchema on 7, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: betslipdoctor-mcp
+  - name: betslipdoctor
     url: https://api.betslipdoctor.ai/api/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (ai.betslipdoctor/mcp, remote type streamable-http, registry updated 2026-08-19); probe 2026-08-27: 7 tools, outputSchema on 0, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: biz-yappy-yappy-docs
+  - name: yappy-docs
     url: https://yappy.biz/docs/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (biz.yappy/yappy-docs, remote type streamable-http, registry updated 2026-08-25); probe 2026-08-27: 3 tools, outputSchema on 0, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
   - name: blockrazor-docs
@@ -277,22 +296,25 @@ servers:
     auth: none
     source_of_url: "[docs-signal] official MCP registry (io.blockrazor/docs, remote type streamable-http, registry updated 2026-07-22); probe 2026-08-27: 4 tools, outputSchema on 0, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: brainiall-documents
+  - name: brainiall-docs
     url: https://api.brainiall.com/mcp/documents/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.brainiall/documents, remote type streamable-http, registry updated 2026-08-26); probe 2026-08-27: 3 tools, outputSchema on 0, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: deepsearch-deepsearch
+  - name: deepsearch
     url: https://deepsearch.app/api/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (app.deepsearch/deepsearch, remote type streamable-http, registry updated 2026-08-19); probe 2026-08-27: 3 tools, outputSchema on 0, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
   - name: devexpress-docs
@@ -301,142 +323,142 @@ servers:
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.devexpress/docs, remote type streamable-http, registry updated 2026-07-14); probe 2026-08-27: 2 tools, outputSchema on 0, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: vendor
     status: reachable
 
-  - name: dnsdoctor-dns-doctor
+  - name: dnsdoctor
     url: https://dnsdoctor.dev/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-operated] official MCP registry (dev.dnsdoctor/dns-doctor, remote type streamable-http, registry updated 2026-08-04); probe 2026-08-27: 15 tools, outputSchema on 15, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: docimprint-api
+  - name: docimprint
     url: https://api.docimprint.com/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.docimprint/api, remote type streamable-http, registry updated 2026-07-21); probe 2026-08-27: 22 tools, outputSchema on 22, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: docs-md-markdown-share
+  - name: docs-md
     url: https://docs-md.com/api/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.docs-md/markdown-share, remote type streamable-http, registry updated 2026-08-12); probe 2026-08-27: 3 tools, outputSchema on 0, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: docwand-pdf
+  - name: docwand
     url: https://mcp.docwand.app/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-operated] official MCP registry (app.docwand/pdf, remote type streamable-http, registry updated 2026-06-12); probe 2026-08-27: 4 tools, outputSchema on 0, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: fiatdock-fiatdock-mcp
+  - name: fiatdock
     url: https://fiatdock.com/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-operated] official MCP registry (com.fiatdock/fiatdock-mcp, remote type streamable-http, registry updated 2026-08-23); probe 2026-08-27: 18 tools, outputSchema on 18, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: fodda-deep-research
+  - name: fodda-research
     url: https://mcp.fodda.ai/deep-research
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-operated] official MCP registry (ai.fodda/deep-research, remote type streamable-http, registry updated 2026-08-23); probe 2026-08-27: 14 tools, outputSchema on 0, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: fusionauth-mcp-docs
+  - name: fusionauth-docs
     url: https://ai.fusionauth.dev/mcp/docs
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (io.fusionauth/mcp-docs, remote type streamable-http, registry updated 2025-11-22); probe 2026-08-27: 2 tools, outputSchema on 0, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: vendor
     status: reachable
 
-  - name: gh-vonage-vonage-documentation-mcp
+  - name: vonage-docs
     url: https://documentation-mcp.vonage.dev/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-host] official MCP registry (io.github.Vonage/vonage-documentation-mcp, remote type streamable-http, registry updated 2025-12-15); probe 2026-08-27: 7 tools, outputSchema on 0, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: vendor
     status: reachable
 
-  - name: gingerguide-catalog
+  - name: gingerguide
     url: https://gingerguide.app/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-operated] official MCP registry (app.gingerguide/catalog, remote type streamable-http, registry updated 2026-08-19); probe 2026-08-27: 4 tools, outputSchema on 0, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: guide-capitol-capitolguide
+  - name: capitolguide
     url: https://capitol.guide/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-operated] official MCP registry (guide.capitol/capitolguide, remote type streamable-http, registry updated 2026-06-11); probe 2026-08-27: 9 tools, outputSchema on 0, protocol 2024-11-05"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: htagai-htag-docs
+  - name: htagai-docs
     url: https://api.htagai.com/mcp/v1/servers/htag-docs/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.htagai/htag-docs, remote type streamable-http, registry updated 2026-06-12); probe 2026-08-27: 5 tools, outputSchema on 5, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: imbawallet-agent-docs
+  - name: imbawallet-docs
     url: https://imbawallet.com/mcp/docs
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.imbawallet/agent-docs, remote type streamable-http, registry updated 2026-08-27); probe 2026-08-27: 5 tools, outputSchema on 0, protocol 2026-07-28"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: infobip-mcp
+  - name: infobip-search
     url: https://mcp.infobip.com/search
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-host] official MCP registry (com.infobip/mcp, remote type streamable-http, registry updated 2025-10-20); probe 2026-08-27: 1 tools, outputSchema on 0, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: vendor
     status: reachable
 
-  - name: invokera-book-search
+  - name: invokera
     url: https://invokera.com/r/book-search
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-operated] official MCP registry (com.invokera/book-search, remote type streamable-http, registry updated 2026-08-04); probe 2026-08-27: 2 tools, outputSchema on 0, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: jojapi-best-keyword-research-api
-    url: https://mcp.jojapi.com/best-keyword-research-api
-    transport: streamable-http
-    auth: none
-    source_of_url: "[vendor-operated] official MCP registry (com.jojapi/best-keyword-research-api, remote type streamable-http, registry updated 2026-08-19); probe 2026-08-27: 1 tools, outputSchema on 0, protocol 2025-06-18"
-    first_seen: "2026-08-27"
-    status: reachable
-
-  - name: liz6-docs
-    url: https://doc.liz6.com/mcp
-    transport: streamable-http
-    auth: none
-    source_of_url: "[docs-signal] official MCP registry (com.liz6/docs, remote type streamable-http, registry updated 2026-08-27); probe 2026-08-27: 5 tools, outputSchema on 5, protocol 2026-07-28"
-    first_seen: "2026-08-27"
-    status: reachable
-
-  - name: microsoft-microsoft-learn-mcp
+  - name: microsoft-learn
     url: https://learn.microsoft.com/api/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-host] official MCP registry (com.microsoft/microsoft-learn-mcp, remote type streamable-http, registry updated 2025-11-21); probe 2026-08-27: 3 tools, outputSchema on 2, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: vendor
     status: reachable
 
   - name: mintmcp-docs
@@ -445,14 +467,16 @@ servers:
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.mintmcp/docs, remote type streamable-http, registry updated 2026-07-22); probe 2026-08-27: 4 tools, outputSchema on 4, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: moltlinestudio-research
+  - name: moltline-research
     url: https://mcp.moltlinestudio.com/research
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.moltlinestudio/research, remote type streamable-http, registry updated 2026-08-20); probe 2026-08-27: 8 tools, outputSchema on 8, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
   - name: ntop-docs
@@ -461,6 +485,7 @@ servers:
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.ntop/docs, remote type streamable-http, registry updated 2026-07-13); probe 2026-08-27: 3 tools, outputSchema on 0, protocol 2026-07-28"
     first_seen: "2026-08-27"
+    tier: vendor
     status: reachable
 
   - name: politicalcomms-docs
@@ -469,14 +494,16 @@ servers:
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.politicalcomms/docs, remote type streamable-http, registry updated 2026-07-30); probe 2026-08-27: 3 tools, outputSchema on 0, protocol 2026-07-28"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: redpanda-docs-mcp
+  - name: redpanda-docs
     url: https://docs.redpanda.com/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.redpanda/docs-mcp, remote type streamable-http, registry updated 2026-08-14); probe 2026-08-27: 5 tools, outputSchema on 0, protocol 2025-06-18"
     first_seen: "2026-08-27"
+    tier: vendor
     status: reachable
 
   - name: roxyapi-docs
@@ -485,22 +512,25 @@ servers:
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.roxyapi/docs, remote type streamable-http, registry updated 2026-07-08); probe 2026-08-27: 1 tools, outputSchema on 0, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
-  - name: searchcode-mcp
+  - name: searchcode
     url: https://api.searchcode.com/v1/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.searchcode/mcp, remote type streamable-http, registry updated 2026-03-05); probe 2026-08-27: 6 tools, outputSchema on 0, protocol 2025-03-26"
     first_seen: "2026-08-27"
+    tier: vendor
     status: reachable
 
-  - name: seatcanvas-seatcanvas
+  - name: seatcanvas
     url: https://www.seatcanvas.app/api/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-host] official MCP registry (app.seatcanvas/seatcanvas, remote type streamable-http, registry updated 2026-06-20); probe 2026-08-27: 3 tools, outputSchema on 3, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
   - name: soracom-knowledge
@@ -509,30 +539,16 @@ servers:
     auth: none
     source_of_url: "[docs-signal] official MCP registry (com.soracom/knowledge, remote type streamable-http, registry updated 2026-08-05); probe 2026-08-27: 3 tools, outputSchema on 0, protocol 2025-11-25"
     first_seen: "2026-08-27"
+    tier: vendor
     status: reachable
 
-  - name: trendsapi-market-research
-    url: https://market-research.api.trendsapi.ai/mcp
-    transport: streamable-http
-    auth: none
-    source_of_url: "[docs-signal] official MCP registry (ai.trendsapi/market-research, remote type streamable-http, registry updated 2026-08-18); probe 2026-08-27: 0 tools, outputSchema on 0, protocol 2025-03-26"
-    first_seen: "2026-08-27"
-    status: reachable
-
-  - name: trysonar-sonar
+  - name: trysonar
     url: https://trysonar.app/mcp
     transport: streamable-http
     auth: none
     source_of_url: "[vendor-host] official MCP registry (app.trysonar/sonar, remote type streamable-http, registry updated 2026-08-17); probe 2026-08-27: 53 tools, outputSchema on 0, protocol 2025-11-25"
     first_seen: "2026-08-27"
-    status: reachable
-
-  - name: wiselyenterprisesllc-x402-agent-paym
-    url: https://payments.wiselyenterprisesllc.com/ai/mcp
-    transport: streamable-http
-    auth: none
-    source_of_url: "[vendor-host] official MCP registry (com.wiselyenterprisesllc/x402-agent-payment-infrastructure, remote type streamable-http, registry updated 2026-05-25); probe 2026-08-27: 65 tools, outputSchema on 0, protocol 2025-06-18"
-    first_seen: "2026-08-27"
+    tier: long-tail
     status: reachable
 
 # Candidates verified and EXCLUDED (no hosted endpoint exists to snapshot):

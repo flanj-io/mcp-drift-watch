@@ -3,8 +3,10 @@ package site
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -290,5 +292,103 @@ func TestRenderEmptyDataset(t *testing.T) {
 	}
 	if !strings.Contains(buf.String(), "No drift rate is computable yet") {
 		t.Errorf("empty dataset page does not say the rate is uncomputable:\n%s", buf.String())
+	}
+}
+
+// writeSeedList writes a valid servers.yaml so the page can read tiers.
+func writeSeedList(t *testing.T, root string, tiers map[string]string) {
+	t.Helper()
+	var b strings.Builder
+	b.WriteString("servers:\n")
+	names := make([]string, 0, len(tiers))
+	for n := range tiers {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		fmt.Fprintf(&b, "  - name: %s\n    url: https://%s.example/mcp\n    transport: streamable-http\n"+
+			"    auth: none\n    first_seen: \"2026-08-27\"\n    tier: %s\n    status: reachable\n", n, n, tiers[n])
+	}
+	write(t, filepath.Join(root, "servers.yaml"), b.String())
+}
+
+// TestTiersOrderTheTable: a reader judges the dataset by whether the names at
+// the top of the table mean anything, so recognisable operators sort first
+// regardless of how noisy the long tail is.
+func TestTiersOrderTheTable(t *testing.T) {
+	root := fixtureRoot(t)
+	// "loud" owns every finding but is long-tail; "quiet" and "fresh" are vendors.
+	writeSeedList(t, root, map[string]string{
+		"loud": "long-tail", "quiet": "vendor", "fresh": "vendor",
+	})
+
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.VendorServers != 2 || p.LongTailServers != 1 {
+		t.Errorf("tier counts = %d vendor / %d long-tail, want 2/1", p.VendorServers, p.LongTailServers)
+	}
+	if p.Servers[0].Tier != "vendor" || p.Servers[len(p.Servers)-1].Server != "loud" {
+		var got []string
+		for _, s := range p.Servers {
+			got = append(got, s.Server+":"+s.Tier)
+		}
+		t.Errorf("vendor tier did not sort first: %v", got)
+	}
+
+	var buf bytes.Buffer
+	if err := Render(&buf, p, false); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(buf.String(), `class="tier t-vendor">vendor<`) {
+		t.Error("tier not rendered in the table")
+	}
+}
+
+// A malformed seed list must fail loudly: a silently untiered table
+// misrepresents which operators the sample is made of.
+func TestBuildRejectsBrokenSeedList(t *testing.T) {
+	root := fixtureRoot(t)
+	write(t, filepath.Join(root, "servers.yaml"),
+		"servers:\n  - name: loud\n    url: https://loud.example/mcp\n    auth: none\n    tier: nonsense\n    status: reachable\n")
+	if _, err := Build(root); err == nil {
+		t.Fatal("expected an error for an invalid tier")
+	}
+}
+
+// TestPageHasTabsAndPagination: servers open by default and findings are
+// paginated from day one, because the feed only ever grows.
+func TestPageHasTabsAndPagination(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.FindingsPerPage <= 0 {
+		t.Fatalf("page size = %d", p.FindingsPerPage)
+	}
+	var buf bytes.Buffer
+	if err := Render(&buf, p, false); err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+
+	for _, want := range []string{
+		`id="panel-servers" role="tabpanel"`,
+		`id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden`,
+		`aria-controls="panel-servers" aria-selected="true"`,
+		`aria-controls="panel-findings" aria-selected="false"`,
+		`id="feed" data-page-size="25"`,
+		`id="pager"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing %q", want)
+		}
+	}
+	// The servers panel must not be the hidden one.
+	if strings.Contains(out, `id="panel-servers" role="tabpanel" aria-labelledby="tab-servers" hidden`) {
+		t.Error("servers panel is hidden; it is the default view")
 	}
 }

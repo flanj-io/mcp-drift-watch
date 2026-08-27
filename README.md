@@ -95,8 +95,38 @@ selection lanes, and what the registry sweep did and did not cover.
 
 **First run, 2026-08-27:** 117 candidates (including all 22 then-current seed
 entries, so the existing list got a verdict on the same footing) → **45
-reachable, 70 auth_required, 2 dead**. 39 were promoted after dropping two
-duplicate contracts. Of the 70 refusals, 59 were full OAuth challenges.
+reachable, 70 auth_required, 2 dead**. Of the 70 refusals, 59 were full OAuth
+challenges.
+
+### Promotion is curated, not automatic
+
+Reachability gets a candidate reviewed; it does not get it watched. 39 were
+promoted, then 5 were removed on review against these rules:
+
+- **no tools** — a contract with zero tools cannot drift
+- **no identifiable operator** behind the domain
+- **content-farm publisher** — one of dozens of near-identical registry entries
+  from a single account
+- **anonymous operator with a large tool surface** — it would dominate the
+  findings the way a hub does, without a name anyone can check
+
+Every entry also carries a `tier`:
+
+| tier | meaning |
+|---|---|
+| `vendor` | an operator a reader recognises, or a long-established niche vendor |
+| `long-tail` | a real server, but not a name that carries a claim |
+
+Both are collected — sample size is scarce — but the distinction is load-bearing:
+a drift rate measured over long-tail servers is a claim about **the ecosystem**,
+not about **vendors**. The site shows the tier and sorts vendors first. Names are
+readable vendor-first names (`vonage-docs`, `microsoft-learn`), not registry
+slugs; the `-docs` suffix is not decoration, it says *which* of that vendor's
+servers is being watched, and docs servers are over-represented because they are
+what answers anonymously.
+
+Current seed: **56 entries — 31 vendor, 25 long-tail; 38 reachable, 18
+auth_required.**
 
 ## Snapshot format
 
@@ -133,6 +163,9 @@ already committed), so like the fetch path it needs neither the network nor the
 private collector module. Without `-standalone` the output is a fragment rather
 than a full document. **It writes a file and publishes nothing** — deploying
 this dataset is a deliberate, separate act.
+
+The page has two tabs — **servers reporting data** (the default) and
+**findings** (paginated, 25 per page, since the feed only grows).
 
 **The page reports BREAKING and DESCRIPTION only.** `NON_BREAKING` — a hub
 adding tools or optional fields — is expected behaviour and swamps everything
@@ -216,7 +249,9 @@ Tests:
   payload and fails the whole classify pass), and the site rollup + render
   (evidence survives into the page, `auth_required` servers never appear,
   `NON_BREAKING` never appears, severity maps to the collector's vocabulary, the
-  concentration caveat is stated, and an empty dataset still renders), plus the
+  concentration caveat is stated, tiers order the table, a malformed seed list
+  fails loudly, the tabs and pager are wired, and an empty dataset still
+  renders), plus the
   description word-diff (isolates a one-word edit, collapses untouched text,
   and degrades to a block replacement on a full rewrite).
 - `cd classify && go test ./...` — a synthetic previous-snapshot fixture battery

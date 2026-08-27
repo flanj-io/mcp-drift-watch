@@ -134,11 +134,34 @@ private collector module. Without `-standalone` the output is a fragment rather
 than a full document. **It writes a file and publishes nothing** — deploying
 this dataset is a deliberate, separate act.
 
-The page leads with the share of comparison pairs that carried any change, not
-a mean per pair, and states which server dominates the findings. On a young,
-lopsided dataset a mean describes the noisiest server rather than the
-ecosystem; that property should survive into any public version. The full
-design notes, the `changes.jsonl` field contract, and the three questions to
+**The page reports BREAKING and DESCRIPTION only.** `NON_BREAKING` — a hub
+adding tools or optional fields — is expected behaviour and swamps everything
+else (225 of 245 findings on 2026-08-27), so it is classified and stored but not
+reported. The count of what was excluded is shown, never silently dropped.
+
+Severity mirrors the collector's own mapping for a definition change
+(`internal/drift.definitionChangeFinding`), so the page and the product agree on
+what is serious:
+
+| classifier class | severity | colour |
+|---|---|---|
+| `BREAKING` | `breaking` | red |
+| `DESCRIPTION` | `warning` | yellow |
+| `NON_BREAKING` | `info` | not reported |
+
+Note the store's red tier is `breaking`, not `error` — `model.SeverityBreaking`.
+
+A `DESCRIPTION` finding renders as a **word-level diff of the wording**, with
+long unchanged stretches collapsed, because a reworded description is invisible
+otherwise. This is the class that surfaces things like Sentry renaming
+`search_ai_conversations` to `search_agent_conversations` inside prose an agent
+steers on.
+
+The headline is the share of comparison pairs that carried a breaking or wording
+change, not a mean per pair, and the page states which server dominates the
+findings. On a young, lopsided dataset a mean describes the noisiest server
+rather than the ecosystem; that property should survive into any public version.
+The full design notes, the `changes.jsonl` field contract, and the questions to
 settle before publishing are in the docs vault: `mcp-drift-dataset.md`.
 
 ## Classification (v0.5 Step F)
@@ -191,8 +214,11 @@ Tests:
   `auth: none`), snapshot serialization (a zero-tool server must write
   `"tools": []`, never `null` — a null there is not a valid `tools/list`
   payload and fails the whole classify pass), and the site rollup + render
-  (evidence survives into the page, `auth_required` servers never appear, the
-  concentration caveat is stated, and an empty dataset still renders).
+  (evidence survives into the page, `auth_required` servers never appear,
+  `NON_BREAKING` never appears, severity maps to the collector's vocabulary, the
+  concentration caveat is stated, and an empty dataset still renders), plus the
+  description word-diff (isolates a one-word edit, collapses untouched text,
+  and degrades to a block replacement on a full rewrite).
 - `cd classify && go test ./...` — a synthetic previous-snapshot fixture battery
   (every class, including a rename with co-occurring changes), an
   idempotent-re-run test, a parse test over every stored real vendor snapshot

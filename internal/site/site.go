@@ -85,7 +85,40 @@ type changeLine struct {
 // compact JSON so the template never has to format an `any`.
 type Finding struct {
 	Date, PrevDate, Server, Class, Rule, Tool, FieldPath string
-	Before, After                                        string
+	// Severity mirrors the collector's own mapping for a definition change
+	// (internal/drift.definitionChangeFinding): BREAKING -> breaking,
+	// DESCRIPTION -> warning, NON_BREAKING -> info. Same vocabulary as the
+	// local store, so the page and the product agree on what is serious.
+	Severity      string
+	Before, After string
+	// DescDiff is the word-level diff of a description change; nil otherwise.
+	// A reworded description is invisible unless the exact edit is shown.
+	DescDiff []Span
+}
+
+// Severity vocabulary, matching collector/internal/model.
+const (
+	SeverityBreaking = "breaking" // red
+	SeverityWarning  = "warning"  // yellow
+	SeverityInfo     = "info"
+)
+
+// severityFor maps a classifier class onto the store's severity.
+func severityFor(class string) string {
+	switch class {
+	case "BREAKING":
+		return SeverityBreaking
+	case "DESCRIPTION":
+		return SeverityWarning
+	}
+	return SeverityInfo
+}
+
+// reportable reports whether a finding belongs on the page. NON_BREAKING is
+// excluded by design: a hub adding tools to its list is expected behaviour and
+// swamps everything that is not. The count of what was excluded is still shown.
+func reportable(class string) bool {
+	return severityFor(class) != SeverityInfo
 }
 
 type ServerRow struct {
@@ -149,9 +182,14 @@ type Page struct {
 	FindingsTotal     int
 	Rules             []RuleCount
 	Concentration     Concentration
+	// SignalPairs is how many comparisons carried a breaking or wording
+	// change; ExcludedNonBreaking is what the page deliberately leaves out.
+	SignalPairs         int
+	ExcludedNonBreaking int
 	// PairsChangedPct is the share of comparison pairs that carried at least
-	// one change — the statistic that survives a lopsided dataset, unlike a
-	// mean per pair. "—" when there is no denominator.
+	// one BREAKING or DESCRIPTION change — the statistic that survives a
+	// lopsided dataset, unlike a mean per pair. "—" when there is no
+	// denominator.
 	PairsChangedPct string
 	// NoRateYet is set when the reported set has no comparison pairs at all.
 	NoRateYet bool
@@ -177,7 +215,6 @@ func Build(root string) (*Page, error) {
 		ClassifierModule:  sum.ClassifierModule,
 		ClassifierVersion: sum.ClassifierVersion,
 		SnapshotDays:      sum.Totals.SnapshotDays,
-		FindingsTotal:     len(changes),
 	}
 	r := sum.Totals.Reported
 	p.Reported = ReportedTotals{
@@ -191,11 +228,6 @@ func Build(root string) (*Page, error) {
 	p.Candidates = Candidates{c.Total, c.Reachable, c.AuthRequired, c.Dead, c.SnapshottingWithCredentials}
 
 	p.NoRateYet = r.ComparisonPairs == 0
-	if p.NoRateYet {
-		p.PairsChangedPct = "—"
-	} else {
-		p.PairsChangedPct = trimFloat(round2(100 * float64(r.PairsWithChanges) / float64(r.ComparisonPairs)))
-	}
 
 	// Server rows: the reported set only, most active first.
 	for _, s := range sum.Servers {
@@ -223,33 +255,72 @@ func Build(root string) (*Page, error) {
 		return p.Servers[i].Server < p.Servers[j].Server
 	})
 
+	// Keep only what the page reports on: breaking changes and wording changes.
+	var signal []changeLine
+	reportedServer := map[string]bool{}
+	for _, row := range p.Servers {
+		reportedServer[row.Server] = true
+	}
+	for _, l := range changes {
+		if !reportable(l.Class) {
+			p.ExcludedNonBreaking++
+			continue
+		}
+		signal = append(signal, l)
+	}
+	p.FindingsTotal = len(signal)
+
+	// The rate is over comparisons that carried SIGNAL, not any change at all.
+	pairs := map[string]bool{}
+	for _, l := range signal {
+		if reportedServer[l.Server] {
+			pairs[l.Server+"|"+l.PrevDate+"|"+l.Date] = true
+		}
+	}
+	p.SignalPairs = len(pairs)
+	if p.NoRateYet {
+		p.PairsChangedPct = "—"
+	} else {
+		p.PairsChangedPct = trimFloat(round2(100 * float64(p.SignalPairs) / float64(r.ComparisonPairs)))
+	}
+
 	// Findings feed, newest first, file order preserved within a date.
-	ordered := make([]changeLine, len(changes))
-	copy(ordered, changes)
+	ordered := make([]changeLine, len(signal))
+	copy(ordered, signal)
 	sort.SliceStable(ordered, func(i, j int) bool { return ordered[i].Date > ordered[j].Date })
 	for i, l := range ordered {
 		if i >= maxFindings {
 			break
 		}
-		p.Findings = append(p.Findings, Finding{
+		f := Finding{
 			Date: l.Date, PrevDate: l.PrevDate, Server: l.Server, Class: l.Class,
-			Rule: l.Rule, Tool: l.Tool, FieldPath: l.FieldPath,
+			Severity: severityFor(l.Class),
+			Rule:     l.Rule, Tool: l.Tool, FieldPath: l.FieldPath,
 			Before: fragment(l.Before), After: fragment(l.After),
-		})
+		}
+		// A description change is only legible as a diff of the wording.
+		if f.Severity == SeverityWarning {
+			if bs, ok := l.Before.(string); ok {
+				as, _ := l.After.(string)
+				f.DescDiff = DiffWords(bs, as)
+				f.Before, f.After = "", ""
+			}
+		}
+		p.Findings = append(p.Findings, f)
 	}
 	p.FindingsShown = len(p.Findings)
 
-	// Rule frequency and per-server concentration.
+	// Rule frequency and per-server concentration, over the reported findings.
 	ruleCount, ruleClass, byServer := map[string]int{}, map[string]string{}, map[string]int{}
-	for _, l := range changes {
+	for _, l := range signal {
 		ruleCount[l.Rule]++
 		ruleClass[l.Rule] = l.Class
 		byServer[l.Server]++
 	}
 	for rule, n := range ruleCount {
 		pct := 0.0
-		if len(changes) > 0 {
-			pct = round2(100 * float64(n) / float64(len(changes)))
+		if len(signal) > 0 {
+			pct = round2(100 * float64(n) / float64(len(signal)))
 		}
 		p.Rules = append(p.Rules, RuleCount{Rule: rule, Count: n, Class: ruleClass[rule], Pct: pct})
 	}
@@ -266,7 +337,7 @@ func Build(root string) (*Page, error) {
 		}
 	}
 	if p.Concentration.Findings > 0 {
-		p.Concentration.Pct = trimFloat(round2(100 * float64(p.Concentration.Findings) / float64(len(changes))))
+		p.Concentration.Pct = trimFloat(round2(100 * float64(p.Concentration.Findings) / float64(len(signal))))
 	} else {
 		p.Concentration = Concentration{}
 	}
@@ -322,7 +393,9 @@ var pageTemplate string
 // (title + styles + content, no document wrapper); standalone adds the document
 // shell for hosting the same page as a file.
 func Render(w io.Writer, p *Page, standalone bool) error {
-	t, err := template.New("page").Parse(pageTemplate)
+	t, err := template.New("page").
+		Funcs(template.FuncMap{"severity": severityFor}).
+		Parse(pageTemplate)
 	if err != nil {
 		return err
 	}

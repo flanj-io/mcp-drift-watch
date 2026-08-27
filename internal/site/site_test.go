@@ -60,6 +60,7 @@ func fixtureRoot(t *testing.T) string {
 		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"BREAKING","rule":"operation-removed","tool":"gone"}`,
 		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"NON_BREAKING","rule":"output-optional-property-added","tool":"b","field_path":"output.z"}`,
 		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"NON_BREAKING","rule":"output-optional-property-added","tool":"c","field_path":"output.z"}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"DESCRIPTION","rule":"description-changed","tool":"save_document","field_path":"description","before":"Create or update a document. If id is provided, updates the existing document.","after":"Create or update a document. If id is provided, edits the existing document."}`,
 	}
 	body := ""
 	for _, l := range lines {
@@ -82,22 +83,73 @@ func TestBuildRollup(t *testing.T) {
 	if p.Reported.Servers != 3 || p.Reported.ComparisonPairs != 6 || p.Reported.Changes != 8 {
 		t.Errorf("reported = %+v", p.Reported)
 	}
-	if got := p.PairsChangedPct; got != "33.33" {
-		t.Errorf("pairs-changed pct = %q, want 33.33", got)
+	// The rate counts comparisons carrying a BREAKING or DESCRIPTION change,
+	// not any change at all: additive churn is not what breaks an agent.
+	// loud 25->26, loud 26->27, quiet 26->27 = 3 of 6.
+	if p.SignalPairs != 3 {
+		t.Errorf("signal pairs = %d, want 3", p.SignalPairs)
+	}
+	if got := p.PairsChangedPct; got != "50" {
+		t.Errorf("pairs-changed pct = %q, want 50", got)
 	}
 
-	// Concentration is the honesty stat: one server owning the findings must be
-	// stated, not averaged away.
-	if p.Concentration.Server != "loud" || p.Concentration.Findings != 5 {
+	// NON_BREAKING is excluded from the page but its volume is still stated.
+	if p.ExcludedNonBreaking != 3 {
+		t.Errorf("excluded non-breaking = %d, want 3", p.ExcludedNonBreaking)
+	}
+	for _, f := range p.Findings {
+		if f.Class == "NON_BREAKING" {
+			t.Errorf("NON_BREAKING finding %s reached the page", f.Rule)
+		}
+	}
+
+	// Severity mirrors the collector's local store, not the class name.
+	sev := map[string]string{}
+	for _, f := range p.Findings {
+		sev[f.Class] = f.Severity
+	}
+	if sev["BREAKING"] != SeverityBreaking || sev["DESCRIPTION"] != SeverityWarning {
+		t.Errorf("severity mapping = %v", sev)
+	}
+
+	// Concentration is the honesty stat, computed over what is reported.
+	if p.Concentration.Server != "loud" || p.Concentration.Findings != 2 {
 		t.Errorf("concentration = %+v", p.Concentration)
 	}
-	if p.Concentration.Pct != "100" {
-		t.Errorf("concentration pct = %q, want 100", p.Concentration.Pct)
+	if p.Concentration.Pct != "66.67" {
+		t.Errorf("concentration pct = %q, want 66.67", p.Concentration.Pct)
+	}
+
+	// A description change carries a word diff instead of JSON fragments, and
+	// isolates the edited word.
+	var desc *Finding
+	for i := range p.Findings {
+		if p.Findings[i].Class == "DESCRIPTION" {
+			desc = &p.Findings[i]
+		}
+	}
+	if desc == nil {
+		t.Fatal("description finding missing")
+	}
+	if desc.Before != "" || desc.After != "" {
+		t.Errorf("description finding kept raw fragments: %q -> %q", desc.Before, desc.After)
+	}
+	var del, ins string
+	for _, sp := range desc.DescDiff {
+		if sp.Op == OpDelete {
+			del = sp.Text
+		}
+		if sp.Op == OpInsert {
+			ins = sp.Text
+		}
+	}
+	if del != "updates" || ins != "edits" {
+		t.Errorf("description diff isolated %q -> %q, want updates -> edits", del, ins)
 	}
 
 	// Findings are newest first; within a date the file's order is preserved.
-	if len(p.Findings) != 5 {
-		t.Fatalf("findings = %d, want 5", len(p.Findings))
+	if len(p.Findings) != 3 {
+		t.Fatalf("findings = %d, want 3", len(p.Findings))
 	}
 	if p.Findings[0].Date != "2026-08-27" || p.Findings[len(p.Findings)-1].Date != "2026-08-26" {
 		t.Errorf("findings not newest-first: %s .. %s", p.Findings[0].Date, p.Findings[len(p.Findings)-1].Date)
@@ -118,8 +170,13 @@ func TestBuildRollup(t *testing.T) {
 	}
 
 	// Rules ranked by frequency.
-	if len(p.Rules) == 0 || p.Rules[0].Rule != "output-optional-property-added" || p.Rules[0].Count != 3 {
-		t.Errorf("top rule = %+v", p.Rules)
+	for _, r := range p.Rules {
+		if r.Rule == "output-optional-property-added" {
+			t.Errorf("additive rule reached the distribution: %+v", r)
+		}
+	}
+	if len(p.Rules) != 3 {
+		t.Errorf("rules = %+v, want 3", p.Rules)
 	}
 
 	// Server rows: only the reported set, ranked by findings then name, and a
@@ -177,13 +234,19 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 
 	for _, want := range []string{
 		"<title>MCP Contract Drift</title>",
-		"output-property-type-changed",      // the rule
-		"output.y",                          // the field path
-		`{&#34;type&#34;:&#34;number&#34;}`, // before fragment, HTML-escaped
-		`{&#34;type&#34;:&#34;string&#34;}`, // after fragment
-		"is-breaking",                       // BREAKING rows are marked in form, not only colour
-		"100% of all findings come from one server",
-		"2 of 6 (33.33%)",
+		"output-property-type-changed",
+		"output.y",
+		`{&#34;type&#34;:&#34;number&#34;}`,
+		`{&#34;type&#34;:&#34;string&#34;}`,
+		`class="finding s-breaking"`,
+		`class="finding s-warning"`,
+		`<span class="chip s-breaking">breaking</span>`,
+		`<span class="chip s-warning">warning</span>`,
+		"<del>updates</del>",
+		"<ins>edits</ins>",
+		"66.67% of reported findings come from one server",
+		"3 of 6 (50%)",
+		"<strong>3 additive changes</strong>",
 		"1 of 4</strong> watched servers refuse",
 	} {
 		if !strings.Contains(out, want) {

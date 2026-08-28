@@ -185,7 +185,7 @@
     "server": "linear",
     "url": "https://mcp.linear.app/mcp",
     "status": "ok",
-    "toolCount": 55,
+    "toolCount": 57,
     "authed": true
   },
   {
@@ -213,7 +213,7 @@
     "server": "neon",
     "url": "https://mcp.neon.tech/mcp",
     "status": "ok",
-    "toolCount": 101,
+    "toolCount": 35,
     "authed": true
   },
   {
@@ -373,8 +373,8 @@
   {
     "server": "vonage-docs",
     "url": "https://documentation-mcp.vonage.dev/mcp",
-    "status": "ok",
-    "toolCount": 7,
+    "status": "unreachable",
+    "detail": "calling \"initialize\": rejected by transport: sending \"initialize\": Bad Gateway",
     "authed": false
   },
   {

@@ -809,6 +809,10 @@
           "id": {
             "description": "Listing id (svc_…) from search_services",
             "type": "string"
+          },
+          "includeSchemas": {
+            "description": "Include `toolSchemas` — the callable SHAPE of each tool on the seller's server ({ tool: { props: {name: type}, required: [...] } }), which is what you need to fill in `arguments` before paying. Names and types only; no seller free text. Set this before your first paid call.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1032,6 +1036,34 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "toolSchemas": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "properties": {
+                "props": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Argument name -\u003e JSON type (string|number|integer|boolean|object|array|null|unknown)",
+                  "type": "object"
+                },
+                "required": {
+                  "description": "Argument names the tool requires",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "props",
+                "required"
+              ],
+              "type": "object"
+            },
+            "description": "Callable shape of each tool on the seller's server, keyed by tool name. Request it with includeSchemas:true — a PAID listing's real endpoint is withheld, so this is the only way to learn what `arguments` to send",
+            "type": "object"
           },
           "trustResetAt": {
             "description": "ISO time the listing was last demoted to pending after its endpoint or price changed (ADR-0043 bait-and-switch guard) — absent if never",

@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **2026-08-27** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 56 candidate servers · 86 snapshot-days stored · **245 classified changes** (14 BREAKING · 225 NON_BREAKING · 6 DESCRIPTION)
+As of **2026-08-28** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 56 candidate servers · 133 snapshot-days stored · **755 classified changes** (170 BREAKING · 546 NON_BREAKING · 39 DESCRIPTION)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes
@@ -13,55 +13,55 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 
 | Server | Observation days | Comparison pairs | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
 |---|---:|---:|---:|---:|---:|---:|---|
-| agendaforge-docs | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| apify | 4 | 3 | 14 | 219 | 2 | 100% | no |
-| applivery-docs | 1 | 0 | 0 | 0 | 0 | 75% | yes |
-| atlassian | 4 | 3 | 0 | 0 | 0 | 0% | yes |
-| auteng-docs | 1 | 0 | 0 | 0 | 0 | 100% | no |
-| betslipdoctor | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| blockrazor-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
-| brainiall-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
-| capitolguide | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| cloudflare-docs | 4 | 3 | 0 | 0 | 0 | 50% | yes |
-| deepsearch | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| devexpress-docs | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| dnsdoctor | 1 | 0 | 0 | 0 | 0 | 100% | no |
-| docimprint | 1 | 0 | 0 | 0 | 0 | 100% | yes |
-| docs-md | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| docwand | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| fiatdock | 1 | 0 | 0 | 0 | 0 | 100% | yes |
-| fodda-research | 1 | 0 | 0 | 0 | 0 | 0% | yes |
-| fusionauth-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
-| gingerguide | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| github | 4 | 3 | 0 | 3 | 0 | 0% | no |
-| htagai-docs | 1 | 0 | 0 | 0 | 0 | 100% | no |
-| huggingface | 4 | 3 | 0 | 0 | 1 | 50% | no |
-| imbawallet-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
-| infobip-search | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| invokera | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| linear | 4 | 3 | 0 | 2 | 1 | 0% | yes |
-| microsoft-learn | 1 | 0 | 0 | 0 | 0 | 66.66% | yes |
-| mintmcp-docs | 1 | 0 | 0 | 0 | 0 | 100% | yes |
-| moltline-research | 1 | 0 | 0 | 0 | 0 | 100% | yes |
-| neon | 4 | 3 | 0 | 1 | 1 | 0% | yes |
-| ntop-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
-| paypal-sandbox | 4 | 3 | 0 | 0 | 0 | 0% | yes |
-| politicalcomms-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
-| redpanda-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
-| roxyapi-docs | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| searchcode | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| seatcanvas | 1 | 0 | 0 | 0 | 0 | 100% | yes |
-| sentry | 4 | 3 | 0 | 0 | 1 | 33.33% | yes |
-| soracom-knowledge | 1 | 0 | 0 | 0 | 0 | 0% | yes |
-| stripe | 4 | 3 | 0 | 0 | 0 | 77.77% | no |
-| supabase | 4 | 3 | 0 | 0 | 0 | 0% | no |
-| trysonar | 1 | 0 | 0 | 0 | 0 | 0% | no |
-| twilio | 4 | 3 | 0 | 0 | 0 | 0% | no |
-| visa-doc | 4 | 3 | 0 | 0 | 0 | 0% | yes |
-| vonage-docs | 1 | 0 | 0 | 0 | 0 | 0% | yes |
-| yappy-docs | 1 | 0 | 0 | 0 | 0 | 0% | no |
+| agendaforge-docs | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| apify | 5 | 4 | 21 | 399 | 2 | 100% | no |
+| applivery-docs | 2 | 1 | 0 | 0 | 0 | 75% | yes |
+| atlassian | 5 | 4 | 0 | 0 | 0 | 0% | yes |
+| auteng-docs | 2 | 1 | 0 | 0 | 0 | 100% | no |
+| betslipdoctor | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| blockrazor-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
+| brainiall-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
+| capitolguide | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| cloudflare-docs | 5 | 4 | 0 | 0 | 0 | 50% | yes |
+| deepsearch | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| devexpress-docs | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| dnsdoctor | 2 | 1 | 0 | 0 | 0 | 100% | no |
+| docimprint | 2 | 1 | 0 | 0 | 0 | 100% | yes |
+| docs-md | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| docwand | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| fiatdock | 2 | 1 | 0 | 0 | 0 | 100% | yes |
+| fodda-research | 2 | 1 | 0 | 0 | 0 | 0% | yes |
+| fusionauth-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
+| gingerguide | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| github | 5 | 4 | 0 | 3 | 0 | 0% | no |
+| htagai-docs | 2 | 1 | 0 | 0 | 0 | 100% | no |
+| huggingface | 5 | 4 | 0 | 0 | 1 | 50% | no |
+| imbawallet-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
+| infobip-search | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| invokera | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| linear | 5 | 4 | 0 | 2 | 1 | 0% | yes |
+| microsoft-learn | 2 | 1 | 0 | 0 | 0 | 66.66% | yes |
+| mintmcp-docs | 2 | 1 | 0 | 0 | 0 | 100% | yes |
+| moltline-research | 2 | 1 | 0 | 0 | 0 | 100% | yes |
+| neon | 5 | 4 | 149 | 142 | 34 | 0% | yes |
+| ntop-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
+| paypal-sandbox | 5 | 4 | 0 | 0 | 0 | 0% | yes |
+| politicalcomms-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
+| redpanda-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
+| roxyapi-docs | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| searchcode | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| seatcanvas | 2 | 1 | 0 | 0 | 0 | 100% | yes |
+| sentry | 5 | 4 | 0 | 0 | 1 | 33.33% | yes |
+| soracom-knowledge | 2 | 1 | 0 | 0 | 0 | 0% | yes |
+| stripe | 5 | 4 | 0 | 0 | 0 | 77.77% | no |
+| supabase | 5 | 4 | 0 | 0 | 0 | 0% | no |
+| trysonar | 2 | 1 | 0 | 0 | 0 | 0% | no |
+| twilio | 5 | 4 | 0 | 0 | 0 | 0% | no |
+| visa-doc | 5 | 4 | 0 | 0 | 0 | 0% | yes |
+| vonage-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
+| yappy-docs | 2 | 1 | 0 | 0 | 0 | 0% | no |
 
-Drift rate over the reported set: **245 classified changes across 39 comparison pairs** (6.28 per pair) · 9 of 39 pairs carried at least one change (23.08%) · 14 BREAKING · 225 NON_BREAKING · 6 DESCRIPTION.
+Drift rate over the reported set: **755 classified changes across 86 comparison pairs** (8.78 per pair) · 11 of 86 pairs carried at least one change (12.79%) · 170 BREAKING · 546 NON_BREAKING · 39 DESCRIPTION.
 
 18 of 56 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 0 unreachable.
 9 of those 18 are snapshotted daily with credentials attached.

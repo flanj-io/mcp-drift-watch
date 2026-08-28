@@ -29,6 +29,7 @@ func fixtureRoot(t *testing.T) string {
 	root := t.TempDir()
 	summary := map[string]any{
 		"as_of_date":         "2026-08-27",
+		"first_date":         "2026-08-25",
 		"classifier_module":  "github.com/vinifera-io/collector",
 		"classifier_version": "v0.0.0-test",
 		"servers": []map[string]any{
@@ -45,6 +46,7 @@ func fixtureRoot(t *testing.T) string {
 		},
 		"totals": map[string]any{
 			"servers": 4, "reachable": 3, "auth_required": 1, "dead": 0,
+			"calendar_days": 3,
 			"snapshot_days": 9, "comparison_pairs": 6, "total_changes": 8,
 			"changes_by_class": map[string]int{"BREAKING": 2, "NON_BREAKING": 6},
 			"reported": map[string]any{"servers": 3, "comparison_pairs": 6, "pairs_with_changes": 2,
@@ -84,6 +86,11 @@ func TestBuildRollup(t *testing.T) {
 	// Headline numbers come from the reported set, never the whole roster.
 	if p.Reported.Servers != 3 || p.Reported.ComparisonPairs != 6 || p.Reported.Changes != 8 {
 		t.Errorf("reported = %+v", p.Reported)
+	}
+	// 3 calendar days across 3 servers yields 6 server-days: the age and the
+	// sum are different numbers and must not be reported as one.
+	if p.CalendarDays != 3 || p.FirstDate != "2026-08-25" {
+		t.Errorf("calendar age = %s / %d days, want 2026-08-25 / 3", p.FirstDate, p.CalendarDays)
 	}
 	// The rate counts comparisons carrying a BREAKING or DESCRIPTION change,
 	// not any change at all: additive churn is not what breaks an agent.
@@ -248,6 +255,10 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 		"<ins>edits</ins>",
 		"66.67% of reported findings come from one server",
 		"3 of 6 (50%)",
+		// Calendar age is shown as its own number, not implied by a sum.
+		"<span>watching since 2026-08-25</span>",
+		"days watched",
+		"of server-days changed",
 		"<strong>3 additive changes</strong>",
 		"1 of 4</strong> watched servers refuse",
 	} {

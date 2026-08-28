@@ -41,6 +41,6 @@ func main() {
 		fmt.Fprintln(os.Stderr, "site:", err)
 		os.Exit(1)
 	}
-	fmt.Printf("site: wrote %s — %d servers reporting, %d comparisons, %d findings (%s%% of comparisons changed)\n",
+	fmt.Printf("site: wrote %s — %d servers reporting, %d server-days compared, %d findings (%s%% of server-days changed)\n",
 		*out, p.Reported.Servers, p.Reported.ComparisonPairs, p.FindingsTotal, p.PairsChangedPct)
 }

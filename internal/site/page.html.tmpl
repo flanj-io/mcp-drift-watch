@@ -466,9 +466,15 @@
       that can break or mislead an agent already in production &mdash;
       <b>breaking</b> changes and <b>wording</b> changes.
     </p>
+    <p class="lede" style="margin-top:10px">
+      The rate below is measured per <b>server-day</b>: one server, observed on two consecutive
+      days. {{.CalendarDays}} calendar days of watching across {{.Reported.Servers}} reporting
+      servers gives {{.Reported.ComparisonPairs}} of them.
+    </p>
     <p class="meta">
+      <span>watching since {{.FirstDate}}</span>
       <span>as of {{.AsOfDate}}</span>
-      <span>{{.SnapshotDays}} snapshot-days stored</span>
+      <span>{{.SnapshotDays}} server-days stored</span>
       <span>classifier {{.ClassifierModule}}@{{.ClassifierVersion}}</span>
     </p>
   </header>
@@ -484,12 +490,12 @@
         <span class="stat-label">reporting data</span>
       </div>
       <div class="stat">
-        <span class="stat-num">{{.Reported.ComparisonPairs}}</span>
-        <span class="stat-label">day-over-day comparisons</span>
+        <span class="stat-num">{{.CalendarDays}}</span>
+        <span class="stat-label">days watched</span>
       </div>
       <div class="stat is-key">
         <span class="stat-num">{{.PairsChangedPct}}%</span>
-        <span class="stat-label">carried a breaking or wording change</span>
+        <span class="stat-label">of server-days changed</span>
       </div>
       <div class="stat">
         <span class="stat-num" style="color:var(--sev-breaking)">{{.Reported.Breaking}}</span>
@@ -508,15 +514,15 @@
       <h3>How far to trust these numbers</h3>
       {{if .NoRateYet}}
       <p>
-        No drift rate is computable yet &mdash; the reporting servers have no day-over-day
-        comparisons between them, so there is no denominator. Zeros below mean
+        No drift rate is computable yet &mdash; no server has yet been observed on two
+        consecutive days, so there is no denominator. Zeros below mean
         &ldquo;no history&rdquo;, not &ldquo;no drift&rdquo;.
       </p>
       {{else}}
       <p>
         <strong>{{.Concentration.Pct}}% of reported findings come from one server
         ({{.Concentration.Server}}).</strong> A mean &ldquo;changes per comparison&rdquo; would
-        describe that server, not the ecosystem. The honest headline is the share of comparisons
+        describe that server, not the ecosystem. The honest headline is the share of server-days
         that carried a breaking or wording change at all &mdash;
         <strong>{{.SignalPairs}} of {{.Reported.ComparisonPairs}} ({{.PairsChangedPct}}%)</strong>
         &mdash; which is the number shown above.
@@ -530,8 +536,8 @@
       </p>
       {{end}}
       <p>
-        The dataset is {{.SnapshotDays}} snapshot-days old and most servers joined the watch
-        recently, so they have few or no comparisons yet. Treat everything here as a working
+        The watch is only {{.CalendarDays}} calendar days old and most servers joined recently,
+        so they have few or no consecutive-day observations yet. Treat everything here as a working
         measurement, not a published finding.
       </p>
     </div>
@@ -563,7 +569,7 @@
               <th>Server</th>
               <th>Operator</th>
               <th style="text-align:right">Days</th>
-              <th style="text-align:right">Comparisons</th>
+              <th style="text-align:right">Server-days<br>compared</th>
               <th style="text-align:right">Breaking</th>
               <th style="text-align:right">Wording</th>
               <th style="text-align:right">outputSchema</th>

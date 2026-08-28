@@ -87,7 +87,11 @@ func (r ServerSummary) reportable() bool {
 // from snapshots/ + data/status/ + data/changes.jsonl + servers.yaml.
 type Summary struct {
 	// AsOfDate is the latest date observed anywhere in the dataset.
-	AsOfDate          string          `json:"as_of_date"`
+	AsOfDate string `json:"as_of_date"`
+	// FirstDate is the earliest date observed anywhere — when the watch
+	// started. Calendar age is the scarce thing this dataset accrues, so it is
+	// recorded explicitly rather than inferred from a sum.
+	FirstDate         string          `json:"first_date"`
 	ClassifierModule  string          `json:"classifier_module"`
 	ClassifierVersion string          `json:"classifier_version"`
 	Servers           []ServerSummary `json:"servers"`
@@ -95,10 +99,15 @@ type Summary struct {
 }
 
 type Totals struct {
-	Servers         int            `json:"servers"`
-	Reachable       int            `json:"reachable"`
-	AuthRequired    int            `json:"auth_required"`
-	Dead            int            `json:"dead"`
+	Servers      int `json:"servers"`
+	Reachable    int `json:"reachable"`
+	AuthRequired int `json:"auth_required"`
+	Dead         int `json:"dead"`
+	// CalendarDays is how many distinct dates the watch has data for — the
+	// dataset's age. SnapshotDays and ComparisonPairs are SUMS ACROSS SERVERS
+	// (server-days stored, server-days compared): useful as denominators,
+	// misleading as a measure of how long this has been running.
+	CalendarDays    int            `json:"calendar_days"`
 	SnapshotDays    int            `json:"snapshot_days"`
 	ComparisonPairs int            `json:"comparison_pairs"`
 	ChangesByClass  map[string]int `json:"changes_by_class"`
@@ -234,6 +243,7 @@ func buildSummary(root string) (*Summary, error) {
 	}
 
 	asOf := statusDate
+	allDates := map[string]bool{}
 	snapDirs, err := os.ReadDir(filepath.Join(root, "snapshots"))
 	if err != nil && !os.IsNotExist(err) {
 		return nil, err
@@ -248,6 +258,9 @@ func buildSummary(root string) (*Summary, error) {
 		}
 		if len(dates) == 0 {
 			continue
+		}
+		for _, d := range dates {
+			allDates[d] = true
 		}
 		r := rowFor(e.Name())
 		r.DaysObserved = len(dates)
@@ -288,12 +301,19 @@ func buildSummary(root string) (*Summary, error) {
 	}
 	sort.Strings(names)
 
+	first := ""
+	for d := range allDates {
+		if first == "" || d < first {
+			first = d
+		}
+	}
 	sum := &Summary{
 		AsOfDate:          asOf,
+		FirstDate:         first,
 		ClassifierModule:  collectorModule,
 		ClassifierVersion: classifierVersion(),
 	}
-	tot := Totals{ChangesByClass: map[string]int{}}
+	tot := Totals{ChangesByClass: map[string]int{}, CalendarDays: len(allDates)}
 	tot.Reported.ChangesByClass = map[string]int{}
 	reported := map[string]bool{}
 	for _, n := range names {
@@ -400,7 +420,7 @@ func renderReport(s *Summary) string {
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **%s** · classifier %s@%s · %d candidate servers · %d snapshot-days stored · **%d classified changes** (%s)
+Watching since **%s**, %d calendar days · as of **%s** · classifier %s@%s · %d candidate servers · %d server-days stored · **%d classified changes** (%s)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes
@@ -408,7 +428,8 @@ nothing to a drift-frequency number. Every other candidate is retained as data
 in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 
 `,
-		"`driftwatch classify`", s.AsOfDate, "`"+s.ClassifierModule+"`", s.ClassifierVersion,
+		"`driftwatch classify`", s.FirstDate, s.Totals.CalendarDays, s.AsOfDate,
+		"`"+s.ClassifierModule+"`", s.ClassifierVersion,
 		s.Totals.Servers, s.Totals.SnapshotDays, s.Totals.TotalChanges,
 		classCounts(s.Totals.ChangesByClass))
 
@@ -416,7 +437,7 @@ in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 		b.WriteString("**No server currently qualifies for the table** " +
 			"(none is both reachable and observed at least once).\n")
 	} else {
-		b.WriteString("| Server | Observation days | Comparison pairs | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |\n")
+		b.WriteString("| Server | Observation days | Server-days compared | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |\n")
 		b.WriteString("|---|---:|---:|---:|---:|---:|---:|---|\n")
 		for _, r := range s.Servers {
 			if !r.reportable() {
@@ -442,11 +463,11 @@ in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 
 	b.WriteString("\n")
 	if rep.ComparisonPairs == 0 {
-		b.WriteString("**No drift rate computable yet** — the reported servers have 0 comparison pairs " +
+		b.WriteString("**No drift rate computable yet** — the reported servers have 0 server-days compared " +
 			"between them, so there is no denominator. Zeros above mean \"no history\", not \"no drift\".\n")
 	} else {
-		fmt.Fprintf(&b, "Drift rate over the reported set: **%d classified changes across %d comparison pairs** "+
-			"(%s per pair) · %d of %d pairs carried at least one change (%s) · %s.\n",
+		fmt.Fprintf(&b, "Drift rate over the reported set: **%d classified changes across %d server-days compared** "+
+			"(%s per server-day) · %d of %d server-days carried at least one change (%s) · %s.\n",
 			rep.Changes, rep.ComparisonPairs, trimFloat(round2(float64(rep.Changes)/float64(rep.ComparisonPairs))),
 			rep.PairsWithChanges, rep.ComparisonPairs,
 			pct(rep.PairsWithChanges, rep.ComparisonPairs), classCounts(rep.ChangesByClass))

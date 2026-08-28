@@ -1,5 +1,6 @@
 {
   "as_of_date": "2026-08-28",
+  "first_date": "2026-08-24",
   "classifier_module": "github.com/vinifera-io/collector",
   "classifier_version": "v0.0.0-20260824141329-c7224e9cc621",
   "servers": [
@@ -933,6 +934,7 @@
     "reachable": 47,
     "auth_required": 9,
     "dead": 0,
+    "calendar_days": 5,
     "snapshot_days": 133,
     "comparison_pairs": 86,
     "changes_by_class": {

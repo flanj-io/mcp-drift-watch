@@ -40,6 +40,7 @@ const findingsPerPage = 25
 // private collector dependency into the root module.
 type summaryFile struct {
 	AsOfDate          string `json:"as_of_date"`
+	FirstDate         string `json:"first_date"`
 	ClassifierModule  string `json:"classifier_module"`
 	ClassifierVersion string `json:"classifier_version"`
 	Servers           []struct {
@@ -56,6 +57,7 @@ type summaryFile struct {
 	} `json:"servers"`
 	Totals struct {
 		Servers      int `json:"servers"`
+		CalendarDays int `json:"calendar_days"`
 		SnapshotDays int `json:"snapshot_days"`
 		Reported     struct {
 			Servers          int            `json:"servers"`
@@ -179,7 +181,12 @@ type Candidates struct {
 
 // Page is everything the template renders.
 type Page struct {
-	AsOfDate          string
+	AsOfDate string
+	// FirstDate and CalendarDays are the dataset's AGE. Everything else
+	// counted here is a sum across servers; conflating the two makes a young
+	// dataset look long-running.
+	FirstDate         string
+	CalendarDays      int
 	ClassifierModule  string
 	ClassifierVersion string
 	SnapshotDays      int
@@ -228,6 +235,8 @@ func Build(root string) (*Page, error) {
 
 	p := &Page{
 		AsOfDate:          sum.AsOfDate,
+		FirstDate:         sum.FirstDate,
+		CalendarDays:      sum.Totals.CalendarDays,
 		ClassifierModule:  sum.ClassifierModule,
 		ClassifierVersion: sum.ClassifierVersion,
 		SnapshotDays:      sum.Totals.SnapshotDays,

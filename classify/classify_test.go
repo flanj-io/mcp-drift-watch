@@ -96,7 +96,12 @@ func TestFixtureBattery(t *testing.T) {
 		t.Fatalf("totals roster: %+v", s.Totals)
 	}
 	if s.Totals.ComparisonPairs != 2 { // 01→02 and 02→03 (the no-op pair)
-		t.Fatalf("comparison pairs = %d, want 2", s.Totals.ComparisonPairs)
+		t.Fatalf("server-days compared = %d, want 2", s.Totals.ComparisonPairs)
+	}
+	// The dataset's AGE is a calendar count, never a sum across servers.
+	if s.FirstDate != "2026-08-01" || s.Totals.CalendarDays != 3 {
+		t.Fatalf("calendar age: first=%s days=%d, want 2026-08-01 / 3",
+			s.FirstDate, s.Totals.CalendarDays)
 	}
 	var syn *ServerSummary
 	for i := range s.Servers {
@@ -126,9 +131,12 @@ func TestFixtureBattery(t *testing.T) {
 	for _, wantStr := range []string{
 		"| synthetic | 3 | 2 | 4 | 5 | 2 | 75% | no |",
 		"classifier `github.com/vinifera-io/collector`@",
-		// 11 changes over 2 comparison pairs, 1 of which carried them.
-		"**11 classified changes across 2 comparison pairs**",
-		"1 of 2 pairs carried at least one change (50%)",
+		// 11 changes over 2 server-days compared, 1 of which carried them.
+		"**11 classified changes across 2 server-days compared**",
+		"1 of 2 server-days carried at least one change (50%)",
+		// Calendar age is stated separately from the server-day sums: the
+		// fixture is 3 days old, not "2 comparisons" old.
+		"Watching since **2026-08-01**, 3 calendar days",
 		"1 of 3 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 1 unreachable.",
 	} {
 		if !strings.Contains(string(rep), wantStr) {

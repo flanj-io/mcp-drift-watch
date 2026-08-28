@@ -4,14 +4,14 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-As of **2026-08-28** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 56 candidate servers · 133 snapshot-days stored · **755 classified changes** (170 BREAKING · 546 NON_BREAKING · 39 DESCRIPTION)
+Watching since **2026-08-24**, 5 calendar days · as of **2026-08-28** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 56 candidate servers · 133 server-days stored · **755 classified changes** (170 BREAKING · 546 NON_BREAKING · 39 DESCRIPTION)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes
 nothing to a drift-frequency number. Every other candidate is retained as data
 in `servers.yaml` and `data/summary.json`; the footer counts them.
 
-| Server | Observation days | Comparison pairs | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
+| Server | Observation days | Server-days compared | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
 |---|---:|---:|---:|---:|---:|---:|---|
 | agendaforge-docs | 2 | 1 | 0 | 0 | 0 | 0% | no |
 | apify | 5 | 4 | 21 | 399 | 2 | 100% | no |
@@ -61,7 +61,7 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | vonage-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
 | yappy-docs | 2 | 1 | 0 | 0 | 0 | 0% | no |
 
-Drift rate over the reported set: **755 classified changes across 86 comparison pairs** (8.78 per pair) · 11 of 86 pairs carried at least one change (12.79%) · 170 BREAKING · 546 NON_BREAKING · 39 DESCRIPTION.
+Drift rate over the reported set: **755 classified changes across 86 server-days compared** (8.78 per server-day) · 11 of 86 server-days carried at least one change (12.79%) · 170 BREAKING · 546 NON_BREAKING · 39 DESCRIPTION.
 
 18 of 56 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 0 unreachable.
 9 of those 18 are snapshotted daily with credentials attached.

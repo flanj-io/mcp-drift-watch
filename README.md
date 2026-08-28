@@ -199,9 +199,17 @@ otherwise. This is the class that surfaces things like Sentry renaming
 `search_ai_conversations` to `search_agent_conversations` inside prose an agent
 steers on.
 
-The headline is the share of comparison pairs that carried a breaking or wording
-change, not a mean per pair, and the page states which server dominates the
-findings. On a young, lopsided dataset a mean describes the noisiest server
+**Calendar age and server-day sums are reported as separate numbers.** The
+dataset's age is `calendar_days` — distinct dates with data, 5 on 2026-08-28.
+Everything else counted here is a sum across servers: `snapshot_days`
+(server-days stored) and `comparison_pairs` (server-days compared, one server
+observed on two consecutive days). Labelling a sum as though it were a span of
+time makes a five-day-old dataset read as long-running, so the page leads with
+"days watched" and states the rate per *server-day*.
+
+The headline is the share of server-days that carried a breaking or wording
+change, not a mean per server-day, and the page states which server dominates
+the findings. On a young, lopsided dataset a mean describes the noisiest server
 rather than the ecosystem; that property should survive into any public version.
 The full design notes, the `changes.jsonl` field contract, and the questions to
 settle before publishing are in the docs vault: `mcp-drift-dataset.md`.

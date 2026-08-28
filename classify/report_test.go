@@ -259,14 +259,20 @@ func TestReportMixedRoster(t *testing.T) {
 	mustContain(t, md,
 		"| alpha | 3 | 2 | 0 | 1 | 0 |",
 		"| credit | 2 | 1 | 0 | 0 | 0 |",
-		// 1 change over 3 pairs; 1 of 3 pairs carried a change.
-		"**1 classified changes across 3 comparison pairs**",
-		"1 of 3 pairs carried at least one change (33.33%)",
+		// 1 change over 3 server-days; 1 of 3 carried a change.
+		"**1 classified changes across 3 server-days compared**",
+		"1 of 3 server-days carried at least one change (33.33%)",
+		// Two servers contribute 3 server-days over only 3 calendar days.
+		"Watching since **2026-08-25**, 3 calendar days",
 		"2 of 4 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 1 unreachable.",
 		"1 of those 2 are snapshotted daily with credentials attached.",
 	)
 	mustNotContain(t, md, "No drift rate computable yet")
 
+	if sum.Totals.CalendarDays != 3 || sum.FirstDate != "2026-08-25" {
+		t.Errorf("calendar age = %s / %d days, want 2026-08-25 / 3",
+			sum.FirstDate, sum.Totals.CalendarDays)
+	}
 	rep := sum.Totals.Reported
 	if rep.Servers != 2 || rep.ComparisonPairs != 3 || rep.Changes != 1 || rep.PairsWithChanges != 1 {
 		t.Errorf("reported = %+v, want 2 servers / 3 pairs / 1 change / 1 pair-with-changes", rep)

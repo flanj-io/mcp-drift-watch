@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-Watching since **2026-08-24**, 5 calendar days · as of **2026-08-28** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 56 candidate servers · 133 server-days stored · **755 classified changes** (170 BREAKING · 546 NON_BREAKING · 39 DESCRIPTION)
+Watching since **2026-08-24**, 5 calendar days · as of **2026-08-28** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 56 candidate servers · 133 server-days stored · **781 classified changes** (170 BREAKING · 570 NON_BREAKING · 41 DESCRIPTION)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes
@@ -14,7 +14,7 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | Server | Observation days | Server-days compared | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
 |---|---:|---:|---:|---:|---:|---:|---|
 | agendaforge-docs | 2 | 1 | 0 | 0 | 0 | 0% | no |
-| apify | 5 | 4 | 21 | 399 | 2 | 100% | no |
+| apify | 5 | 4 | 21 | 417 | 2 | 100% | no |
 | applivery-docs | 2 | 1 | 0 | 0 | 0 | 75% | yes |
 | atlassian | 5 | 4 | 0 | 0 | 0 | 0% | yes |
 | auteng-docs | 2 | 1 | 0 | 0 | 0 | 100% | no |
@@ -29,7 +29,7 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | docimprint | 2 | 1 | 0 | 0 | 0 | 100% | yes |
 | docs-md | 2 | 1 | 0 | 0 | 0 | 0% | no |
 | docwand | 2 | 1 | 0 | 0 | 0 | 0% | no |
-| fiatdock | 2 | 1 | 0 | 0 | 0 | 100% | yes |
+| fiatdock | 2 | 1 | 0 | 2 | 0 | 100% | yes |
 | fodda-research | 2 | 1 | 0 | 0 | 0 | 0% | yes |
 | fusionauth-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
 | gingerguide | 2 | 1 | 0 | 0 | 0 | 0% | no |
@@ -39,7 +39,7 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | imbawallet-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
 | infobip-search | 2 | 1 | 0 | 0 | 0 | 0% | no |
 | invokera | 2 | 1 | 0 | 0 | 0 | 0% | no |
-| linear | 5 | 4 | 0 | 2 | 1 | 0% | yes |
+| linear | 5 | 4 | 0 | 6 | 3 | 0% | no |
 | microsoft-learn | 2 | 1 | 0 | 0 | 0 | 66.66% | yes |
 | mintmcp-docs | 2 | 1 | 0 | 0 | 0 | 100% | yes |
 | moltline-research | 2 | 1 | 0 | 0 | 0 | 100% | yes |
@@ -58,10 +58,9 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | trysonar | 2 | 1 | 0 | 0 | 0 | 0% | no |
 | twilio | 5 | 4 | 0 | 0 | 0 | 0% | no |
 | visa-doc | 5 | 4 | 0 | 0 | 0 | 0% | yes |
-| vonage-docs | 2 | 1 | 0 | 0 | 0 | 0% | yes |
 | yappy-docs | 2 | 1 | 0 | 0 | 0 | 0% | no |
 
-Drift rate over the reported set: **755 classified changes across 86 server-days compared** (8.78 per server-day) · 11 of 86 server-days carried at least one change (12.79%) · 170 BREAKING · 546 NON_BREAKING · 39 DESCRIPTION.
+Drift rate over the reported set: **781 classified changes across 85 server-days compared** (9.19 per server-day) · 13 of 85 server-days carried at least one change (15.29%) · 170 BREAKING · 570 NON_BREAKING · 41 DESCRIPTION.
 
 18 of 56 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 0 unreachable.
 9 of those 18 are snapshotted daily with credentials attached.

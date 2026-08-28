@@ -38,9 +38,9 @@
       "changes_by_class": {
         "BREAKING": 21,
         "DESCRIPTION": 2,
-        "NON_BREAKING": 399
+        "NON_BREAKING": 417
       },
-      "total_changes": 422
+      "total_changes": 440
     },
     {
       "server": "applivery-docs",
@@ -294,8 +294,10 @@
       "tool_count": 18,
       "output_schema_coverage_pct": 100,
       "list_changed_declared": true,
-      "changes_by_class": {},
-      "total_changes": 0
+      "changes_by_class": {
+        "NON_BREAKING": 2
+      },
+      "total_changes": 2
     },
     {
       "server": "fodda-research",
@@ -465,14 +467,14 @@
       "first_date": "2026-08-24",
       "last_date": "2026-08-28",
       "protocol_version": "2026-07-28",
-      "tool_count": 55,
+      "tool_count": 57,
       "output_schema_coverage_pct": 0,
-      "list_changed_declared": true,
+      "list_changed_declared": false,
       "changes_by_class": {
-        "DESCRIPTION": 1,
-        "NON_BREAKING": 2
+        "DESCRIPTION": 3,
+        "NON_BREAKING": 6
       },
-      "total_changes": 3
+      "total_changes": 9
     },
     {
       "server": "microsoft-learn",
@@ -536,7 +538,7 @@
       "first_date": "2026-08-24",
       "last_date": "2026-08-28",
       "protocol_version": "2025-11-25",
-      "tool_count": 101,
+      "tool_count": 35,
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {
@@ -885,7 +887,8 @@
     {
       "server": "vonage-docs",
       "url": "https://documentation-mcp.vonage.dev/mcp",
-      "status": "reachable",
+      "status": "dead",
+      "status_detail": "calling \"initialize\": rejected by transport: sending \"initialize\": Bad Gateway",
       "authed": false,
       "probe_verdict": "reachable",
       "days_observed": 2,
@@ -931,27 +934,27 @@
   ],
   "totals": {
     "servers": 56,
-    "reachable": 47,
+    "reachable": 46,
     "auth_required": 9,
-    "dead": 0,
+    "dead": 1,
     "calendar_days": 5,
     "snapshot_days": 133,
     "comparison_pairs": 86,
     "changes_by_class": {
       "BREAKING": 170,
-      "DESCRIPTION": 39,
-      "NON_BREAKING": 546
+      "DESCRIPTION": 41,
+      "NON_BREAKING": 570
     },
-    "total_changes": 755,
+    "total_changes": 781,
     "reported": {
-      "servers": 47,
-      "comparison_pairs": 86,
-      "pairs_with_changes": 11,
-      "changes": 755,
+      "servers": 46,
+      "comparison_pairs": 85,
+      "pairs_with_changes": 13,
+      "changes": 781,
       "changes_by_class": {
         "BREAKING": 170,
-        "DESCRIPTION": 39,
-        "NON_BREAKING": 546
+        "DESCRIPTION": 41,
+        "NON_BREAKING": 570
       }
     },
     "candidates": {

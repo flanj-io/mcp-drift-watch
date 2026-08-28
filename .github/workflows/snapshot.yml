@@ -92,3 +92,22 @@ jobs:
             git commit -m "classify: $(date -u +%F)"
             git push
           fi
+
+      # ---- The readable page -------------------------------------------
+      # Renders the committed record (data/summary.json + data/changes.jsonl)
+      # and attaches it to the run. This PUBLISHES NOTHING: a workflow artifact
+      # is downloadable only by people who can already read this private repo.
+      # site/ is gitignored — the page is derived output, fully reproducible,
+      # and committing a regenerated 60KB file daily would add churn and no
+      # provenance. Runs after the classification commit, so a rendering
+      # failure can never cost a day's snapshots.
+      - name: Render the drift page
+        run: go run ./cmd/site -standalone -out site/index.html
+
+      - name: Attach the drift page to this run
+        uses: actions/upload-artifact@v7
+        with:
+          name: drift-page
+          path: site/index.html
+          retention-days: 90
+          if-no-files-found: error

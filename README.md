@@ -164,6 +164,15 @@ private collector module. Without `-standalone` the output is a fragment rather
 than a full document. **It writes a file and publishes nothing** — deploying
 this dataset is a deliberate, separate act.
 
+The daily workflow renders the page and attaches it to the run as the
+`drift-page` artifact, so it is downloadable from any run page by anyone who can
+already read this repo. That is not publishing: a workflow artifact is behind
+the same access as the repo. GitHub Pages is deliberately NOT used — on a free
+org a Pages site from a private repo would be public, which is the launch
+decision, not a viewing convenience. `site/` stays gitignored: the page is
+derived output, fully reproducible from the two JSON files, and committing a
+regenerated 60KB file every day would add churn and no provenance.
+
 The page has two tabs — **servers reporting data** (the default) and
 **findings** (paginated, 25 per page, since the feed only grows).
 

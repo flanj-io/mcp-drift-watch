@@ -1,8 +1,8 @@
 {
   "as_of_date": "2026-08-29",
   "first_date": "2026-08-24",
-  "classifier_module": "github.com/vinifera-io/collector",
-  "classifier_version": "v0.0.0-20260824141329-c7224e9cc621",
+  "classifier_module": "github.com/flanj-io/collector",
+  "classifier_version": "v0.0.0-20260829134804-535cad808f3c",
   "servers": [
     {
       "server": "agendaforge-docs",
@@ -36,11 +36,11 @@
       "output_schema_coverage_pct": 100,
       "list_changed_declared": false,
       "changes_by_class": {
-        "BREAKING": 21,
+        "BREAKING": 23,
         "DESCRIPTION": 2,
-        "NON_BREAKING": 456
+        "NON_BREAKING": 517
       },
-      "total_changes": 479
+      "total_changes": 542
     },
     {
       "server": "applivery-docs",
@@ -940,20 +940,20 @@
     "snapshot_days": 180,
     "comparison_pairs": 133,
     "changes_by_class": {
-      "BREAKING": 319,
+      "BREAKING": 321,
       "DESCRIPTION": 74,
-      "NON_BREAKING": 750
+      "NON_BREAKING": 811
     },
-    "total_changes": 1143,
+    "total_changes": 1206,
     "reported": {
       "servers": 47,
       "comparison_pairs": 133,
       "pairs_with_changes": 15,
-      "changes": 1143,
+      "changes": 1206,
       "changes_by_class": {
-        "BREAKING": 319,
+        "BREAKING": 321,
         "DESCRIPTION": 74,
-        "NON_BREAKING": 750
+        "NON_BREAKING": 811
       }
     },
     "candidates": {

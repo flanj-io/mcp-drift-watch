@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-Watching since **2026-08-24**, 6 calendar days · as of **2026-08-29** · classifier `github.com/vinifera-io/collector`@v0.0.0-20260824141329-c7224e9cc621 · 56 candidate servers · 180 server-days stored · **1143 classified changes** (319 BREAKING · 750 NON_BREAKING · 74 DESCRIPTION)
+Watching since **2026-08-24**, 6 calendar days · as of **2026-08-29** · classifier `github.com/flanj-io/collector`@v0.0.0-20260829134804-535cad808f3c · 56 candidate servers · 180 server-days stored · **1206 classified changes** (321 BREAKING · 811 NON_BREAKING · 74 DESCRIPTION)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes
@@ -14,7 +14,7 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | Server | Observation days | Server-days compared | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
 |---|---:|---:|---:|---:|---:|---:|---|
 | agendaforge-docs | 3 | 2 | 0 | 0 | 0 | 0% | no |
-| apify | 6 | 5 | 21 | 456 | 2 | 100% | no |
+| apify | 6 | 5 | 23 | 517 | 2 | 100% | no |
 | applivery-docs | 3 | 2 | 0 | 0 | 0 | 75% | yes |
 | atlassian | 6 | 5 | 0 | 0 | 0 | 0% | yes |
 | auteng-docs | 3 | 2 | 0 | 0 | 0 | 100% | no |
@@ -61,7 +61,7 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | vonage-docs | 3 | 2 | 0 | 0 | 0 | 0% | yes |
 | yappy-docs | 3 | 2 | 0 | 0 | 0 | 0% | no |
 
-Drift rate over the reported set: **1143 classified changes across 133 server-days compared** (8.59 per server-day) · 15 of 133 server-days carried at least one change (11.28%) · 319 BREAKING · 750 NON_BREAKING · 74 DESCRIPTION.
+Drift rate over the reported set: **1206 classified changes across 133 server-days compared** (9.07 per server-day) · 15 of 133 server-days carried at least one change (11.28%) · 321 BREAKING · 811 NON_BREAKING · 74 DESCRIPTION.
 
 18 of 56 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 0 unreachable.
 9 of those 18 are snapshotted daily with credentials attached.

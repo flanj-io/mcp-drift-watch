@@ -1,0 +1,260 @@
+{
+  "server": "seatcanvas",
+  "url": "https://www.seatcanvas.app/api/mcp",
+  "date": "2026-08-29",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "seatcanvas",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": true,
+  "toolCount": 3,
+  "outputSchemaCoveragePct": 100,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Returns a link to a SeatCanvas plan prefilled with a table layout for the given guest count and event type (optional venue dimensions). Opening the link seeds the canvas; nothing is saved until the user signs in. Read-only; deterministic.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "event_type": {
+            "description": "Event type: 'wedding' (adds a head table), 'quinceanera', 'corporate', or 'other'.",
+            "enum": [
+              "wedding",
+              "quinceanera",
+              "corporate",
+              "other"
+            ],
+            "type": "string"
+          },
+          "guest_count": {
+            "description": "Number of guests to seat (positive integer).",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "locale": {
+            "default": "en",
+            "description": "Language for the prefilled plan: 'en' (default) or 'es'.",
+            "enum": [
+              "en",
+              "es"
+            ],
+            "type": "string"
+          },
+          "table_type": {
+            "default": "round-8",
+            "description": "Table shape + seats: 'round-8', 'round-10', 'rect-8', or 'rect-10'. Default 'round-8'.",
+            "enum": [
+              "round-8",
+              "round-10",
+              "rect-8",
+              "rect-10"
+            ],
+            "type": "string"
+          },
+          "unit_system": {
+            "description": "Unit for venue dimensions: 'metric' (meters) or 'imperial' (feet).",
+            "enum": [
+              "metric",
+              "imperial"
+            ],
+            "type": "string"
+          },
+          "venue_h": {
+            "description": "Optional venue height/depth in the chosen unit_system; omit to auto-size.",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "venue_w": {
+            "description": "Optional venue width in the chosen unit_system; omit to auto-size a venue to fit the guests.",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "guest_count",
+          "event_type",
+          "unit_system"
+        ],
+        "type": "object"
+      },
+      "name": "seatcanvas_create_plan",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "guest_count": {
+            "description": "Guest count the plan was built for.",
+            "type": "number"
+          },
+          "planner_url": {
+            "description": "Prefilled SeatCanvas planner URL.",
+            "type": "string"
+          },
+          "table_count": {
+            "description": "Number of tables in the seeded plan (includes the head table for weddings).",
+            "type": "number"
+          }
+        },
+        "required": [
+          "planner_url",
+          "guest_count",
+          "table_count"
+        ],
+        "type": "object"
+      },
+      "title": "Create a prefilled seating plan"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Estimates how many guests a venue of the given width and height can seat at a chosen table type, and returns a link to a prefilled SeatCanvas plan. Read-only; deterministic.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "event_type": {
+            "default": "other",
+            "description": "Event type: 'wedding' (adds a head table), 'quinceanera', 'corporate', or 'other'. Default 'other'.",
+            "enum": [
+              "wedding",
+              "quinceanera",
+              "corporate",
+              "other"
+            ],
+            "type": "string"
+          },
+          "locale": {
+            "default": "en",
+            "description": "Language for the prefilled plan: 'en' (default) or 'es'.",
+            "enum": [
+              "en",
+              "es"
+            ],
+            "type": "string"
+          },
+          "table_type": {
+            "default": "round-8",
+            "description": "Table shape + seats: 'round-8', 'round-10', 'rect-8', or 'rect-10'. Default 'round-8'.",
+            "enum": [
+              "round-8",
+              "round-10",
+              "rect-8",
+              "rect-10"
+            ],
+            "type": "string"
+          },
+          "unit_system": {
+            "description": "Unit for venue dimensions: 'metric' (meters) or 'imperial' (feet).",
+            "enum": [
+              "metric",
+              "imperial"
+            ],
+            "type": "string"
+          },
+          "venue_h": {
+            "description": "Venue height/depth in the chosen unit_system (meters or feet).",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "venue_w": {
+            "description": "Venue width in the chosen unit_system (meters or feet).",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "venue_w",
+          "venue_h",
+          "unit_system"
+        ],
+        "type": "object"
+      },
+      "name": "seatcanvas_estimate_capacity",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "planner_url": {
+            "description": "Prefilled SeatCanvas planner URL.",
+            "type": "string"
+          },
+          "preview_guest_count": {
+            "description": "Guest count used to seed the preview canvas (always \u003e= 1).",
+            "type": "number"
+          },
+          "raw_capacity": {
+            "description": "Honest estimated seating capacity for the venue (may be 0).",
+            "type": "number"
+          }
+        },
+        "required": [
+          "raw_capacity",
+          "preview_guest_count",
+          "planner_url"
+        ],
+        "type": "object"
+      },
+      "title": "Estimate venue seating capacity"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Returns SeatCanvas pricing: the free-tier seated-guest limit and the one-time Event Pass price. Read-only; no inputs required beyond an optional response locale.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "locale": {
+            "default": "en",
+            "description": "Response language: 'en' (default) or 'es'.",
+            "enum": [
+              "en",
+              "es"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "seatcanvas_get_pricing",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "description": "ISO currency code for the price, e.g. USD.",
+            "type": "string"
+          },
+          "event_pass_price": {
+            "description": "One-time Event Pass price (string, from the canonical source).",
+            "type": "string"
+          },
+          "free_guest_limit": {
+            "description": "Max seated guests on the free tier.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "free_guest_limit",
+          "event_pass_price",
+          "currency"
+        ],
+        "type": "object"
+      },
+      "title": "Get SeatCanvas pricing"
+    }
+  ]
+}

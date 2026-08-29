@@ -25,8 +25,8 @@ import (
 	"regexp"
 	"sort"
 
-	"github.com/vinifera-io/collector/contract"
-	"github.com/vinifera-io/collector/contract/diff"
+	"github.com/flanj-io/collector/contract"
+	"github.com/flanj-io/collector/contract/diff"
 )
 
 // Line is one classified change in data/changes.jsonl. The schema is stable —

@@ -15,7 +15,7 @@ import (
 
 // collectorModule is the module whose contract + diff packages do the
 // classifying; its pinned pseudo-version is recorded in every report.
-const collectorModule = "github.com/vinifera-io/collector"
+const collectorModule = "github.com/flanj-io/collector"
 
 // One status vocabulary is used everywhere a server's reachability is
 // reported: the probe's verdicts (internal/probe). The daily fetcher still

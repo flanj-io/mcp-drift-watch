@@ -1,4 +1,4 @@
-module github.com/vinifera-io/mcp-drift-watch
+module github.com/flanj-io/mcp-drift-watch
 
 go 1.27.0
 

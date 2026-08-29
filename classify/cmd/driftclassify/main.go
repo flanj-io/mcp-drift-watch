@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"os"
 
-	classify "github.com/vinifera-io/mcp-drift-watch/classify"
+	classify "github.com/flanj-io/mcp-drift-watch/classify"
 )
 
 func main() {

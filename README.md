@@ -252,7 +252,7 @@ thin launcher for `classify/cmd/driftclassify`. In Actions the collector module
 resolves via the `COLLECTOR_READ_TOKEN` secret (see
 [docs/enabling-fetch.md](docs/enabling-fetch.md) Tier 0 — **required before the
 next cron run**); locally, via your git credentials +
-`GOPRIVATE=github.com/vinifera-io`.
+`GOPRIVATE=github.com/flanj-io`.
 
 Tests:
 

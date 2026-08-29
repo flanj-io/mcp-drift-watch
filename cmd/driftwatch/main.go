@@ -15,8 +15,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/vinifera-io/mcp-drift-watch/internal/config"
-	"github.com/vinifera-io/mcp-drift-watch/internal/fetch"
+	"github.com/flanj-io/mcp-drift-watch/internal/config"
+	"github.com/flanj-io/mcp-drift-watch/internal/fetch"
 )
 
 func main() {

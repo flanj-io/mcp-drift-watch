@@ -24,7 +24,7 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/vinifera-io/mcp-drift-watch/internal/config"
+	"github.com/flanj-io/mcp-drift-watch/internal/config"
 )
 
 // maxFindings caps the rendered feed so the page stays a page. The full record

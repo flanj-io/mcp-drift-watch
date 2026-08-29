@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vinifera-io/collector/contract"
+	"github.com/flanj-io/collector/contract"
 )
 
 // tempRoot copies the fixture tree (3 synthetic snapshot days + a status file)
@@ -130,7 +130,7 @@ func TestFixtureBattery(t *testing.T) {
 	}
 	for _, wantStr := range []string{
 		"| synthetic | 3 | 2 | 4 | 5 | 2 | 75% | no |",
-		"classifier `github.com/vinifera-io/collector`@",
+		"classifier `github.com/flanj-io/collector`@",
 		// 11 changes over 2 server-days compared, 1 of which carried them.
 		"**11 classified changes across 2 server-days compared**",
 		"1 of 2 server-days carried at least one change (50%)",

@@ -30,7 +30,7 @@ func fixtureRoot(t *testing.T) string {
 	summary := map[string]any{
 		"as_of_date":         "2026-08-27",
 		"first_date":         "2026-08-25",
-		"classifier_module":  "github.com/vinifera-io/collector",
+		"classifier_module":  "github.com/flanj-io/collector",
 		"classifier_version": "v0.0.0-test",
 		"servers": []map[string]any{
 			{"server": "loud", "status": "reachable", "days_observed": 4, "comparison_pairs": 3,

@@ -21,7 +21,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/vinifera-io/mcp-drift-watch/internal/probe"
+	"github.com/flanj-io/mcp-drift-watch/internal/probe"
 )
 
 func main() {

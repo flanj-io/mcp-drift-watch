@@ -9,7 +9,7 @@ vendor docs plus live endpoint probes on 2026-08-24 (agents' findings; sources
 in the per-provider notes).
 
 Add a secret either in the repo UI (Settings → Secrets and variables → Actions)
-or with `gh secret set <NAME> --repo vinifera-io/mcp-drift-watch` (prompts for
+or with `gh secret set <NAME> --repo flanj-io/mcp-drift-watch` (prompts for
 the value; never paste tokens into shell history via `-b`).
 
 Principles: least-privilege everything — we only call `initialize` +
@@ -20,7 +20,7 @@ allows; where expiry is forced, calendar the renewal.
 ## Tier 0 — `COLLECTOR_READ_TOKEN` (not a vendor credential) — ✅ IN PLACE
 
 **Confirmed 2026-08-27.** The secret exists (`gh secret list --repo
-vinifera-io/mcp-drift-watch` → `COLLECTOR_READ_TOKEN`, set 2026-08-24T16:00:59Z)
+flanj-io/mcp-drift-watch` → `COLLECTOR_READ_TOKEN`, set 2026-08-24T16:00:59Z)
 and is demonstrably working: the scheduled runs on 2026-08-25 and 2026-08-26
 both completed with their classify step green and pushed `classify: <date>`
 commits. Had the secret been missing, the workflow would have stopped at the
@@ -32,7 +32,7 @@ this cannot be checked programmatically. When it lapses, every cron run will
 snapshot and commit normally and then fail classification — the snapshots keep
 accruing, the classifications silently stop. Calendar the renewal.
 
-The classify step (v0.5 Step F) imports the private `vinifera-io/collector`
+The classify step (v0.5 Step F) imports the private `flanj-io/collector`
 module (the one classifier implementation) and needs a token to `go get` it in
 Actions. **If this secret is ever removed, the daily job's snapshot + commit
 steps still succeed — the classification steps fail with a clear error.**
@@ -41,15 +41,15 @@ How it was created, for reference when renewing it:
 
 1. GitHub → Settings → Developer settings → Personal access tokens →
    **Fine-grained tokens** → Generate new token.
-2. Resource owner: `vinifera-io`; Repository access: **Only select
-   repositories** → `vinifera-io/collector`; Permissions: **Contents:
+2. Resource owner: `flanj-io`; Repository access: **Only select
+   repositories** → `flanj-io/collector`; Permissions: **Contents:
    Read-only** — nothing else. Calendar the expiry renewal.
-3. `gh secret set COLLECTOR_READ_TOKEN --repo vinifera-io/mcp-drift-watch`.
+3. `gh secret set COLLECTOR_READ_TOKEN --repo flanj-io/mcp-drift-watch`.
 
 The workflow attaches it only via `git config url.insteadOf` on the ephemeral
 runner; it is never written to the repo or logs. Locally the module resolves
-with your normal git credentials plus `GOPRIVATE=github.com/vinifera-io`
-(set once: `go env -w GOPRIVATE=github.com/vinifera-io`).
+with your normal git credentials plus `GOPRIVATE=github.com/flanj-io`
+(set once: `go env -w GOPRIVATE=github.com/flanj-io`).
 
 ## Tier 1 — works today, no action (5 servers)
 
@@ -126,7 +126,7 @@ the documented custom-app path yields a static token:
 - **vercel** — interactive OAuth with an *approved-client allowlist*; probes confirm API tokens are ignored outright.
 - **square** — no client_credentials grant, MCP-client allowlist for registration; static-token acceptance undocumented.
 - **shopify (setup.shopify.com)** — merchant browser-OAuth only (auth-code+PKCE, no registration endpoint). **Open decision:** Shopify's per-storefront MCP (`<store>.myshopify.com/api/mcp`) is unauthenticated and verified working against real merchants — but it watches a *merchant's* surface, is mid-migration (cart tools sunset 2026-08-31; catalog tools moving to `/api/ucp/mcp` behind agent profiles), so adding one is a scope call, not a credential.
-- **visa (VIC `/mcp`)** — fully non-interactive in principle (self-minted JWE bearer: JWT signed with your RSA key, encrypted to Visa's JWKS) but gated on Visa Intelligent Commerce + VTS onboarding (sandbox self-service, production "contact Visa"). If Vinifera enrolls, wiring the `@visa/token-manager` flow is a small adapter.
+- **visa (VIC `/mcp`)** — fully non-interactive in principle (self-minted JWE bearer: JWT signed with your RSA key, encrypted to Visa's JWKS) but gated on Visa Intelligent Commerce + VTS onboarding (sandbox self-service, production "contact Visa"). If Flanj enrolls, wiring the `@visa/token-manager` flow is a small adapter.
 - **zoominfo** *(added 2026-08-24)* — official hosted server at `mcp.zoominfo.com/mcp`, but auth is interactive Okta OAuth (auth-code + PKCE, no client_credentials); ZoomInfo explicitly points headless use at their REST API instead. Also note their MCP consumes bulk data credits per call — another reason listing-only status probes are the right posture.
 
 Also evaluated and NOT added: **snowflake** — its "managed MCP server" is a per-account object whose tool spec the customer authors, so there is no vendor-controlled contract surface to watch (documented in servers.yaml's excluded block).

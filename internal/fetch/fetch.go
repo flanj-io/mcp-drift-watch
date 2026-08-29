@@ -21,8 +21,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/vinifera-io/mcp-drift-watch/internal/config"
-	"github.com/vinifera-io/mcp-drift-watch/internal/snapshot"
+	"github.com/flanj-io/mcp-drift-watch/internal/config"
+	"github.com/flanj-io/mcp-drift-watch/internal/snapshot"
 )
 
 const perServerTimeout = 90 * time.Second

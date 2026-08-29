@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/vinifera-io/mcp-drift-watch/internal/site"
+	"github.com/flanj-io/mcp-drift-watch/internal/site"
 )
 
 func main() {

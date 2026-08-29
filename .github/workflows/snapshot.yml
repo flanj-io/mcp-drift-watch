@@ -65,7 +65,7 @@ jobs:
       # by the nested module ./classify — which is why only these steps, and
       # never the fetch above, need access to the private collector module.
       # COLLECTOR_READ_TOKEN is a fine-grained PAT (or GitHub App token) with
-      # read-only Contents access to vinifera-io/collector, stored ONLY in
+      # read-only Contents access to flanj-io/collector, stored ONLY in
       # Actions secrets; it exists solely in the runner's git config and is
       # never written to the repo or logs.
       - name: Grant Go access to the private collector module
@@ -76,11 +76,11 @@ jobs:
             echo "::error::COLLECTOR_READ_TOKEN secret is not set; classification cannot run (snapshots above are already committed)."
             exit 1
           fi
-          git config --global url."https://x-access-token:${COLLECTOR_READ_TOKEN}@github.com/vinifera-io/".insteadOf "https://github.com/vinifera-io/"
+          git config --global url."https://x-access-token:${COLLECTOR_READ_TOKEN}@github.com/flanj-io/".insteadOf "https://github.com/flanj-io/"
 
       - name: Classify vs previous snapshots
         env:
-          GOPRIVATE: github.com/vinifera-io
+          GOPRIVATE: github.com/flanj-io
         run: go run ./cmd/driftwatch classify
 
       - name: Commit classification

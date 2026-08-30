@@ -1,0 +1,56 @@
+# The public front door for the watch. An issue opened from this template
+# triggers .github/workflows/probe-submission.yml, which probes the endpoint
+# UNAUTHENTICATED through the hardened path and comments the verdict back.
+# Promotion into servers.yaml stays a reviewed human step against the curation
+# rules in README.md — the front door never enlarges the watched set on its own.
+name: Submit a server to the watch
+description: Propose a public MCP endpoint for the daily contract-drift watch.
+title: "[server] "
+labels: ["server-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The watch snapshots each server's `tools/list` daily and classifies every
+        contract change. Only servers that answer `initialize` + `tools/list`
+        **without credentials** can join: an automated probe will comment its
+        verdict on this issue, and a maintainer then reviews reachable candidates
+        against the curation rules in the README before anything is watched.
+
+        Only public `https://` endpoints are probed. If your server requires
+        authentication, it cannot join the public watch — see the note the probe
+        will leave.
+  - type: input
+    id: endpoint
+    attributes:
+      label: Endpoint URL
+      description: The remote MCP endpoint, `https://` only.
+      placeholder: "https://mcp.example.com/mcp"
+    validations:
+      required: true
+  - type: input
+    id: operator
+    attributes:
+      label: Who operates it
+      description: The company or person behind the server. Servers with no identifiable operator are not promoted.
+      placeholder: "Example Corp (example.com)"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it worth watching
+      description: What makes this server's contract interesting to track — who depends on it, what it exposes.
+    validations:
+      required: true
+  - type: dropdown
+    id: relationship
+    attributes:
+      label: Do you operate this server yourself?
+      options:
+        - I operate it
+        - I work for the operator
+        - I'm a user of it
+        - Other
+    validations:
+      required: true

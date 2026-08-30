@@ -1,0 +1,106 @@
+# The front door: when a server-submission issue opens, probe the endpoint
+# UNAUTHENTICATED through the hardened path (internal/probe/harden.go — the
+# SSRF policy: https-only, public addresses only, capped re-validated
+# redirects) and comment the verdict back.
+#
+# Two rules this workflow must never break:
+#   - It never touches servers.yaml or commits anything. Promotion is a
+#     reviewed human step against the README's curation rules; the front door
+#     never enlarges the watched set on its own.
+#   - It never echoes response bodies or error bodies — not into comments, not
+#     into artifacts, not into committed files. The comment is built from the
+#     probe's classified fields only (verdict, reason, status code, tool
+#     counts, server identity); the `detail` and `auth_challenge` fields stay
+#     in the runner's temp dir, which is discarded with the runner.
+#
+# The issue body is attacker-controlled text: it only ever crosses into the
+# shell as an environment variable, never by template interpolation into a
+# script, and the only thing extracted from it is the one line under the
+# "Endpoint URL" heading — which the probe then validates before any network
+# I/O happens.
+name: probe-submission
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: probe-submission-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: contains(github.event.issue.labels.*.name, 'server-submission')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Extract endpoint URL from the issue form
+        id: extract
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          # Read the CURRENT body (not the event payload) so a maintainer
+          # re-running this workflow probes what the issue says now.
+          BODY="$(gh issue view "$ISSUE" --repo "$GITHUB_REPOSITORY" --json body -q .body | tr -d '\r')"
+          URL="$(printf '%s\n' "$BODY" | awk '/^### Endpoint URL[[:space:]]*$/{f=1; next} f && NF {print; exit}')"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Ask for a URL when the form has none
+        if: steps.extract.outputs.url == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body \
+            "No endpoint URL found under the **Endpoint URL** heading. Edit the issue to add one and ask a maintainer to re-run the probe."
+
+      - name: Probe the endpoint (unauthenticated, hardened)
+        if: steps.extract.outputs.url != ''
+        env:
+          ENDPOINT: ${{ steps.extract.outputs.url }}
+        run: go run ./cmd/probe -url "$ENDPOINT" -name submission -out "$RUNNER_TEMP/probe.json"
+
+      - name: Comment the verdict
+        if: steps.extract.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          ENDPOINT: ${{ steps.extract.outputs.url }}
+        run: |
+          # Only classified fields reach the comment; detail/auth_challenge
+          # (which can carry error-body fragments) deliberately never do.
+          jq -r --arg url "$ENDPOINT" '
+            .results[0] as $r |
+            "Promotion into `servers.yaml` is a reviewed human step against the curation rules in the README — this probe never enlarges the watched set on its own." as $next |
+            if $r.verdict == "reachable" then
+              "**Verdict: `reachable`** — `initialize` + `tools/list` answered without credentials.\n\n" +
+              "- endpoint: `\($url)`\n" +
+              "- tools: \($r.tool_count) (\($r.tools_with_output_schema) declare an `outputSchema`)\n" +
+              "- protocol: `\(if $r.protocol_version == null or $r.protocol_version == "" then "unknown" else $r.protocol_version end)` · server: `\($r.server_name // "?") \($r.server_version // "?")`\n\n" +
+              $next
+            elif $r.verdict == "auth_required" then
+              "**Verdict: `auth_required`** — the endpoint is alive and refused an unauthenticated `tools/list` (challenge type: `\($r.reason)`" +
+              (if $r.http_status then ", HTTP \($r.http_status)" else "" end) + ").\n\n" +
+              "The public watch only includes servers that answer anonymously, so this endpoint cannot join it as submitted. " +
+              "Interested in us watching an authenticated server for you? Email watch@flanj.io.\n\n" + $next
+            elif $r.verdict == "rejected" then
+              "**Verdict: `rejected`** — the URL failed validation and was not contacted (reason: `\($r.reason)`). " +
+              "Only public `https://` endpoints with no embedded credentials are probed.\n\n" + $next
+            else
+              "**Verdict: `dead`** — no MCP answer (reason: `\($r.reason)`" +
+              (if $r.http_status then ", HTTP \($r.http_status)" else "" end) + "). " +
+              "Double-check that the URL answers MCP `initialize` over streamable HTTP or legacy SSE.\n\n" + $next
+            end
+          ' "$RUNNER_TEMP/probe.json" > "$RUNNER_TEMP/comment.md"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"

@@ -70,25 +70,38 @@ all**:
 
 ```
 go run ./cmd/probe -candidates candidates.yaml -timeout 25s -concurrency 12
+go run ./cmd/probe -url https://mcp.example.com/mcp        # single endpoint, ad hoc
 ```
 
-It prints a review table and writes `data/probe/<date>.json`. It deliberately
-**does not write `servers.yaml`** — promotion is a reviewed step, so a bad
-discovery run can never quietly enlarge the watched set — and it never reads a
-secret, because the question it answers is specifically about anonymous access.
+It prints a review table and writes `data/probe/<date>.json` (`-url` mode
+writes no file unless `-out` is given, so ad-hoc checks never clobber the
+committed probe artifacts). It deliberately **does not write `servers.yaml`** —
+promotion is a reviewed step, so a bad discovery run can never quietly enlarge
+the watched set — and it never reads a secret, because the question it answers
+is specifically about anonymous access.
 
-Three verdicts, and the split is load-bearing:
+Every probe runs through the **hardened URL policy** (`internal/probe/harden.go`),
+because `-url` and the submission workflow accept stranger-supplied URLs and an
+unvalidated probe is an SSRF gadget pointed at our own Actions runners:
+https-only, no credentials embedded in the URL, and public unicast addresses
+only — every resolved address is checked, not just the first, and the
+connection is pinned to an address that passed, so DNS rebinding cannot swap
+it — with redirects capped at 5 and each hop re-validated against the same
+rules.
+
+Four verdicts, and the split is load-bearing:
 
 | verdict | meaning | reasons |
 |---|---|---|
 | `reachable` | `initialize` + `tools/list` answered anonymously | `ok` |
 | `auth_required` | the endpoint answered and **refused** — it is alive | `oauth-challenge` (a `WWW-Authenticate` naming OAuth protected-resource metadata), `www-authenticate`, `http-401`, `http-403` |
 | `dead` | no MCP answer at all | `timeout`, `dns`, `tls`, `connection-refused`, `http-status`, `transport`, `protocol` |
+| `rejected` | the probe **refused the URL** by policy — no verdict on the endpoint | `url-scheme`, `url-credentials`, `url-invalid`, `private-address`, `redirect-ceiling` |
 
 "Answered and refused" is a different fact from "never answered", which is why
-REPORT.md's footer counts them separately. A candidate with no declared
-transport is tried as streamable-HTTP and then as legacy SSE before it is called
-dead.
+REPORT.md's footer counts them separately — and "we refused to ask" is a third
+fact, distinct from both. A candidate with no declared transport is tried as
+streamable-HTTP and then as legacy SSE before it is called dead.
 
 `candidates.yaml` records how the list was built — the live sources, the
 selection lanes, and what the registry sweep did and did not cover.
@@ -127,6 +140,33 @@ what answers anonymously.
 
 Current seed: **56 entries — 31 vendor, 25 long-tail; 38 reachable, 18
 auth_required.**
+
+### The front door: submissions by issue
+
+Outsiders propose servers through the **"Submit a server to the watch"** issue
+template (`.github/ISSUE_TEMPLATE/server-submission.yml`): endpoint URL, who
+operates it, why it is worth watching, and whether the submitter operates it
+themselves. Opening one triggers `.github/workflows/probe-submission.yml`,
+which probes the endpoint unauthenticated through the hardened path and
+comments the verdict back — tool count and `outputSchema` coverage when
+reachable, the challenge type when auth is required, the policy reason when
+rejected.
+
+Two rules the front door never breaks:
+
+- **It never enlarges the watched set on its own.** The workflow touches
+  nothing but the issue comment; promotion into `servers.yaml` stays a
+  reviewed human step against the curation rules above.
+- **It never echoes response bodies or error bodies** — not into comments, not
+  into artifacts, not into committed files. The comment is built from the
+  classified fields only; `detail` and `auth_challenge` stay in the runner's
+  temp dir and die with it. This repo flips public with its full history, so a
+  stray error body in a comment would be a permanent leak.
+
+An authenticated server can't join the public watch (the dataset only claims
+what it can observe anonymously). The probe's comment and the site's capture
+section both point operators of such servers at **watch@flanj.io** instead;
+that inbox is a demand signal, nothing more.
 
 ## Snapshot format
 
@@ -174,7 +214,12 @@ derived output, fully reproducible from the two JSON files, and committing a
 regenerated 60KB file every day would add churn and no provenance.
 
 The page has two tabs — **servers reporting data** (the default) and
-**findings** (paginated, 25 per page, since the feed only grows).
+**findings** (paginated, 25 per page, since the feed only grows) — and, above
+the footer, the **add-a-server capture**: public endpoints link to the issue
+template, authenticated servers get a `mailto:watch@flanj.io` with a prefilled
+subject. The copy is deliberately a capture, not an announcement — it promises
+no hosted tier and describes no features; the inbox volume is the demand
+signal, and a test pins that ceiling.
 
 **The page reports BREAKING and DESCRIPTION only.** `NON_BREAKING` — a hub
 adding tools or optional fields — is expected behaviour and swamps everything

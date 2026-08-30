@@ -120,12 +120,18 @@ type Report struct {
 	Reachable    int      `json:"reachable"`
 	AuthRequired int      `json:"auth_required"`
 	Dead         int      `json:"dead"`
+	Rejected     int      `json:"rejected"`
 	Results      []Result `json:"results"`
 }
 
 type Options struct {
 	Timeout     time.Duration
 	Concurrency int
+	// Hardened enforces the front-door URL policy (see harden.go): https-only,
+	// no credentials in the URL, public-unicast addresses only (checked on
+	// every resolved address and pinned at dial time), redirects capped and
+	// re-validated per hop. cmd/probe always sets it; only tests run without.
+	Hardened bool
 }
 
 const (
@@ -161,13 +167,14 @@ func LoadCandidates(path string) ([]Candidate, error) {
 // verdictFor turns it into a verdict; keeping the two apart is what makes the
 // classification testable without a network.
 type observation struct {
-	ok          bool   // initialize + tools/list both succeeded
-	authStatus  int    // 401 or 403 seen on any response (0 if none)
-	otherStatus int    // last non-2xx status that was neither 401 nor 403
-	wwwAuth     string // WWW-Authenticate header value, if any response carried one
-	netErr      error  // transport-level error observed by the round tripper
-	ctxErr      error  // context error, if the attempt's deadline fired
-	sdkErr      error  // error returned by the MCP SDK
+	ok          bool         // initialize + tools/list both succeeded
+	authStatus  int          // 401 or 403 seen on any response (0 if none)
+	otherStatus int          // last non-2xx status that was neither 401 nor 403
+	wwwAuth     string       // WWW-Authenticate header value, if any response carried one
+	netErr      error        // transport-level error observed by the round tripper
+	ctxErr      error        // context error, if the attempt's deadline fired
+	sdkErr      error        // error returned by the MCP SDK
+	policyErr   *PolicyError // hardened-path rejection, recorded at dial or redirect time
 }
 
 // verdictFor maps an observation to (verdict, reason, deciding HTTP status,
@@ -180,6 +187,13 @@ type observation struct {
 func verdictFor(o observation) (Verdict, Reason, int, string) {
 	if o.ok {
 		return Reachable, ReasonOK, 0, ""
+	}
+
+	// --- we refused by policy --------------------------------------------
+	// A rejection outranks whatever the wire said: the probe stopped talking,
+	// so nothing observed may upgrade the verdict.
+	if o.policyErr != nil {
+		return Rejected, o.policyErr.Reason, 0, truncate(o.policyErr.Detail)
 	}
 
 	// --- the endpoint answered and refused -------------------------------
@@ -315,6 +329,16 @@ func (t *watchTransport) snapshot() observation {
 	return t.obs
 }
 
+// recordPolicy keeps the FIRST hardened-path rejection: it is the one that
+// stopped the attempt, and later noise must not overwrite its reason.
+func (t *watchTransport) recordPolicy(p *PolicyError) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.obs.policyErr == nil {
+		t.obs.policyErr = p
+	}
+}
+
 // Run probes every candidate concurrently and returns the full report.
 func Run(root string, cands []Candidate, date string, opts Options) *Report {
 	if opts.Timeout <= 0 {
@@ -348,6 +372,8 @@ func Run(root string, cands []Candidate, date string, opts Options) *Report {
 			rep.AuthRequired++
 		case Dead:
 			rep.Dead++
+		case Rejected:
+			rep.Rejected++
 		}
 	}
 	return rep
@@ -361,8 +387,12 @@ func rank(v Verdict) int {
 		return 0
 	case AuthRequired:
 		return 1
+	case Rejected:
+		// A policy rejection beats Dead: "we refused" carries more information
+		// than "nothing answered", and it is the security-relevant fact.
+		return 2
 	}
-	return 2
+	return 3
 }
 
 // probeOne tries the candidate's declared transport, or — when it declares
@@ -370,6 +400,17 @@ func rank(v Verdict) int {
 // vendors still only answer on the legacy path, and a candidate that answers
 // either way is reachable.
 func probeOne(root string, c Candidate, opts Options) Result {
+	if opts.Hardened {
+		// Static policy rejections short-circuit before any network I/O; the
+		// resolved-address and per-hop checks live inside the hardened client.
+		if perr := ValidateURL(c.URL); perr != nil {
+			return Result{
+				Name: c.Name, URL: c.URL, Transport: c.Transport,
+				Source: c.Source, InSeed: c.InSeed,
+				Verdict: Rejected, Reason: perr.Reason, Detail: truncate(perr.Detail),
+			}
+		}
+	}
 	transports := []string{c.Transport}
 	if c.Transport == "" {
 		transports = []string{"streamable-http", "sse"}
@@ -396,7 +437,7 @@ func attempt(root string, c Candidate, transportKind string, opts Options) Resul
 		res.Transport = "streamable-http"
 	}
 
-	base := http.DefaultTransport
+	base := http.DefaultTransport.(*http.Transport).Clone()
 	if c.CABundle != "" {
 		pem, err := os.ReadFile(filepath.Join(root, c.CABundle))
 		if err != nil {
@@ -408,11 +449,15 @@ func attempt(root string, c Candidate, transportKind string, opts Options) Resul
 			res.Verdict, res.Reason, res.Detail = Dead, ReasonTLS, "ca_bundle: no certificates parsed"
 			return res
 		}
-		base = &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool}}
+		base.TLSClientConfig = &tls.Config{RootCAs: pool}
 	}
 
 	watch := &watchTransport{base: base}
 	httpClient := &http.Client{Timeout: opts.Timeout, Transport: watch}
+	if opts.Hardened {
+		base.DialContext = safeDialContext(watch.recordPolicy)
+		httpClient.CheckRedirect = hardenedCheckRedirect(watch.recordPolicy)
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
 	defer cancel()
@@ -527,8 +572,8 @@ func Table(rep *Report) string {
 		fmt.Fprintf(&b, "%-28s %-13s %-17s %6s %6s %-7s %s\n",
 			trunc(r.Name, 28), r.Verdict, trunc(reason, 17), tools, outsch, seed, r.URL)
 	}
-	fmt.Fprintf(&b, "\n%d candidates: %d reachable · %d auth_required · %d dead\n",
-		rep.Candidates, rep.Reachable, rep.AuthRequired, rep.Dead)
+	fmt.Fprintf(&b, "\n%d candidates: %d reachable · %d auth_required · %d dead · %d rejected\n",
+		rep.Candidates, rep.Reachable, rep.AuthRequired, rep.Dead, rep.Rejected)
 
 	byReason := map[Reason]int{}
 	for _, r := range rep.Results {

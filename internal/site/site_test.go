@@ -403,3 +403,39 @@ func TestPageHasTabsAndPagination(t *testing.T) {
 		t.Error("servers panel is hidden; it is the default view")
 	}
 }
+
+// TestWaitlistCapture: the page carries the "add a server" capture — the
+// public-endpooint issue-template link and the authenticated-server mailto.
+// The mailto's inbox volume IS the demand signal that gates the hosted tier,
+// so the copy stays a capture, never a product promise: no tier, no pricing,
+// no feature list.
+func TestWaitlistCapture(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := Render(&buf, p, false); err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+
+	for _, want := range []string{
+		`https://github.com/flanj-io/mcp-drift-watch/issues/new?template=server-submission.yml`,
+		`mailto:watch@flanj.io?subject=Watch%20my%20MCP%20server`,
+		"Submit it",
+		"Email us",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing %q", want)
+		}
+	}
+	// The ceiling on the copy: a capture, not an announcement.
+	for _, unwanted := range []string{"hosted tier", "free tier", "pricing", "sign up", "waitlist"} {
+		if strings.Contains(strings.ToLower(out), unwanted) {
+			t.Errorf("page copy oversells: contains %q", unwanted)
+		}
+	}
+}

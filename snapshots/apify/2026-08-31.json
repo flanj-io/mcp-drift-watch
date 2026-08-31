@@ -1577,6 +1577,12 @@
                             },
                             "type": "object"
                           },
+                          "links": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
                           "markdown": {
                             "type": "string"
                           },
@@ -1596,9 +1602,6 @@
                               },
                               "headers": {
                                 "properties": {
-                                  "accept-ch": {
-                                    "type": "string"
-                                  },
                                   "accept-ranges": {
                                     "type": "string"
                                   },
@@ -1606,6 +1609,9 @@
                                     "type": "string"
                                   },
                                   "access-control-expose-headers": {
+                                    "type": "string"
+                                  },
+                                  "age": {
                                     "type": "string"
                                   },
                                   "alt-svc": {
@@ -1626,7 +1632,13 @@
                                   "content-security-policy": {
                                     "type": "string"
                                   },
+                                  "content-security-policy-report-only": {
+                                    "type": "string"
+                                  },
                                   "content-type": {
+                                    "type": "string"
+                                  },
+                                  "cross-origin-opener-policy": {
                                     "type": "string"
                                   },
                                   "date": {
@@ -1638,16 +1650,34 @@
                                   "expires": {
                                     "type": "string"
                                   },
-                                  "fastly-restarts": {
+                                  "keep-alive": {
                                     "type": "string"
                                   },
-                                  "keep-alive": {
+                                  "ki-cache-type": {
+                                    "type": "string"
+                                  },
+                                  "ki-edge": {
+                                    "type": "string"
+                                  },
+                                  "ki-origin": {
+                                    "type": "string"
+                                  },
+                                  "last-modified": {
                                     "type": "string"
                                   },
                                   "link": {
                                     "type": "string"
                                   },
                                   "nel": {
+                                    "type": "string"
+                                  },
+                                  "panel": {
+                                    "type": "string"
+                                  },
+                                  "permissions-policy": {
+                                    "type": "string"
+                                  },
+                                  "platform": {
                                     "type": "string"
                                   },
                                   "referrer-policy": {
@@ -1677,40 +1707,61 @@
                                   "via": {
                                     "type": "string"
                                   },
-                                  "we_are_hiring": {
+                                  "x-akamai-transformed": {
                                     "type": "string"
                                   },
                                   "x-apify-unblocker-route": {
                                     "type": "string"
                                   },
-                                  "x-cache": {
+                                  "x-arc-pb-edge": {
                                     "type": "string"
                                   },
-                                  "x-cache-hits": {
+                                  "x-arc-pb-mx-id": {
+                                    "type": "string"
+                                  },
+                                  "x-arc-pb-request-id": {
+                                    "type": "string"
+                                  },
+                                  "x-arc-request-id": {
+                                    "type": "string"
+                                  },
+                                  "x-arc-ttl": {
                                     "type": "string"
                                   },
                                   "x-content-type-options": {
                                     "type": "string"
                                   },
-                                  "x-critical-css": {
-                                    "type": "string"
-                                  },
-                                  "x-critical-css-key": {
-                                    "type": "string"
-                                  },
-                                  "x-datadome": {
-                                    "type": "string"
-                                  },
-                                  "x-download-options": {
-                                    "type": "string"
-                                  },
-                                  "x-fastly-backend-reqs": {
+                                  "x-edge-location-klb": {
                                     "type": "string"
                                   },
                                   "x-frame-options": {
                                     "type": "string"
                                   },
-                                  "x-permitted-cross-domain-policies": {
+                                  "x-is-wrs": {
+                                    "type": "string"
+                                  },
+                                  "x-kinsta-cache": {
+                                    "type": "string"
+                                  },
+                                  "x-litespeed-cache": {
+                                    "type": "string"
+                                  },
+                                  "x-matched-path": {
+                                    "type": "string"
+                                  },
+                                  "x-nextjs-cache": {
+                                    "type": "string"
+                                  },
+                                  "x-nextjs-prerender": {
+                                    "type": "string"
+                                  },
+                                  "x-nextjs-stale-time": {
+                                    "type": "string"
+                                  },
+                                  "x-powered-by": {
+                                    "type": "string"
+                                  },
+                                  "x-pwpc": {
                                     "type": "string"
                                   },
                                   "x-ratelimit-remaining": {
@@ -1722,31 +1773,25 @@
                                   "x-ratelimit-used": {
                                     "type": "string"
                                   },
-                                  "x-recruiting": {
+                                  "x-reddit-ct": {
                                     "type": "string"
                                   },
-                                  "x-request-id": {
+                                  "x-suspense-enabled": {
                                     "type": "string"
                                   },
-                                  "x-runtime": {
-                                    "type": "string"
-                                  },
-                                  "x-scrapable-route": {
-                                    "type": "string"
-                                  },
-                                  "x-scrapable-source-location": {
-                                    "type": "string"
-                                  },
-                                  "x-served-by": {
-                                    "type": "string"
-                                  },
-                                  "x-timer": {
+                                  "x-turbo-charged-by": {
                                     "type": "string"
                                   },
                                   "x-ua-compatible": {
                                     "type": "string"
                                   },
                                   "x-unblocker-redirected-to": {
+                                    "type": "string"
+                                  },
+                                  "x-vercel-cache": {
+                                    "type": "string"
+                                  },
+                                  "x-vercel-id": {
                                     "type": "string"
                                   },
                                   "x-xss-protection": {
@@ -1757,12 +1802,15 @@
                               },
                               "jsonLd": {},
                               "keywords": {
-                                "type": "null"
-                              },
-                              "languageCode": {
                                 "type": [
                                   "null",
                                   "string"
+                                ]
+                              },
+                              "languageCode": {
+                                "type": [
+                                  "string",
+                                  "null"
                                 ]
                               },
                               "openGraph": {
@@ -1781,14 +1829,14 @@
                               },
                               "title": {
                                 "type": [
-                                  "null",
-                                  "string"
+                                  "string",
+                                  "null"
                                 ]
                               }
                             },
                             "type": "object"
                           },
-                          "text": {
+                          "raw": {
                             "type": "string"
                           },
                           "url": {

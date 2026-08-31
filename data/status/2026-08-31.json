@@ -373,8 +373,8 @@
   {
     "server": "vonage-docs",
     "url": "https://documentation-mcp.vonage.dev/mcp",
-    "status": "ok",
-    "toolCount": 7,
+    "status": "unreachable",
+    "detail": "rejected by transport: sending \"notifications/initialized\": Bad Gateway",
     "authed": false
   },
   {

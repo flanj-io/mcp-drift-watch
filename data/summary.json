@@ -36,11 +36,11 @@
       "output_schema_coverage_pct": 100,
       "list_changed_declared": false,
       "changes_by_class": {
-        "BREAKING": 24,
+        "BREAKING": 17,
         "DESCRIPTION": 2,
-        "NON_BREAKING": 536
+        "NON_BREAKING": 293
       },
-      "total_changes": 562
+      "total_changes": 312
     },
     {
       "server": "applivery-docs",
@@ -542,11 +542,11 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {
-        "BREAKING": 298,
-        "DESCRIPTION": 67,
-        "NON_BREAKING": 283
+        "BREAKING": 149,
+        "DESCRIPTION": 34,
+        "NON_BREAKING": 142
       },
-      "total_changes": 648
+      "total_changes": 325
     },
     {
       "server": "notion",
@@ -941,20 +941,20 @@
     "snapshot_days": 227,
     "comparison_pairs": 180,
     "changes_by_class": {
-      "BREAKING": 322,
-      "DESCRIPTION": 74,
-      "NON_BREAKING": 830
+      "BREAKING": 166,
+      "DESCRIPTION": 41,
+      "NON_BREAKING": 446
     },
-    "total_changes": 1226,
+    "total_changes": 653,
     "reported": {
       "servers": 46,
       "comparison_pairs": 177,
-      "pairs_with_changes": 16,
-      "changes": 1226,
+      "pairs_with_changes": 14,
+      "changes": 653,
       "changes_by_class": {
-        "BREAKING": 322,
-        "DESCRIPTION": 74,
-        "NON_BREAKING": 830
+        "BREAKING": 166,
+        "DESCRIPTION": 41,
+        "NON_BREAKING": 446
       }
     },
     "candidates": {

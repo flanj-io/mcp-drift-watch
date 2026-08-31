@@ -143,6 +143,81 @@
   .sev-breaking-text { color: var(--sev-breaking); }
   .sev-warning-text { color: var(--sev-warning); }
 
+  /* ---- primary call to action ---- */
+  .cta { margin: 22px 0 0; }
+  .btn {
+    display: inline-block;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border: var(--border-w) solid var(--accent);
+    font-family: var(--f-mono);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    letter-spacing: 0.04em;
+    padding: 9px var(--space-4);
+    text-decoration: none;
+  }
+  .btn:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--accent-contrast); text-decoration: none; }
+  /* The capture is a jump target; keep its heading clear of the viewport edge. */
+  .capture { scroll-margin-top: var(--space-6); }
+  .capture:target { outline: var(--border-w-stripe) solid var(--accent); outline-offset: 0; }
+
+  /* ---- filter + search controls ----
+     Progressive: with JS off every row stays visible and these controls are
+     simply inert, which is the same bargain the tabs and pager already make. */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+  .filter-input {
+    appearance: none;
+    background: var(--surface);
+    border: var(--border-w) solid var(--rule);
+    color: var(--ink);
+    font-family: var(--f-mono);
+    font-size: var(--text-sm);
+    padding: 7px 10px;
+    min-width: 15rem;
+    flex: 1 1 15rem;
+    max-width: 26rem;
+  }
+  .filter-input::placeholder { color: var(--ink-faint); }
+  .filter-input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 2px; }
+  .chipf {
+    appearance: none;
+    background: var(--surface);
+    border: var(--border-w) solid var(--rule);
+    color: var(--ink-soft);
+    font-family: var(--f-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  }
+  .chipf:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .chipf[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-ink); }
+  .count-out {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .no-match {
+    font-size: var(--text-md);
+    color: var(--ink-soft);
+    padding: var(--space-6) 0;
+    margin: 0;
+  }
+  /* `hidden` alone loses to display:table-row. */
+  tr[hidden] { display: none; }
+
   section { display: flex; flex-direction: column; gap: 18px; }
 
   /* ---- stat readout ---- */
@@ -510,8 +585,8 @@
 
 <main class="wrap">
   <header>
-    {{if not .Public}}<span class="private">Unlisted preview &middot; noindex</span>{{end}}
-    <p class="eyebrow"{{if not .Public}} style="margin-top:16px"{{end}}>Daily contract watch</p>
+    {{if not .Public}}<span class="private">Preview &middot; not yet announced, excluded from search</span>{{end}}
+    <p class="eyebrow"{{if not .Public}} style="margin-top:16px"{{end}}>Integration reliability &middot; daily contract watch</p>
     <h1>MCP Contract Drift</h1>
     <p class="lede">
       Every day, this watch calls <code>initialize</code> + <code>tools/list</code> against
@@ -531,6 +606,7 @@
       <span>{{.SnapshotDays}} server-days stored</span>
       <span>classifier {{.ClassifierModule}}@{{.ClassifierVersion}}</span>
     </p>
+    <p class="cta"><a class="btn" href="#add-server">Add a server to the watch &rarr;</a></p>
   </header>
 
   <section aria-labelledby="h-glance">
@@ -618,13 +694,24 @@
         observations cannot contribute to a rate, so it is not listed. Additive changes are stored
         but not counted in these columns.
       </p>
+      <div class="controls">
+        <label class="vh" for="q-servers">Filter servers by name</label>
+        <input type="search" id="q-servers" class="filter-input" placeholder="Filter by server name&hellip;" autocomplete="off" spellcheck="false">
+        <div class="chips" role="group" aria-label="Filter by operator tier">
+          <button type="button" class="chipf" data-tier="" aria-pressed="true">All</button>
+          <button type="button" class="chipf" data-tier="vendor" aria-pressed="false">Vendor</button>
+          <button type="button" class="chipf" data-tier="long-tail" aria-pressed="false">Long-tail</button>
+        </div>
+        <button type="button" class="chipf" id="s-changed" aria-pressed="false">With findings</button>
+        <span class="count-out" id="s-count"></span>
+      </div>
       <div class="table-scroll">
         <table>
           <caption class="vh">Servers reporting data, with days observed and changes by severity</caption>
           <thead>
             <tr>
               <th scope="col">Server</th>
-              <th scope="col">Operator</th>
+              <th scope="col" title="Is the operator a name a reader recognises? A rate measured over long-tail servers is a claim about the ecosystem, not about vendors.">Operator tier</th>
               <th scope="col" style="text-align:right">Days</th>
               <th scope="col" style="text-align:right">Server-days<br>compared</th>
               <th scope="col" style="text-align:right">Breaking</th>
@@ -633,9 +720,9 @@
               <th scope="col">Protocol</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody id="srows" data-page-size="{{.ServersPerPage}}">
             {{range .Servers}}
-            <tr>
+            <tr data-q="{{.Server}}" data-tier="{{.Tier}}" data-changed="{{if or (gt .Breaking 0) (gt .Description 0)}}1{{else}}0{{end}}">
               <td class="name">{{.Server}}</td>
               <td><span class="tier t-{{if eq .Tier "vendor"}}vendor{{else}}longtail{{end}}">{{if .Tier}}{{.Tier}}{{else}}&mdash;{{end}}</span></td>
               <td class="num">{{.DaysObserved}}</td>
@@ -648,6 +735,12 @@
             {{end}}
           </tbody>
         </table>
+      </div>
+      <p class="no-match" id="s-nomatch" hidden>No server matches that filter.</p>
+      <div class="pager" id="s-pager" hidden>
+        <button type="button" id="s-prev">&larr; Previous</button>
+        <span id="s-pageinfo"></span>
+        <button type="button" id="s-next">Next &rarr;</button>
       </div>
       {{else}}
       <p class="section-note">No server is currently both reachable and observed at least once.</p>
@@ -673,9 +766,19 @@
       {{end}}
 
       {{if .Findings}}
+      <div class="controls">
+        <label class="vh" for="q-findings">Filter findings by server, tool, field path or rule</label>
+        <input type="search" id="q-findings" class="filter-input" placeholder="Filter by server, tool, field or rule&hellip;" autocomplete="off" spellcheck="false">
+        <div class="chips" role="group" aria-label="Filter by severity">
+          <button type="button" class="chipf" data-sev="" aria-pressed="true">All</button>
+          <button type="button" class="chipf" data-sev="breaking" aria-pressed="false">Breaking</button>
+          <button type="button" class="chipf" data-sev="warning" aria-pressed="false">Wording</button>
+        </div>
+        <span class="count-out" id="f-count"></span>
+      </div>
       <div class="feed" id="feed" data-page-size="{{.FindingsPerPage}}">
         {{range .Findings}}
-        <article class="finding s-{{.Severity}}">
+        <article class="finding s-{{.Severity}}" data-sev="{{.Severity}}" data-q="{{.Server}} {{.Tool}} {{.Rule}} {{.FieldPath}}">
           <div class="f-when">{{.PrevDate}}<br>&rarr; {{.Date}}</div>
           <div class="f-main">
             <div class="f-head">
@@ -697,6 +800,7 @@
         </article>
         {{end}}
       </div>
+      <p class="no-match" id="f-nomatch" hidden>No finding matches that filter.</p>
       <div class="pager" id="pager" hidden>
         <button type="button" id="prev">&larr; Newer</button>
         <span id="pageinfo"></span>
@@ -708,7 +812,7 @@
     </div>
   </section>
 
-  <section class="capture" aria-labelledby="h-add">
+  <section class="capture" id="add-server" aria-labelledby="h-add">
     <h2 id="h-add">Add a server to the watch</h2>
     <p>
       <strong>Public endpoint?</strong>
@@ -737,16 +841,16 @@
       committed record, one JSON line per finding, with the full before/after schema fragments.
       Raw contracts as served are kept per server per day under <code>snapshots/</code>.
     </p>
-    {{if .Public}}
     <div class="crosslink">
       <svg width="19" height="19" viewBox="0 0 512 512" fill="none" aria-hidden="true" focusable="false">
         <path d="M227 136H286M227 376.5H286" stroke="currentColor" stroke-width="18"></path>
         <path d="M198.5 407.5V256M317 41H198.5V256M198.5 256H133" stroke="currentColor" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"></path>
         <path d="M316.5 104.5V256M198 471H316.5V256M316.5 256H382" stroke="currentColor" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"></path>
       </svg>
-      <span>A <a href="https://flanj.io">Flanj</a> dataset &mdash; the classifier doing the work is the product.</span>
+      <span>A <b>Flanj</b> dataset. Flanj is an <b>integration reliability</b> platform for the
+      boundary between two organisations&rsquo; APIs &mdash; the classifier doing the work on this
+      page is the product.{{if .Public}} <a href="https://flanj.io">flanj.io</a>{{end}}</span>
     </div>
-    {{end}}
   </div>
 </footer>
 
@@ -801,33 +905,113 @@
     });
   });
 
-  var feed = document.getElementById('feed');
-  if (!feed) return;
-  var rows = Array.prototype.slice.call(feed.querySelectorAll('.finding'));
-  var size = parseInt(feed.dataset.pageSize, 10) || 25;
-  var pages = Math.max(1, Math.ceil(rows.length / size));
-  var page = 0;
-  var pager = document.getElementById('pager');
-  var info = document.getElementById('pageinfo');
-  var prev = document.getElementById('prev');
-  var next = document.getElementById('next');
+  // One controller for both tabs: filter first, then paginate what survived.
+  // Paginating the unfiltered list and then hiding non-matches would leave
+  // pages that render empty, which reads as a broken pager.
+  function mountList(cfg) {
+    var box = document.getElementById(cfg.box);
+    if (!box) return;
+    var rows = Array.prototype.slice.call(box.querySelectorAll(cfg.row));
+    if (!rows.length) return;
 
-  function draw() {
-    rows.forEach(function (r, i) {
-      r.hidden = i < page * size || i >= (page + 1) * size;
+    var size = parseInt(box.dataset.pageSize, 10) || 25;
+    var pager = document.getElementById(cfg.pager);
+    var info = document.getElementById(cfg.info);
+    var prev = document.getElementById(cfg.prev);
+    var next = document.getElementById(cfg.next);
+    var count = document.getElementById(cfg.count);
+    var none = document.getElementById(cfg.none);
+    var input = document.getElementById(cfg.input);
+
+    var q = '', page = 0, shown = rows, facet = cfg.facet || {};
+
+    function matches(r) {
+      if (q && (r.getAttribute('data-q') || '').toLowerCase().indexOf(q) < 0) return false;
+      return cfg.match ? cfg.match(r, facet) : true;
+    }
+    function draw() {
+      var pages = Math.max(1, Math.ceil(shown.length / size));
+      if (page > pages - 1) page = pages - 1;
+      if (page < 0) page = 0;
+      rows.forEach(function (r) { r.hidden = true; });
+      shown.slice(page * size, (page + 1) * size).forEach(function (r) { r.hidden = false; });
+
+      if (none) none.hidden = shown.length > 0;
+      if (count) {
+        count.textContent = shown.length === rows.length
+          ? rows.length + ' ' + cfg.noun
+          : shown.length + ' of ' + rows.length + ' ' + cfg.noun;
+      }
+      if (pager) {
+        pager.hidden = pages <= 1;
+        if (info) {
+          info.textContent = shown.length
+            ? (page * size + 1) + '–' + Math.min((page + 1) * size, shown.length) + ' of ' + shown.length
+            : '0 of 0';
+        }
+        if (prev) prev.disabled = page === 0;
+        if (next) next.disabled = page >= pages - 1;
+      }
+    }
+    function refilter() { shown = rows.filter(matches); page = 0; draw(); }
+
+    if (input) {
+      input.addEventListener('input', function () {
+        q = input.value.trim().toLowerCase();
+        refilter();
+      });
+    }
+    (cfg.groups || []).forEach(function (g) {
+      var btns = Array.prototype.slice.call(document.querySelectorAll(g.sel));
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (g.toggle) {
+            var on = b.getAttribute('aria-pressed') !== 'true';
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            facet[g.key] = on ? '1' : '';
+          } else {
+            btns.forEach(function (o) { o.setAttribute('aria-pressed', 'false'); });
+            b.setAttribute('aria-pressed', 'true');
+            facet[g.key] = b.getAttribute(g.attr) || '';
+          }
+          refilter();
+        });
+      });
     });
-    var from = page * size + 1;
-    var to = Math.min((page + 1) * size, rows.length);
-    info.textContent = from + '–' + to + ' of ' + rows.length;
-    prev.disabled = page === 0;
-    next.disabled = page >= pages - 1;
+    if (prev) prev.addEventListener('click', function () {
+      if (page > 0) { page--; draw(); box.scrollIntoView({ block: 'start' }); }
+    });
+    if (next) next.addEventListener('click', function () {
+      page++; draw(); box.scrollIntoView({ block: 'start' });
+    });
+
+    refilter();
   }
-  if (pages > 1) {
-    pager.hidden = false;
-    prev.addEventListener('click', function () { if (page > 0) { page--; draw(); feed.scrollIntoView({block: 'start'}); } });
-    next.addEventListener('click', function () { if (page < pages - 1) { page++; draw(); feed.scrollIntoView({block: 'start'}); } });
-  }
-  draw();
+
+  mountList({
+    box: 'feed', row: '.finding', noun: 'findings',
+    pager: 'pager', info: 'pageinfo', prev: 'prev', next: 'next',
+    count: 'f-count', none: 'f-nomatch', input: 'q-findings',
+    facet: { sev: '' },
+    groups: [{ sel: '#panel-findings .chipf[data-sev]', key: 'sev', attr: 'data-sev' }],
+    match: function (r, f) { return !f.sev || r.getAttribute('data-sev') === f.sev; }
+  });
+
+  mountList({
+    box: 'srows', row: 'tr', noun: 'servers',
+    pager: 's-pager', info: 's-pageinfo', prev: 's-prev', next: 's-next',
+    count: 's-count', none: 's-nomatch', input: 'q-servers',
+    facet: { tier: '', changed: '' },
+    groups: [
+      { sel: '#panel-servers .chipf[data-tier]', key: 'tier', attr: 'data-tier' },
+      { sel: '#s-changed', key: 'changed', toggle: true }
+    ],
+    match: function (r, f) {
+      if (f.tier && r.getAttribute('data-tier') !== f.tier) return false;
+      if (f.changed === '1' && r.getAttribute('data-changed') !== '1') return false;
+      return true;
+    }
+  });
 })();
 </script>
 {{end}}

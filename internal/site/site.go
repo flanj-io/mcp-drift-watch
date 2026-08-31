@@ -52,6 +52,10 @@ const pageDescription = "A daily record of how often MCP tool contracts change u
 // only grows, so it is paginated from day one rather than when it hurts.
 const findingsPerPage = 25
 
+// serversPerPage is the same for the server table, which grows with every
+// promotion out of the candidate pool.
+const serversPerPage = 25
+
 // summaryFile mirrors the fields of data/summary.json this package needs. It is
 // a local struct on purpose: importing the classify module would drag the
 // private collector dependency into the root module.
@@ -216,6 +220,7 @@ type Page struct {
 	FindingsShown     int
 	FindingsTotal     int
 	FindingsPerPage   int
+	ServersPerPage    int
 	Rules             []RuleCount
 	Concentration     Concentration
 	// SignalPairs is how many comparisons carried a breaking or wording
@@ -322,6 +327,7 @@ func Build(root string) (*Page, error) {
 		ClassifierVersion: sum.ClassifierVersion,
 		SnapshotDays:      sum.Totals.SnapshotDays,
 		FindingsPerPage:   findingsPerPage,
+		ServersPerPage:    serversPerPage,
 		SiteURL:           siteURL,
 		Title:             pageTitle,
 		Description:       pageDescription,

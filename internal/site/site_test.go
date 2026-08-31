@@ -550,8 +550,8 @@ func TestSitePublicSwitch(t *testing.T) {
 			t.Error("a pre-launch page must not carry the flanj.io cross-link")
 		}
 		// The page says out loud what it is, rather than looking launched.
-		if !strings.Contains(out, "Unlisted preview") {
-			t.Error("a pre-launch page must state that it is unlisted")
+		if !strings.Contains(out, "not yet announced") {
+			t.Error("a pre-launch page must state that it is not yet announced")
 		}
 	})
 
@@ -566,8 +566,8 @@ func TestSitePublicSwitch(t *testing.T) {
 		if !strings.Contains(out, `href="https://flanj.io"`) {
 			t.Error("a launched page must carry the flanj.io cross-link")
 		}
-		if strings.Contains(out, "Unlisted preview") {
-			t.Error("a launched page must drop the unlisted badge")
+		if strings.Contains(out, "not yet announced") {
+			t.Error("a launched page must drop the pre-launch badge")
 		}
 	})
 }
@@ -646,5 +646,83 @@ func TestDocumentOutline(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("page missing landmark %q", want)
 		}
+	}
+}
+
+// TestJumpToCapture: the add-a-server capture sits at the foot of a long page,
+// so the header carries a link straight to it. A jump link whose target id does
+// not exist scrolls nowhere and fails silently, so both halves are pinned.
+func TestJumpToCapture(t *testing.T) {
+	out := renderFixture(t, true, true)
+	if !strings.Contains(out, `<a class="btn" href="#add-server">Add a server to the watch`) {
+		t.Error("header is missing the jump link to the capture")
+	}
+	if !strings.Contains(out, `class="capture" id="add-server"`) {
+		t.Error("the capture section is missing the id the jump link targets")
+	}
+}
+
+// TestFilterControls: both tabs carry a search box and facet buttons, and every
+// row carries the metadata those controls filter on. The controls are inert
+// without JS — the rows all render — but a row missing data-q would silently
+// vanish from every search, which is worse than having no search at all.
+func TestFilterControls(t *testing.T) {
+	out := renderFixture(t, true, true)
+
+	for _, want := range []string{
+		// findings tab
+		`<input type="search" id="q-findings"`,
+		`class="chipf" data-sev="breaking"`,
+		`class="chipf" data-sev="warning"`,
+		`id="f-count"`,
+		`id="f-nomatch"`,
+		// servers tab
+		`<input type="search" id="q-servers"`,
+		`class="chipf" data-tier="vendor"`,
+		`class="chipf" data-tier="long-tail"`,
+		`id="s-changed"`,
+		`id="s-count"`,
+		`id="s-nomatch"`,
+		// the servers table is paginated in its own right
+		`<tbody id="srows" data-page-size="25">`,
+		`id="s-pager"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing filter control %q", want)
+		}
+	}
+
+	// Every finding row is searchable and severity-facetable.
+	findings := strings.Count(out, `<article class="finding s-`)
+	if got := strings.Count(out, `data-sev="`) - 2; got < findings { // -2 for the two facet buttons
+		t.Errorf("%d finding rows but only %d carry data-sev", findings, got)
+	}
+	// The fixture's description finding must be findable by tool name and rule.
+	if !strings.Contains(out, `data-q="quiet save_document description-changed description"`) {
+		t.Error("finding rows do not carry a searchable haystack of server/tool/rule/path")
+	}
+	// Server rows carry tier and a has-findings flag.
+	if !strings.Contains(out, `data-q="loud" data-tier="long-tail" data-changed="1"`) {
+		t.Error("server rows do not carry name/tier/changed metadata")
+	}
+	// data-changed mirrors the Breaking/Wording columns the row actually shows,
+	// which come from the summary's per-server counts — so "With findings"
+	// filters to exactly the rows a reader can see a non-zero number on.
+	if !strings.Contains(out, `data-q="quiet" data-tier="vendor" data-changed="0"`) ||
+		!strings.Contains(out, `data-q="fresh" data-tier="vendor" data-changed="0"`) {
+		t.Error("a server whose displayed severity columns are zero must be flagged unchanged")
+	}
+}
+
+// TestCategoryLanguage: the page states the product category in the brief's
+// words. "integration reliability" is the locked category; "AI reliability" is
+// explicitly not the product category and must never appear as one.
+func TestCategoryLanguage(t *testing.T) {
+	out := strings.ToLower(renderFixture(t, true, true))
+	if !strings.Contains(out, "integration reliability") {
+		t.Error("page never states the integration-reliability category")
+	}
+	if strings.Contains(out, "ai reliability") {
+		t.Error("page uses AI reliability as a product category")
 	}
 }

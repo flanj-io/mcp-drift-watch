@@ -31,6 +31,23 @@ import (
 // is always data/changes.jsonl.
 const maxFindings = 1000
 
+// siteURL is where the page is served once published. It is the canonical URL
+// and the base for the social cards; it is emitted whether or not the page is
+// public, because the robots directive — not the absence of metadata — is what
+// keeps an unlaunched page out of an index.
+const siteURL = "https://drift.flanj.io/"
+
+// pageTitle is the document title and the social-card title. Kept short: it is
+// the name of the thing, not a description of it.
+const pageTitle = "MCP Contract Drift"
+
+// pageDescription is the meta description and the social-card body. It states
+// the method and the unit, because the claim this dataset makes is only as good
+// as the reader's ability to see how it was measured.
+const pageDescription = "A daily record of how often MCP tool contracts change underneath the agents " +
+	"calling them: breaking schema changes and reworded tool descriptions, classified and dated, " +
+	"with the contracts as served kept for every server every day."
+
 // findingsPerPage is the client-side page size for the findings tab. The feed
 // only grows, so it is paginated from day one rather than when it hurts.
 const findingsPerPage = 25
@@ -212,6 +229,70 @@ type Page struct {
 	PairsChangedPct string
 	// NoRateYet is set when the reported set has no comparison pairs at all.
 	NoRateYet bool
+
+	// Public is the pre-launch switch, supplied by the caller rather than the
+	// data: false emits noindex,nofollow and withholds the flanj.io cross-link,
+	// true flips both. Launch is a repository-variable change, not a code change.
+	Public bool
+	// Standalone tells the template it is being rendered into a full document,
+	// so head-only material (canonical URL, social cards, structured data) is
+	// emitted once, in the head, rather than stranded inside a fragment.
+	Standalone bool
+
+	// SiteURL, Title and Description are the constants above, surfaced so the
+	// template never hardcodes a second copy of them.
+	SiteURL     string
+	Title       string
+	Description string
+}
+
+// TokensCSS is the vendored Flanj token layer, inlined into the page so the
+// output needs no external stylesheet. Typed template.CSS because it is a
+// build-time asset compiled into the binary, never user input.
+func (p *Page) TokensCSS() template.CSS { return template.CSS(tokensCSS) }
+
+// JSONLD describes the page as a schema.org Dataset. It is built in Go and
+// marshalled rather than written as template text: html/template escapes script
+// bodies for a JavaScript context, which would mangle the JSON.
+func (p *Page) JSONLD() (template.JS, error) {
+	doc := map[string]any{
+		"@context":            "https://schema.org",
+		"@type":               "Dataset",
+		"name":                p.Title,
+		"description":         p.Description,
+		"url":                 p.SiteURL,
+		"license":             "https://opensource.org/licenses/Apache-2.0",
+		"isAccessibleForFree": true,
+		"creator": map[string]any{
+			"@type": "Organization",
+			"name":  "Flanj",
+			"url":   "https://flanj.io",
+		},
+		"measurementTechnique": "MCP initialize + tools/list, captured daily and diffed against the " +
+			"previous day, each difference classified by the collector's contract-diff rules.",
+		"variableMeasured": []any{
+			map[string]any{"@type": "PropertyValue", "name": "breaking changes",
+				"description": "Contract changes that can break a caller already in production.",
+				"value":       p.Reported.Breaking},
+			map[string]any{"@type": "PropertyValue", "name": "wording changes",
+				"description": "Changes to the tool description an agent reads when choosing a tool.",
+				"value":       p.Reported.Description},
+			map[string]any{"@type": "PropertyValue", "name": "share of server-days changed",
+				"description": "Share of day-over-day comparisons carrying a breaking or wording change, in percent.",
+				"value":       p.PairsChangedPct},
+		},
+	}
+	if p.FirstDate != "" && p.AsOfDate != "" {
+		doc["temporalCoverage"] = p.FirstDate + "/" + p.AsOfDate
+	}
+	if p.AsOfDate != "" {
+		doc["dateModified"] = p.AsOfDate
+	}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		return "", err
+	}
+	return template.JS(b), nil
 }
 
 // Build assembles the page model from the committed artifacts under root.
@@ -241,6 +322,9 @@ func Build(root string) (*Page, error) {
 		ClassifierVersion: sum.ClassifierVersion,
 		SnapshotDays:      sum.Totals.SnapshotDays,
 		FindingsPerPage:   findingsPerPage,
+		SiteURL:           siteURL,
+		Title:             pageTitle,
+		Description:       pageDescription,
 	}
 	r := sum.Totals.Reported
 	p.Reported = ReportedTotals{
@@ -428,9 +512,21 @@ func trimFloat(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
 //go:embed page.html.tmpl
 var pageTemplate string
 
+// tokensCSS is the Flanj design system's token layer, vendored from
+// docs/design/tokens.css. It is inlined into the page rather than linked: the
+// output has to stand alone as a single file, so the only network request the
+// page may make is the one webfont stylesheet.
+//
+//go:embed tokens.css
+var tokensCSS string
+
 // Render writes the page. The default output is an Artifact-ready fragment
 // (title + styles + content, no document wrapper); standalone adds the document
 // shell for hosting the same page as a file.
+//
+// The template is split into a "head" and a "body" block so standalone output
+// can put head material where it belongs. Concatenated in that order, the two
+// blocks reproduce the fragment exactly.
 func Render(w io.Writer, p *Page, standalone bool) error {
 	t, err := template.New("page").
 		Funcs(template.FuncMap{"severity": severityFor}).
@@ -438,26 +534,37 @@ func Render(w io.Writer, p *Page, standalone bool) error {
 	if err != nil {
 		return err
 	}
-	if !standalone {
-		return t.Execute(w, p)
+	p.Standalone = standalone
+
+	var head, body bytes.Buffer
+	if err := t.ExecuteTemplate(&head, "head", p); err != nil {
+		return err
 	}
-	var body bytes.Buffer
-	if err := t.Execute(&body, p); err != nil {
+	if err := t.ExecuteTemplate(&body, "body", p); err != nil {
+		return err
+	}
+	if !standalone {
+		if _, err := w.Write(head.Bytes()); err != nil {
+			return err
+		}
+		_, err = w.Write(body.Bytes())
 		return err
 	}
 	_, err = fmt.Fprintf(w, "<!doctype html>\n<html lang=\"en\">\n<head>\n"+
 		"<meta charset=\"utf-8\">\n"+
 		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"+
-		"%s\n</head>\n<body>\n%s\n</body>\n</html>\n", "", body.String())
+		"%s\n</head>\n<body>\n%s\n</body>\n</html>\n", head.String(), body.String())
 	return err
 }
 
-// WriteFile renders the page to path, creating parent directories.
-func WriteFile(root, path string, standalone bool) (*Page, error) {
+// WriteFile renders the page to path, creating parent directories. public is
+// the pre-launch switch described on Page.Public.
+func WriteFile(root, path string, standalone, public bool) (*Page, error) {
 	p, err := Build(root)
 	if err != nil {
 		return nil, err
 	}
+	p.Public = public
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}

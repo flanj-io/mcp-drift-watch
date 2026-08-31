@@ -28,6 +28,9 @@ func main() {
 	root := fs.String("root", ".", "repo root holding data/summary.json and data/changes.jsonl")
 	out := fs.String("out", "site/index.html", "output path")
 	standalone := fs.Bool("standalone", false, "wrap the page in a full HTML document shell")
+	public := fs.Bool("public", false, "the page is published for a general audience: index it and "+
+		"carry the flanj.io cross-link. False emits noindex,nofollow and withholds the link, so the "+
+		"site can be deployed and verified before launch")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		os.Exit(2)
 	}
@@ -36,11 +39,15 @@ func main() {
 		os.Exit(2)
 	}
 
-	p, err := site.WriteFile(*root, *out, *standalone)
+	p, err := site.WriteFile(*root, *out, *standalone, *public)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "site:", err)
 		os.Exit(1)
 	}
-	fmt.Printf("site: wrote %s — %d servers reporting, %d server-days compared, %d findings (%s%% of server-days changed)\n",
-		*out, p.Reported.Servers, p.Reported.ComparisonPairs, p.FindingsTotal, p.PairsChangedPct)
+	visibility := "noindex"
+	if *public {
+		visibility = "public"
+	}
+	fmt.Printf("site: wrote %s — %d servers reporting, %d server-days compared, %d findings (%s%% of server-days changed) [%s]\n",
+		*out, p.Reported.Servers, p.Reported.ComparisonPairs, p.FindingsTotal, p.PairsChangedPct, visibility)
 }

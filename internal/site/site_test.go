@@ -6,10 +6,29 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
 )
+
+// renderFixture builds the standard fixture and renders it, so the pins below
+// read as assertions about the page rather than as setup.
+func renderFixture(t *testing.T, standalone, public bool) string {
+	t.Helper()
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Public = public
+	var buf bytes.Buffer
+	if err := Render(&buf, p, standalone); err != nil {
+		t.Fatal(err)
+	}
+	return buf.String()
+}
 
 func write(t *testing.T, path, body string) {
 	t.Helper()
@@ -436,6 +455,196 @@ func TestWaitlistCapture(t *testing.T) {
 	for _, unwanted := range []string{"hosted tier", "free tier", "pricing", "sign up", "waitlist"} {
 		if strings.Contains(strings.ToLower(out), unwanted) {
 			t.Errorf("page copy oversells: contains %q", unwanted)
+		}
+	}
+}
+
+// stylesheetLink matches every external stylesheet the page pulls in.
+var stylesheetLink = regexp.MustCompile(`<link[^>]*rel="stylesheet"[^>]*>`)
+
+// scriptSrc matches an external script include. Inline <script> is fine — the
+// tabs, pager and theme toggle are progressive enhancements over a page that
+// renders fully without them.
+var scriptSrc = regexp.MustCompile(`<script[^>]*\ssrc=`)
+
+// TestPageIsSelfContained: the page is emitted by a Go template with no build
+// step and is hosted as a single file, so it may not depend on assets it does
+// not carry. Exactly one external request is permitted — the webfont stylesheet
+// — and the type stacks are written so the page still reads correctly when that
+// request fails. Everything else (tokens, page CSS, the mark, the favicon) is
+// inlined.
+func TestPageIsSelfContained(t *testing.T) {
+	for _, mode := range []struct {
+		name       string
+		standalone bool
+	}{{"fragment", false}, {"standalone", true}} {
+		t.Run(mode.name, func(t *testing.T) {
+			out := renderFixture(t, mode.standalone, false)
+
+			if m := scriptSrc.FindString(out); m != "" {
+				t.Errorf("page loads an external script: %s", m)
+			}
+
+			links := stylesheetLink.FindAllString(out, -1)
+			if len(links) != 1 {
+				t.Fatalf("page has %d stylesheet links, want exactly 1 (the webfonts):\n%s",
+					len(links), strings.Join(links, "\n"))
+			}
+			if !strings.Contains(links[0], `href="https://fonts.googleapis.com/`) {
+				t.Errorf("the one permitted stylesheet link is not the webfont one: %s", links[0])
+			}
+
+			// A stylesheet pulled in from inside the CSS would dodge the check above.
+			if strings.Contains(out, "@import") {
+				t.Error("page CSS uses @import, which fetches an external stylesheet")
+			}
+			// Images and fonts must be inlined; url(https://…) inside CSS is not.
+			if strings.Contains(out, "url(http") || strings.Contains(out, "url(&#39;http") {
+				t.Error("page CSS references a remote asset via url()")
+			}
+			if strings.Contains(out, `<img`) {
+				t.Error("page uses <img>; the mark and favicon are inlined SVG/data URI")
+			}
+		})
+	}
+}
+
+// TestTokensAreInlined: the page carries the vendored Flanj token layer rather
+// than redefining colour and type values locally. If the vendored file stops
+// reaching the output, every surface silently drifts off the design system.
+func TestTokensAreInlined(t *testing.T) {
+	out := renderFixture(t, true, false)
+	for _, want := range []string{
+		"--sev-breaking: #b03a43;", // light severity red, the product-fixed tier
+		"--sev-warning-edge: #d1ac1f;",
+		"--accent: #9d6428;",
+		`--f-mono: var(--font-mono);`,
+		"@media (prefers-color-scheme: dark)",
+		`:root:not([data-theme="light"])`,
+		"--sev-breaking: #e06e7a;", // dark counterpart
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("inlined token layer missing %q", want)
+		}
+	}
+	// The page must not carry a second, hand-maintained copy of the palette.
+	if n := strings.Count(out, "--sev-breaking-wash:"); n != 3 {
+		t.Errorf("--sev-breaking-wash defined %d times, want 3 (light, data-theme dark, auto-dark)", n)
+	}
+}
+
+// TestSitePublicSwitch: launch is a repository-variable flip, not a code change.
+// SITE_PUBLIC=false deploys a real page that search engines are told to skip and
+// that does not yet advertise flanj.io; SITE_PUBLIC=true flips exactly those two
+// things and nothing else.
+func TestSitePublicSwitch(t *testing.T) {
+	t.Run("gated", func(t *testing.T) {
+		out := renderFixture(t, true, false)
+		if !strings.Contains(out, `<meta name="robots" content="noindex,nofollow">`) {
+			t.Error("a pre-launch page must tell crawlers not to index it")
+		}
+		if strings.Contains(out, `content="index,follow"`) {
+			t.Error("a pre-launch page must not also carry an index directive")
+		}
+		if strings.Contains(out, `href="https://flanj.io"`) {
+			t.Error("a pre-launch page must not carry the flanj.io cross-link")
+		}
+		// The page says out loud what it is, rather than looking launched.
+		if !strings.Contains(out, "Unlisted preview") {
+			t.Error("a pre-launch page must state that it is unlisted")
+		}
+	})
+
+	t.Run("public", func(t *testing.T) {
+		out := renderFixture(t, true, true)
+		if !strings.Contains(out, `<meta name="robots" content="index,follow">`) {
+			t.Error("a launched page must be indexable")
+		}
+		if strings.Contains(out, "noindex") {
+			t.Error("a launched page must not carry a noindex directive")
+		}
+		if !strings.Contains(out, `href="https://flanj.io"`) {
+			t.Error("a launched page must carry the flanj.io cross-link")
+		}
+		if strings.Contains(out, "Unlisted preview") {
+			t.Error("a launched page must drop the unlisted badge")
+		}
+	})
+}
+
+// TestStandaloneHeadIsCrawlable: the head material a crawler and a link unfurl
+// read has to be in <head>, not stranded in the body. The fragment mode has no
+// head at all, so these belong to standalone output only.
+func TestStandaloneHeadIsCrawlable(t *testing.T) {
+	out := renderFixture(t, true, true)
+
+	head := out[:strings.Index(out, "</head>")]
+	for _, want := range []string{
+		"<title>MCP Contract Drift</title>",
+		`<meta name="description" content="A daily record of how often MCP tool contracts change`,
+		`<link rel="canonical" href="https://drift.flanj.io/">`,
+		`<meta property="og:title" content="MCP Contract Drift">`,
+		`<meta property="og:url" content="https://drift.flanj.io/">`,
+		`<meta name="twitter:card" content="summary">`,
+		`<meta name="robots" content="index,follow">`,
+		`<script type="application/ld+json">`,
+		`<html lang="en">`, // the shell, matched before </head>
+	} {
+		if !strings.Contains(head, want) && !strings.Contains(out[:strings.Index(out, "<body>")], want) {
+			t.Errorf("standalone <head> missing %q", want)
+		}
+	}
+	// Exactly one title, and it is not duplicated into the body.
+	if n := strings.Count(out, "<title>"); n != 1 {
+		t.Errorf("document has %d <title> elements, want 1", n)
+	}
+	if body := out[strings.Index(out, "<body>"):]; strings.Contains(body, "<title>") {
+		t.Error("<title> leaked into the body, where crawlers do not expect it")
+	}
+
+	// The structured data must be valid JSON describing a Dataset — an invalid
+	// blob is worse than none, because it is silently dropped.
+	start := strings.Index(out, `<script type="application/ld+json">`) + len(`<script type="application/ld+json">`)
+	end := strings.Index(out[start:], "</script>") + start
+	var ld map[string]any
+	if err := json.Unmarshal([]byte(out[start:end]), &ld); err != nil {
+		t.Fatalf("JSON-LD is not valid JSON: %v\n%s", err, out[start:end])
+	}
+	if ld["@type"] != "Dataset" {
+		t.Errorf("JSON-LD @type = %v, want Dataset", ld["@type"])
+	}
+	if ld["temporalCoverage"] != "2026-08-25/2026-08-27" {
+		t.Errorf("JSON-LD temporalCoverage = %v", ld["temporalCoverage"])
+	}
+}
+
+// TestDocumentOutline: one h1, and every section beneath it introduced by an h2
+// — including the ones whose heading is visually hidden because the design does
+// not show a label there. A page that jumps h1 -> h3 reads as broken structure
+// to a screen reader and to a crawler alike.
+func TestDocumentOutline(t *testing.T) {
+	out := renderFixture(t, true, true)
+
+	if n := strings.Count(out, "<h1>"); n != 1 {
+		t.Errorf("page has %d h1 elements, want exactly 1", n)
+	}
+	if strings.Contains(out, "<h3") {
+		t.Error("page uses h3 without an intervening h2 level")
+	}
+	for _, want := range []string{
+		`<h2 class="vh" id="h-glance">The dataset at a glance</h2>`,
+		`<h2 id="h-trust">How far to trust these numbers</h2>`,
+		`<h2 class="vh" id="h-data">Servers and findings</h2>`,
+		`<h2 id="h-add">Add a server to the watch</h2>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("document outline missing %q", want)
+		}
+	}
+	// Landmarks: a crawler and a keyboard user both navigate by these.
+	for _, want := range []string{`<header class="topbar">`, `<main class="wrap">`, `<footer class="sitefoot">`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing landmark %q", want)
 		}
 	}
 }

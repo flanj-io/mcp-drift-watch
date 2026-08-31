@@ -18,7 +18,12 @@ name: daily-snapshot
 on:
   schedule:
     - cron: "17 4 * * *" # daily 04:17 UTC
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      deploy_only:
+        description: "Re-render and deploy the page from the already-committed record, skipping the fetch/classify pass."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,7 +33,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # deploy_only exists because a second fetch on the same day overwrites the
+  # first snapshot while its findings stay in data/changes.jsonl — the one
+  # documented way to break this repo's "everything derives from disk"
+  # invariant (mcp-drift-dataset.md). So re-deploying the page — after flipping
+  # SITE_PUBLIC, or to verify the deploy path — must not re-fetch.
   snapshot:
+    if: ${{ !inputs.deploy_only }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,6 +123,9 @@ jobs:
   # churn and no provenance. It is built here and handed straight to Pages.
   site:
     needs: snapshot
+    # Runs when the snapshot pass succeeded, and also when it was skipped by
+    # deploy_only. Without always() a skipped dependency would skip this too.
+    if: ${{ always() && (needs.snapshot.result == 'success' || needs.snapshot.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

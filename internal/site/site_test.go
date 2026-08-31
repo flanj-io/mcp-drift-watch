@@ -726,3 +726,186 @@ func TestCategoryLanguage(t *testing.T) {
 		t.Error("page uses AI reliability as a product category")
 	}
 }
+
+// flapRoot builds a dataset where one field changed and changed back within a
+// single day — the case the per-observation snapshot chain now makes visible,
+// and the one the old per-date key silently erased.
+func flapRoot(t *testing.T) string {
+	t.Helper()
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	extra := []string{
+		// object -> string in the morning...
+		`{"date":"2026-08-27","prev_date":"2026-08-26","observed_at":"2026-08-27","prev_observed_at":"2026-08-26","server":"loud","class":"BREAKING","rule":"output-property-type-changed","tool":"flip","field_path":"output.k","before":{"type":"object"},"after":{"type":"string"}}`,
+		// ...and back again by the evening.
+		`{"date":"2026-08-27","prev_date":"2026-08-27","observed_at":"2026-08-27T164100Z","prev_observed_at":"2026-08-27","server":"loud","class":"BREAKING","rule":"output-property-type-changed","tool":"flip","field_path":"output.k","before":{"type":"string"},"after":{"type":"object"}}`,
+	}
+	path := filepath.Join(root, "data", "changes.jsonl")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(b, []byte(strings.Join(extra, "\n")+"\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+// TestFlapCollapsesToOneRow: a change and its revert on the same day are one
+// event. Two rows would read as two independent breakages, would double the
+// server's weight in the concentration caveat, and would make a server that
+// ended the day exactly where it started look like the noisiest on the page.
+func TestFlapCollapsesToOneRow(t *testing.T) {
+	p, err := Build(flapRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var flip *Finding
+	for i := range p.Findings {
+		if p.Findings[i].Tool == "flip" {
+			if flip != nil {
+				t.Fatal("the flap rendered as more than one row")
+			}
+			flip = &p.Findings[i]
+		}
+	}
+	if flip == nil {
+		t.Fatal("the flap produced no row at all")
+	}
+	if flip.Observations != 2 {
+		t.Errorf("Observations = %d, want 2", flip.Observations)
+	}
+	if !flip.Unstable {
+		t.Error("a field that ended the day where it started must be marked unstable")
+	}
+	// Severity stays breaking: the vocabulary is product-fixed, and a contract
+	// that is briefly incompatible breaks callers while it is.
+	if flip.Severity != SeverityBreaking {
+		t.Errorf("severity = %q, want breaking", flip.Severity)
+	}
+	want := []string{`{"type":"object"}`, `{"type":"string"}`, `{"type":"object"}`}
+	if len(flip.Sequence) != len(want) {
+		t.Fatalf("sequence = %v, want %v", flip.Sequence, want)
+	}
+	for i := range want {
+		if flip.Sequence[i] != want[i] {
+			t.Errorf("sequence[%d] = %s, want %s", i, flip.Sequence[i], want[i])
+		}
+	}
+	if p.ComparisonsCollapsed != 1 {
+		t.Errorf("ComparisonsCollapsed = %d, want 1", p.ComparisonsCollapsed)
+	}
+
+	out := renderPage(t, p)
+	if !strings.Contains(out, `<span class="chip is-unstable"`) {
+		t.Error("the unstable marker is not rendered")
+	}
+	if !strings.Contains(out, "2 observations on 2026-08-27") {
+		t.Error("the row does not say how many observations it folds")
+	}
+	if !strings.Contains(out, `folded in that way`) {
+		t.Error("the page does not state that comparisons were folded")
+	}
+}
+
+// TestRateIsCadenceInvariant: the headline is a share of SERVER-DAYS, which is
+// what the copy has always said. Two observations of the same server on one day
+// must not count as two changed days — otherwise running the job more often
+// moves the published number on its own.
+func TestRateIsCadenceInvariant(t *testing.T) {
+	base, err := Build(fixtureRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	flap, err := Build(flapRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// loud already carries signal on 2026-08-27 in the fixture, so observing it
+	// twice more that day must not move the headline at all. That is the whole
+	// property: fetching more often buys resolution, never a bigger number.
+	if flap.SignalPairs != base.SignalPairs {
+		t.Errorf("signal days = %d, want %d — an extra observation of an already-changed day moved the rate",
+			flap.SignalPairs, base.SignalPairs)
+	}
+	if flap.PairsChangedPct != base.PairsChangedPct {
+		t.Errorf("headline rate moved from %s%% to %s%% on cadence alone",
+			base.PairsChangedPct, flap.PairsChangedPct)
+	}
+	if flap.Reported.ComparisonDays != base.Reported.ComparisonDays {
+		t.Errorf("denominator moved with cadence: %d -> %d",
+			base.Reported.ComparisonDays, flap.Reported.ComparisonDays)
+	}
+	// And the second observation of that same day must not add another.
+	seen := map[string]bool{}
+	for _, f := range flap.Findings {
+		seen[f.Server+"|"+f.Date] = true
+	}
+	if n := len(seen); n != flap.SignalPairs {
+		t.Errorf("rendered %d distinct server-days but the rate counted %d", n, flap.SignalPairs)
+	}
+}
+
+func renderPage(t *testing.T, p *Page) string {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := Render(&buf, p, false); err != nil {
+		t.Fatal(err)
+	}
+	return buf.String()
+}
+
+// TestFlapViaAdditiveReturn: the real shape of the 2026-08-28 neon case — a
+// required input disappears (breaking) and comes back (additive). The return
+// leg is filtered out of the feed by design, so grouping only the reported half
+// would show the breakage and silently drop the recovery.
+func TestFlapViaAdditiveReturn(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	extra := []string{
+		`{"date":"2026-08-27","prev_date":"2026-08-26","observed_at":"2026-08-27","prev_observed_at":"2026-08-26","server":"loud","class":"BREAKING","rule":"input-property-removed","tool":"charge","field_path":"input.branchId","before":{"type":"string"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-27","observed_at":"2026-08-27T164100Z","prev_observed_at":"2026-08-27","server":"loud","class":"NON_BREAKING","rule":"input-optional-property-added","tool":"charge","field_path":"input.branchId","after":{"type":"string"}}`,
+	}
+	path := filepath.Join(root, "data", "changes.jsonl")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(b, []byte(strings.Join(extra, "\n")+"\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row *Finding
+	for i := range p.Findings {
+		if p.Findings[i].Tool == "charge" {
+			row = &p.Findings[i]
+		}
+	}
+	if row == nil {
+		t.Fatal("the breaking half produced no row")
+	}
+	if row.Observations != 2 {
+		t.Errorf("Observations = %d, want 2 — the additive return must join the row", row.Observations)
+	}
+	if !row.Unstable {
+		t.Error("a field that was removed and restored the same day is unstable")
+	}
+	if row.Severity != SeverityBreaking {
+		t.Errorf("severity = %q, want breaking — it was incompatible while it lasted", row.Severity)
+	}
+	// The additive line is now part of a shown row, so it is no longer counted
+	// among the additive changes the page says it left out.
+	base, err := Build(fixtureRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.ExcludedNonBreaking != base.ExcludedNonBreaking {
+		t.Errorf("excluded-additive = %d, base %d — a folded additive step must not also be counted as excluded",
+			p.ExcludedNonBreaking, base.ExcludedNonBreaking)
+	}
+}

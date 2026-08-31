@@ -1,4 +1,4 @@
-{{define "head"}}<title>MCP Contract Drift</title>
+{{define "head"}}<title>Flanj — Daily MCP Contract Drift Watch</title>
 {{if .Public}}<meta name="robots" content="index,follow">{{else}}<meta name="robots" content="noindex,nofollow">{{end}}
 <meta name="description" content="{{.Description}}">
 {{if .Standalone}}<link rel="canonical" href="{{.SiteURL}}">
@@ -586,8 +586,8 @@
 <main class="wrap">
   <header>
     {{if not .Public}}<span class="private">Preview &middot; not yet announced, excluded from search</span>{{end}}
-    <p class="eyebrow"{{if not .Public}} style="margin-top:16px"{{end}}>Integration reliability &middot; daily contract watch</p>
-    <h1>MCP Contract Drift</h1>
+    <p class="eyebrow"{{if not .Public}} style="margin-top:16px"{{end}}>Integration reliability &middot; contract watch</p>
+    <h1>Flanj — Daily MCP Contract Drift Watch</h1>
     <p class="lede">
       Every day, this watch calls <code>initialize</code> + <code>tools/list</code> against
       {{.Candidates.Total}} remote MCP servers and stores the tool contracts exactly as served.

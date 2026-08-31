@@ -261,7 +261,7 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 	out := buf.String()
 
 	for _, want := range []string{
-		"<title>MCP Contract Drift</title>",
+		"<title>Flanj — Daily MCP Contract Drift Watch</title>",
 		"output-property-type-changed",
 		"output.y",
 		`{&#34;type&#34;:&#34;number&#34;}`,
@@ -580,10 +580,10 @@ func TestStandaloneHeadIsCrawlable(t *testing.T) {
 
 	head := out[:strings.Index(out, "</head>")]
 	for _, want := range []string{
-		"<title>MCP Contract Drift</title>",
+		"<title>Flanj — Daily MCP Contract Drift Watch</title>",
 		`<meta name="description" content="A daily record of how often MCP tool contracts change`,
 		`<link rel="canonical" href="https://drift.flanj.io/">`,
-		`<meta property="og:title" content="MCP Contract Drift">`,
+		`<meta property="og:title" content="Flanj — Daily MCP Contract Drift Watch">`,
 		`<meta property="og:url" content="https://drift.flanj.io/">`,
 		`<meta name="twitter:card" content="summary">`,
 		`<meta name="robots" content="index,follow">`,

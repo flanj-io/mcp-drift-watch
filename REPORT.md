@@ -58,10 +58,9 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | trysonar | 4 | 3 | 0 | 0 | 0 | 0% | no |
 | twilio | 7 | 6 | 0 | 0 | 0 | 0% | no |
 | visa-doc | 7 | 6 | 0 | 0 | 0 | 0% | yes |
-| vonage-docs | 4 | 3 | 0 | 0 | 0 | 0% | yes |
 | yappy-docs | 4 | 3 | 0 | 0 | 0 | 0% | no |
 
-Drift rate over the reported set: **1226 classified changes across 180 server-days compared** (6.81 per server-day) · 16 of 180 server-days carried at least one change (8.89%) · 322 BREAKING · 830 NON_BREAKING · 74 DESCRIPTION.
+Drift rate over the reported set: **1226 classified changes across 177 server-days compared** (6.93 per server-day) · 16 of 177 server-days carried at least one change (9.04%) · 322 BREAKING · 830 NON_BREAKING · 74 DESCRIPTION.
 
 18 of 56 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 0 unreachable.
 9 of those 18 are snapshotted daily with credentials attached.

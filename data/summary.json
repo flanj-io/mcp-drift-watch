@@ -887,7 +887,8 @@
     {
       "server": "vonage-docs",
       "url": "https://documentation-mcp.vonage.dev/mcp",
-      "status": "reachable",
+      "status": "dead",
+      "status_detail": "rejected by transport: sending \"notifications/initialized\": Bad Gateway",
       "authed": false,
       "probe_verdict": "reachable",
       "days_observed": 4,
@@ -933,9 +934,9 @@
   ],
   "totals": {
     "servers": 56,
-    "reachable": 47,
+    "reachable": 46,
     "auth_required": 9,
-    "dead": 0,
+    "dead": 1,
     "calendar_days": 7,
     "snapshot_days": 227,
     "comparison_pairs": 180,
@@ -946,8 +947,8 @@
     },
     "total_changes": 1226,
     "reported": {
-      "servers": 47,
-      "comparison_pairs": 180,
+      "servers": 46,
+      "comparison_pairs": 177,
       "pairs_with_changes": 16,
       "changes": 1226,
       "changes_by_class": {

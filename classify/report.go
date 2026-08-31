@@ -62,9 +62,14 @@ type ServerSummary struct {
 	DaysObserved int    `json:"days_observed"`
 	// ComparisonPairs is how many consecutive snapshot pairs this server has
 	// contributed — the denominator of any drift-frequency statement about it.
-	ComparisonPairs int    `json:"comparison_pairs"`
-	FirstDate       string `json:"first_date,omitempty"`
-	LastDate        string `json:"last_date,omitempty"`
+	ComparisonPairs int `json:"comparison_pairs"`
+	// ComparisonDays is how many DAYS carried a comparison — days observed
+	// minus the first. It equals ComparisonPairs at daily cadence and stays put
+	// when a day holds several observations, which is what makes a rate
+	// measured over it independent of how often the job runs.
+	ComparisonDays int    `json:"comparison_days"`
+	FirstDate      string `json:"first_date,omitempty"`
+	LastDate       string `json:"last_date,omitempty"`
 	// Latest-snapshot facts (absent when the server has no snapshot yet).
 	ProtocolVersion         string   `json:"protocol_version,omitempty"`
 	ToolCount               *int     `json:"tool_count,omitempty"`
@@ -110,6 +115,7 @@ type Totals struct {
 	CalendarDays    int            `json:"calendar_days"`
 	SnapshotDays    int            `json:"snapshot_days"`
 	ComparisonPairs int            `json:"comparison_pairs"`
+	ComparisonDays  int            `json:"comparison_days"`
 	ChangesByClass  map[string]int `json:"changes_by_class"`
 	TotalChanges    int            `json:"total_changes"`
 	// Reported covers only the servers in REPORT.md's main table — the subset
@@ -123,6 +129,7 @@ type Totals struct {
 type ReportedTotals struct {
 	Servers         int `json:"servers"`
 	ComparisonPairs int `json:"comparison_pairs"`
+	ComparisonDays  int `json:"comparison_days"`
 	// PairsWithChanges is how many of those pairs carried at least one
 	// classified change.
 	PairsWithChanges int            `json:"pairs_with_changes"`
@@ -271,6 +278,9 @@ func buildSummary(root string) (*Summary, error) {
 		if len(keys) > 1 {
 			r.ComparisonPairs = len(keys) - 1
 		}
+		if r.DaysObserved > 1 {
+			r.ComparisonDays = r.DaysObserved - 1
+		}
 		r.FirstDate, r.LastDate = dateOf(keys[0]), dateOf(keys[len(keys)-1])
 		if r.LastDate > asOf {
 			asOf = r.LastDate
@@ -334,6 +344,7 @@ func buildSummary(root string) (*Summary, error) {
 		}
 		tot.SnapshotDays += r.DaysObserved
 		tot.ComparisonPairs += r.ComparisonPairs
+		tot.ComparisonDays += r.ComparisonDays
 		for c, n := range r.ChangesByClass {
 			tot.ChangesByClass[c] += n
 		}
@@ -343,6 +354,7 @@ func buildSummary(root string) (*Summary, error) {
 			reported[r.Server] = true
 			tot.Reported.Servers++
 			tot.Reported.ComparisonPairs += r.ComparisonPairs
+			tot.Reported.ComparisonDays += r.ComparisonDays
 			tot.Reported.Changes += r.TotalChanges
 			for c, n := range r.ChangesByClass {
 				tot.Reported.ChangesByClass[c] += n

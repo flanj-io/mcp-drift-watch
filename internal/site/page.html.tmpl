@@ -358,7 +358,21 @@
   }
   .frag.was { color: var(--sev-breaking-ink); }
   .frag.now { color: var(--ink); }
+  .frag.mid { color: var(--ink-soft); border-style: dashed; }
   .arrow { color: var(--ink-faint); }
+  /* A flap is still `breaking` — the severity vocabulary is product-fixed and
+     has no fourth tier — so the distinction rides on a marker, not a colour. */
+  .chip.is-unstable {
+    background: transparent;
+    color: var(--sev-breaking);
+    border: var(--border-w) solid var(--sev-breaking);
+  }
+  .f-obs {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.04em;
+  }
 
   /* ---- description word diff ---- */
   /* A wholesale rewrite of a long description diffs as one enormous strikethrough
@@ -754,6 +768,11 @@
         collector records in its local store: <b class="sev-breaking-text">breaking</b>
         for a change that can break a caller, <b class="sev-warning-text">warning</b> for
         a change to the wording an agent steers on. Wording changes show the exact edit.
+        {{if gt .ComparisonsCollapsed 0}}
+        Where a day held several observations of the same field, they are shown as one row with the
+        sequence &mdash; {{.ComparisonsCollapsed}} further comparison{{if ne .ComparisonsCollapsed 1}}s{{end}}
+        folded in that way, and a row marked <b>unstable</b> ended the day where it started.
+        {{end}}
       </p>
       <div class="dist" style="margin-bottom:24px">
         <div class="dist-bar">
@@ -777,18 +796,26 @@
         <span class="count-out" id="f-count"></span>
       </div>
       <div class="feed" id="feed" data-page-size="{{.FindingsPerPage}}">
-        {{range .Findings}}
+        {{range .Findings}}{{$f := .}}
         <article class="finding s-{{.Severity}}" data-sev="{{.Severity}}" data-q="{{.Server}} {{.Tool}} {{.Rule}} {{.FieldPath}}">
           <div class="f-when">{{.PrevDate}}<br>&rarr; {{.Date}}</div>
           <div class="f-main">
             <div class="f-head">
               <span class="chip s-{{.Severity}}">{{.Severity}}</span>
+              {{if .Unstable}}<span class="chip is-unstable" title="The surface changed and changed back within the day: callers broke intermittently, depending on which response they got.">unstable</span>{{end}}
               <span class="f-server">{{.Server}}</span>
               <span class="f-rule">{{.Rule}}</span>
             </div>
             <div class="f-path"><b>{{.Tool}}</b>{{if .FieldPath}} &middot; {{.FieldPath}}{{end}}</div>
+            {{if gt .Observations 1}}
+            <div class="f-obs">{{.Observations}} observations on {{.Date}}{{if .LatestTime}}, latest {{.LatestTime}} UTC{{end}}</div>
+            {{end}}
             {{if .DescDiff}}
             <div class="worddiff">{{range .DescDiff}}{{if eq .Op "eq"}}{{.Text}} {{else if eq .Op "del"}}<del>{{.Text}}</del> {{else if eq .Op "ins"}}<ins>{{.Text}}</ins> {{else}}<span class="gap">[&hellip;]</span> {{end}}{{end}}</div>
+            {{else if .Sequence}}
+            <div class="f-diff">
+              {{range $i, $v := $f.Sequence}}{{if $i}}<span class="arrow">&rarr;</span>{{end}}<span class="frag {{if eq $i 0}}was{{else if isLast $i $f.Sequence}}now{{else}}mid{{end}}">{{$v}}</span>{{end}}
+            </div>
             {{else if or .Before .After}}
             <div class="f-diff">
               {{if .Before}}<span class="frag was">{{.Before}}</span>{{end}}

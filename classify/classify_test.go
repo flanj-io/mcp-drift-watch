@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"bytes"
 	"github.com/flanj-io/collector/contract"
 )
 
@@ -208,7 +209,7 @@ func TestParseRealSnapshots(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, f := range files {
-			if !dateFile.MatchString(f.Name()) {
+			if !snapFileRe.MatchString(f.Name()) {
 				continue
 			}
 			path := filepath.Join(realRoot, srv.Name(), f.Name())
@@ -259,4 +260,149 @@ func TestParseRealSnapshots(t *testing.T) {
 		t.Fatal("no real snapshots found to test")
 	}
 	fmt.Printf("parsed %d real vendor snapshots\n", tested)
+}
+
+// TestChangesFileIsDerived: a line that can no longer be derived from the
+// snapshots on disk must disappear from the record. The file used to be
+// append-only, which cannot express a retraction — that is how 323 changes
+// survived the snapshot they were classified against (2026-08-28, neon) and
+// double-counted a migration the next day.
+func TestChangesFileIsDerived(t *testing.T) {
+	root := tempRoot(t)
+	if _, err := Run(root); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "data", "changes.jsonl")
+	clean, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Splice in a finding no snapshot pair supports.
+	orphan := `{"date":"2026-08-02","prev_date":"2026-08-01","server":"synthetic","class":"BREAKING","rule":"operation-removed","tool":"ghost"}`
+	if err := os.WriteFile(path, append(append([]byte(orphan), '\n'), clean...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := Run(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.LinesRemoved != 1 {
+		t.Errorf("LinesRemoved = %d, want 1 — the run must report the retraction", res.LinesRemoved)
+	}
+	after, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(after), `"ghost"`) {
+		t.Error("an unreproducible line survived the run")
+	}
+	if !bytes.Equal(after, clean) {
+		t.Error("rewriting the record did not restore it to exactly what the snapshots derive")
+	}
+}
+
+// TestIntraDayObservationsAreChained: with more than one observation in a day,
+// each snapshot is classified against the one immediately before it — not
+// against the previous DAY. Days observed still counts days; comparison pairs
+// count transitions. Conflating them would either inflate "server-days" on the
+// public page or silently drop a real comparison.
+func TestIntraDayObservationsAreChained(t *testing.T) {
+	root := tempRoot(t)
+	dir := filepath.Join(root, "snapshots", "synthetic")
+	day2, err := os.ReadFile(filepath.Join(dir, "2026-08-02.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A second observation on 08-02 that reverts get_balance's description.
+	var doc map[string]any
+	if err := json.Unmarshal(day2, &doc); err != nil {
+		t.Fatal(err)
+	}
+	tools, _ := doc["tools"].([]any)
+	touched := false
+	for _, raw := range tools {
+		tl, _ := raw.(map[string]any)
+		if tl["name"] == "get_balance" {
+			tl["description"] = "reverted mid-day"
+			touched = true
+		}
+	}
+	if !touched {
+		t.Fatal("fixture no longer has get_balance; test needs updating")
+	}
+	b, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "2026-08-02T164100Z.json"), append(b, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := Run(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := readChanges(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var midday *Line
+	for i := range lines {
+		if lines[i].ObservedAt == "2026-08-02T164100Z" {
+			midday = &lines[i]
+		}
+	}
+	if midday == nil {
+		t.Fatal("the intra-day observation produced no comparison against its predecessor")
+	}
+	if midday.PrevObservedAt != "2026-08-02" {
+		t.Errorf("compared against %q, want the observation immediately before it", midday.PrevObservedAt)
+	}
+	if midday.Date != "2026-08-02" || midday.PrevDate != "2026-08-02" {
+		t.Errorf("date fields = %s/%s, want both 2026-08-02", midday.PrevDate, midday.Date)
+	}
+
+	var row *ServerSummary
+	for i := range res.Summary.Servers {
+		if res.Summary.Servers[i].Server == "synthetic" {
+			row = &res.Summary.Servers[i]
+		}
+	}
+	if row == nil {
+		t.Fatal("synthetic server missing from the summary")
+	}
+	if row.DaysObserved != 3 {
+		t.Errorf("DaysObserved = %d, want 3 — a second observation is not a second day", row.DaysObserved)
+	}
+	if row.ComparisonPairs != 3 {
+		t.Errorf("ComparisonPairs = %d, want 3 — four observations make three transitions", row.ComparisonPairs)
+	}
+
+	// observed_at appears exactly when it disambiguates: set if and only if one
+	// side of the pair is an intra-day observation. Pairs of plain daily
+	// snapshots keep the schema published before, byte for byte.
+	for _, l := range lines {
+		intraday := strings.Contains(l.ObservedAt, "T") || strings.Contains(l.PrevObservedAt, "T")
+		if l.ObservedAt == "" && intraday {
+			t.Errorf("intra-day pair lost its disambiguating keys: %+v", l)
+		}
+		if l.ObservedAt != "" && !intraday {
+			t.Errorf("a plain day-over-day line carries observed_at needlessly: %+v", l)
+		}
+	}
+	// The 08-01 → 08-02 pair is plain daily on both sides and must stay bare.
+	bare := 0
+	for _, l := range lines {
+		if l.PrevDate == "2026-08-01" && l.Date == "2026-08-02" {
+			bare++
+			if l.ObservedAt != "" || l.PrevObservedAt != "" {
+				t.Errorf("daily-cadence line gained keys it does not need: %+v", l)
+			}
+		}
+	}
+	if bare == 0 {
+		t.Error("expected the untouched daily pair to still produce lines")
+	}
 }

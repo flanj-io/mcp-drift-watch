@@ -163,8 +163,8 @@ func latestStatus(root string) (date string, entries []statusEntry, err error) {
 		return "", nil, err
 	}
 	for _, e := range files {
-		if !e.IsDir() && dateFile.MatchString(e.Name()) {
-			if d := e.Name()[:len(e.Name())-len(".json")]; d > date {
+		if !e.IsDir() && snapFileRe.MatchString(e.Name()) {
+			if d := dateOf(e.Name()[:len(e.Name())-len(".json")]); d > date {
 				date = d
 			}
 		}
@@ -252,22 +252,26 @@ func buildSummary(root string) (*Summary, error) {
 		if !e.IsDir() {
 			continue
 		}
-		dates, err := snapshotDates(root, e.Name())
+		keys, err := snapshotKeys(root, e.Name())
 		if err != nil {
 			return nil, err
 		}
-		if len(dates) == 0 {
+		if len(keys) == 0 {
 			continue
 		}
-		for _, d := range dates {
-			allDates[d] = true
+		for _, k := range keys {
+			allDates[dateOf(k)] = true
 		}
 		r := rowFor(e.Name())
-		r.DaysObserved = len(dates)
-		if r.DaysObserved > 1 {
-			r.ComparisonPairs = r.DaysObserved - 1
+		// Days observed counts DAYS; comparison pairs count OBSERVATION
+		// transitions. They are equal at daily cadence and diverge the moment a
+		// day holds more than one observation — at which point conflating them
+		// would either inflate "server-days" or hide a real comparison.
+		r.DaysObserved = distinctDates(keys)
+		if len(keys) > 1 {
+			r.ComparisonPairs = len(keys) - 1
 		}
-		r.FirstDate, r.LastDate = dates[0], dates[len(dates)-1]
+		r.FirstDate, r.LastDate = dateOf(keys[0]), dateOf(keys[len(keys)-1])
 		if r.LastDate > asOf {
 			asOf = r.LastDate
 		}

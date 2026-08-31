@@ -1,17 +1,22 @@
 // Package snapshot defines the on-disk snapshot format and its deterministic writer.
 //
-// A snapshot is the raw contract surface of one MCP server on one calendar day.
-// It deliberately contains no time-of-day and no ordering that depends on the
-// server's response order, so a re-run within the same day is byte-identical
-// unless the server itself changed (idempotency requirement, v0.5 spec §4 F).
+// A snapshot is the raw contract surface of one MCP server at one observation.
+// Its CONTENT deliberately carries no time-of-day and no ordering that depends
+// on the server's response order, so a re-run within the same day serializes
+// byte-identically unless the server itself changed (idempotency requirement,
+// v0.5 spec §4 F) — which is exactly what lets WriteAt skip a no-op re-run.
+// Time-of-day lives in the FILENAME when a day holds more than one observation.
 package snapshot
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -69,9 +74,31 @@ func New(name, url, date string, init *mcp.InitializeResult, tools []*mcp.Tool) 
 	}
 }
 
-// Write stores the snapshot at <root>/snapshots/<server>/<date>.json,
-// overwriting any same-day file (re-runs within a day converge).
+// Write stores the snapshot under <root>/snapshots/<server>/ using the current
+// UTC time as the run key. See WriteAt.
 func (s *Snapshot) Write(root string) (string, error) {
+	return s.WriteAt(root, time.Now().UTC())
+}
+
+// WriteAt stores the snapshot and returns the path it is recorded at.
+//
+// A snapshot is NEVER overwritten. The first observation of a calendar day is
+// <date>.json; a later run on the same day writes <date>T<HHMMSS>Z.json, and
+// only when the contract surface actually differs from the most recent stored
+// snapshot — an unchanged re-run writes nothing and returns the existing path,
+// which preserves the documented idempotency ("a re-run within the same day is
+// byte-identical unless the server itself changed").
+//
+// Not overwriting is what makes "classify the latest against the previous"
+// well defined at any cadence. It used to overwrite, so a second run replaced
+// the first: on 2026-08-28 neon served 101 tools at 03:49 and 35 at 16:41, the
+// evening run replaced the morning snapshot, and 323 already-classified changes
+// were left in data/changes.jsonl with no evidence behind them while the next
+// day recorded the same migration all over again.
+//
+// The names sort lexicographically into observation order, because "<date>"
+// sorts before "<date>T...", so the classifier's chain needs no date parsing.
+func (s *Snapshot) WriteAt(root string, now time.Time) (string, error) {
 	dir := filepath.Join(root, "snapshots", s.Server)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
@@ -80,6 +107,46 @@ func (s *Snapshot) Write(root string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("marshal snapshot %s: %w", s.Server, err)
 	}
+	b = append(b, '\n')
+
 	path := filepath.Join(dir, s.Date+".json")
-	return path, os.WriteFile(path, append(b, '\n'), 0o644)
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return path, os.WriteFile(path, b, 0o644)
+	} else if err != nil {
+		return "", err
+	}
+
+	// A file for this date already exists, so this is a re-run. Record a new
+	// observation only if the surface actually moved.
+	latest, err := latestPath(dir)
+	if err != nil {
+		return "", err
+	}
+	if prev, err := os.ReadFile(latest); err == nil && bytes.Equal(prev, b) {
+		return latest, nil
+	} else if err != nil && !os.IsNotExist(err) {
+		return "", err
+	}
+	path = filepath.Join(dir, s.Date+"T"+now.Format("150405")+"Z.json")
+	return path, os.WriteFile(path, b, 0o644)
+}
+
+// latestPath returns the most recent snapshot file in dir by name order, which
+// is observation order (see WriteAt).
+func latestPath(dir string) (string, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", err
+	}
+	var names []string
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".json") {
+			names = append(names, e.Name())
+		}
+	}
+	if len(names) == 0 {
+		return "", os.ErrNotExist
+	}
+	sort.Strings(names)
+	return filepath.Join(dir, names[len(names)-1]), nil
 }

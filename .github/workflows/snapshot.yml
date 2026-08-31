@@ -1,6 +1,14 @@
-# Daily contract snapshots. This job fetches and commits to THIS repo only —
-# it never publishes, posts, or opens anything anywhere else. Publishing the
-# dataset is a manual act at launch.
+# Daily contract snapshots, and the one thing this repo publishes.
+#
+# The `snapshot` job fetches and commits to THIS repo only. The `site` job
+# deploys the generated page — and nothing else — to GitHub Pages at
+# drift.flanj.io. The repository itself stays private: Pages serves the single
+# rendered HTML file it is handed, never the snapshots, the seed list or the
+# history. Nothing here posts, opens or pushes anywhere else.
+#
+# Before launch the page carries noindex,nofollow and no flanj.io cross-link.
+# That is the SITE_PUBLIC repository variable (default "false"), not a code
+# path: launching is a variable flip, and the next daily run publishes it.
 #
 # Bearer tokens (for servers whose auth is bearer:<NAME> in servers.yaml) live
 # ONLY in Actions secrets. They are passed as env vars to the fetcher, which
@@ -10,7 +18,12 @@ name: daily-snapshot
 on:
   schedule:
     - cron: "17 4 * * *" # daily 04:17 UTC
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      deploy_only:
+        description: "Re-render and deploy the page from the already-committed record, skipping the fetch/classify pass."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -20,7 +33,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # deploy_only exists because a second fetch on the same day overwrites the
+  # first snapshot while its findings stay in data/changes.jsonl — the one
+  # documented way to break this repo's "everything derives from disk"
+  # invariant (mcp-drift-dataset.md). So re-deploying the page — after flipping
+  # SITE_PUBLIC, or to verify the deploy path — must not re-fetch.
   snapshot:
+    if: ${{ !inputs.deploy_only }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -93,21 +112,62 @@ jobs:
             git push
           fi
 
-      # ---- The readable page -------------------------------------------
-      # Renders the committed record (data/summary.json + data/changes.jsonl)
-      # and attaches it to the run. This PUBLISHES NOTHING: a workflow artifact
-      # is downloadable only by people who can already read this private repo.
-      # site/ is gitignored — the page is derived output, fully reproducible,
-      # and committing a regenerated 60KB file daily would add churn and no
-      # provenance. Runs after the classification commit, so a rendering
-      # failure can never cost a day's snapshots.
-      - name: Render the drift page
-        run: go run ./cmd/site -standalone -out site/index.html
-
-      - name: Attach the drift page to this run
-        uses: actions/upload-artifact@v7
+  # ---- The published page ---------------------------------------------
+  # A separate job so the elevated Pages permissions and the github-pages
+  # environment never sit on the job that holds the MCP bearer tokens, and so a
+  # deploy failure can never cost a day's snapshots — those are already
+  # committed by the time this starts.
+  #
+  # site/ is gitignored: the page is derived output, fully reproducible from the
+  # committed record, and committing a regenerated 400KB file daily would add
+  # churn and no provenance. It is built here and handed straight to Pages.
+  site:
+    needs: snapshot
+    # Runs when the snapshot pass succeeded, and also when it was skipped by
+    # deploy_only. Without always() a skipped dependency would skip this too.
+    if: ${{ always() && (needs.snapshot.result == 'success' || needs.snapshot.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # The snapshot job pushed new commits to this same ref, so check out its
+      # tip rather than the SHA that triggered the run — otherwise the page is
+      # rendered from yesterday's data.
+      - uses: actions/checkout@v4
         with:
-          name: drift-page
-          path: site/index.html
-          retention-days: 90
-          if-no-files-found: error
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      # SITE_PUBLIC is the launch switch. Anything other than exactly "true"
+      # means gated, so an unset, empty or malformed variable fails closed to
+      # noindex rather than publishing the page to search engines by accident.
+      - name: Render the drift page
+        env:
+          SITE_PUBLIC: ${{ vars.SITE_PUBLIC }}
+        run: |
+          public=false
+          if [ "$SITE_PUBLIC" = "true" ]; then public=true; fi
+          echo "SITE_PUBLIC=$SITE_PUBLIC -> -public=$public"
+          go run ./cmd/site -standalone -public="$public" -out site/index.html
+
+      # The custom domain. Pages needs this file in the artifact itself; the
+      # repository setting alone does not survive a workflow-sourced deploy.
+      - name: Write CNAME
+        run: echo "drift.flanj.io" > site/CNAME
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4

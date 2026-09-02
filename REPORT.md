@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-Watching since **2026-08-24**, 8 calendar days · as of **2026-09-01** · classifier `github.com/flanj-io/collector`@v0.0.0-20260829134804-535cad808f3c · 56 candidate servers · 274 server-days stored · **693 classified changes** (168 BREAKING · 480 NON_BREAKING · 45 DESCRIPTION)
+Watching since **2026-08-24**, 9 calendar days · as of **2026-09-02** · classifier `github.com/flanj-io/collector`@v0.0.0-20260829134804-535cad808f3c · 56 candidate servers · 321 server-days stored · **724 classified changes** (169 BREAKING · 507 NON_BREAKING · 48 DESCRIPTION)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes
@@ -13,55 +13,55 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 
 | Server | Observation days | Server-days compared | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |
 |---|---:|---:|---:|---:|---:|---:|---|
-| agendaforge-docs | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| apify | 8 | 7 | 19 | 325 | 2 | 100% | no |
-| applivery-docs | 5 | 4 | 0 | 0 | 0 | 75% | yes |
-| atlassian | 8 | 7 | 0 | 0 | 0 | 0% | yes |
-| auteng-docs | 5 | 4 | 0 | 0 | 0 | 100% | no |
-| betslipdoctor | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| blockrazor-docs | 5 | 4 | 0 | 0 | 0 | 0% | yes |
-| brainiall-docs | 5 | 4 | 0 | 0 | 0 | 0% | yes |
-| capitolguide | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| cloudflare-docs | 8 | 7 | 0 | 0 | 0 | 50% | yes |
-| deepsearch | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| devexpress-docs | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| dnsdoctor | 5 | 4 | 0 | 1 | 1 | 100% | no |
-| docimprint | 5 | 4 | 0 | 0 | 0 | 100% | yes |
-| docs-md | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| docwand | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| fiatdock | 5 | 4 | 0 | 2 | 0 | 100% | yes |
-| fodda-research | 5 | 4 | 0 | 0 | 0 | 0% | yes |
-| fusionauth-docs | 5 | 4 | 0 | 0 | 0 | 0% | yes |
-| gingerguide | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| github | 8 | 7 | 0 | 3 | 0 | 0% | no |
-| htagai-docs | 5 | 4 | 0 | 0 | 0 | 100% | no |
-| huggingface | 8 | 7 | 0 | 0 | 1 | 50% | no |
-| imbawallet-docs | 5 | 4 | 0 | 1 | 3 | 0% | yes |
-| infobip-search | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| invokera | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| linear | 8 | 7 | 0 | 6 | 3 | 0% | no |
-| microsoft-learn | 5 | 4 | 0 | 0 | 0 | 66.66% | yes |
-| mintmcp-docs | 5 | 4 | 0 | 0 | 0 | 100% | yes |
-| moltline-research | 5 | 4 | 0 | 0 | 0 | 100% | yes |
-| neon | 8 | 7 | 149 | 142 | 34 | 0% | yes |
-| ntop-docs | 5 | 4 | 0 | 0 | 0 | 0% | yes |
-| paypal-sandbox | 8 | 7 | 0 | 0 | 0 | 0% | yes |
-| politicalcomms-docs | 5 | 4 | 0 | 0 | 0 | 0% | yes |
-| redpanda-docs | 5 | 4 | 0 | 0 | 0 | 0% | yes |
-| roxyapi-docs | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| searchcode | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| seatcanvas | 5 | 4 | 0 | 0 | 0 | 100% | yes |
-| sentry | 8 | 7 | 0 | 0 | 1 | 33.33% | yes |
-| soracom-knowledge | 5 | 4 | 0 | 0 | 0 | 0% | yes |
-| stripe | 8 | 7 | 0 | 0 | 0 | 77.77% | no |
-| supabase | 8 | 7 | 0 | 0 | 0 | 0% | no |
-| trysonar | 5 | 4 | 0 | 0 | 0 | 0% | no |
-| twilio | 8 | 7 | 0 | 0 | 0 | 0% | no |
-| visa-doc | 8 | 7 | 0 | 0 | 0 | 0% | yes |
-| vonage-docs | 5 | 4 | 0 | 0 | 0 | 0% | yes |
-| yappy-docs | 5 | 4 | 0 | 0 | 0 | 0% | no |
+| agendaforge-docs | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| apify | 9 | 8 | 20 | 346 | 2 | 100% | no |
+| applivery-docs | 6 | 5 | 0 | 0 | 0 | 75% | yes |
+| atlassian | 9 | 8 | 0 | 0 | 0 | 0% | yes |
+| auteng-docs | 6 | 5 | 0 | 0 | 0 | 100% | no |
+| betslipdoctor | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| blockrazor-docs | 6 | 5 | 0 | 0 | 0 | 0% | yes |
+| brainiall-docs | 6 | 5 | 0 | 0 | 0 | 0% | yes |
+| capitolguide | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| cloudflare-docs | 9 | 8 | 0 | 0 | 0 | 50% | yes |
+| deepsearch | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| devexpress-docs | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| dnsdoctor | 6 | 5 | 0 | 1 | 1 | 100% | no |
+| docimprint | 6 | 5 | 0 | 0 | 0 | 100% | yes |
+| docs-md | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| docwand | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| fiatdock | 6 | 5 | 0 | 2 | 0 | 100% | yes |
+| fodda-research | 6 | 5 | 0 | 0 | 1 | 0% | yes |
+| fusionauth-docs | 6 | 5 | 0 | 0 | 0 | 0% | yes |
+| gingerguide | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| github | 9 | 8 | 0 | 3 | 0 | 0% | no |
+| htagai-docs | 6 | 5 | 0 | 0 | 0 | 100% | no |
+| huggingface | 9 | 8 | 0 | 0 | 1 | 50% | no |
+| imbawallet-docs | 6 | 5 | 0 | 1 | 5 | 0% | yes |
+| infobip-search | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| invokera | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| linear | 9 | 8 | 0 | 9 | 3 | 0% | no |
+| microsoft-learn | 6 | 5 | 0 | 0 | 0 | 66.66% | yes |
+| mintmcp-docs | 6 | 5 | 0 | 0 | 0 | 100% | yes |
+| moltline-research | 6 | 5 | 0 | 0 | 0 | 100% | yes |
+| neon | 9 | 8 | 149 | 145 | 34 | 0% | yes |
+| ntop-docs | 6 | 5 | 0 | 0 | 0 | 0% | yes |
+| paypal-sandbox | 9 | 8 | 0 | 0 | 0 | 0% | yes |
+| politicalcomms-docs | 6 | 5 | 0 | 0 | 0 | 0% | yes |
+| redpanda-docs | 6 | 5 | 0 | 0 | 0 | 0% | yes |
+| roxyapi-docs | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| searchcode | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| seatcanvas | 6 | 5 | 0 | 0 | 0 | 100% | yes |
+| sentry | 9 | 8 | 0 | 0 | 1 | 33.33% | yes |
+| soracom-knowledge | 6 | 5 | 0 | 0 | 0 | 0% | yes |
+| stripe | 9 | 8 | 0 | 0 | 0 | 77.77% | no |
+| supabase | 9 | 8 | 0 | 0 | 0 | 0% | no |
+| trysonar | 6 | 5 | 0 | 0 | 0 | 0% | no |
+| twilio | 9 | 8 | 0 | 0 | 0 | 0% | no |
+| visa-doc | 9 | 8 | 0 | 0 | 0 | 0% | yes |
+| vonage-docs | 6 | 5 | 0 | 0 | 0 | 0% | yes |
+| yappy-docs | 6 | 5 | 0 | 0 | 0 | 0% | no |
 
-Drift rate over the reported set: **693 classified changes across 227 server-days compared** (3.05 per server-day) · 17 of 227 server-days carried at least one change (7.49%) · 168 BREAKING · 480 NON_BREAKING · 45 DESCRIPTION.
+Drift rate over the reported set: **724 classified changes across 274 server-days compared** (2.64 per server-day) · 22 of 274 server-days carried at least one change (8.03%) · 169 BREAKING · 507 NON_BREAKING · 48 DESCRIPTION.
 
 18 of 56 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 0 unreachable.
 9 of those 18 are snapshotted daily with credentials attached.

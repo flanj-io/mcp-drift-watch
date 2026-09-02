@@ -583,14 +583,6 @@ servers:
     status: reachable
     first_seen: "2026-09-02"
     tier: long-tail
-  - name: dubai-wealth-index
-    url: "https://dubaiwealthindex.com/api/mcp"
-    transport: streamable-http
-    auth: none
-    source_of_url: "[registry sweep] official MCP registry (com.dubaiwealthindex/dubai-wealth-index, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (10 tools)"
-    status: reachable
-    first_seen: "2026-09-02"
-    tier: long-tail
   - name: doseplot
     url: "https://api.doseplot.com/mcp"
     transport: streamable-http
@@ -727,11 +719,28 @@ servers:
     status: reachable
     first_seen: "2026-09-02"
     tier: long-tail
-  - name: latzerus-lernbereich
-    url: "https://mcp.latzerus.ch/mcp"
+  - name: firmenwatch
+    url: "https://firmenwatch.ch/api/mcp"
     transport: streamable-http
     auth: none
-    source_of_url: "[registry sweep] official MCP registry (ch.latzerus/lernbereich, remote type streamable-http, registry updated 2026-09-01); unauthenticated tools/list verified 2026-09-02 (4 tools)"
+    source_of_url: "[registry sweep] official MCP registry (ch.firmenwatch/firmenwatch, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (6 tools)"
     status: reachable
     first_seen: "2026-09-02"
     tier: long-tail
+  - name: florealholidays
+    url: "https://mcp.florealholidays.be/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (be.florealholidays/workspace, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (8 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  #
+  # dubai-wealth-index and latzerus-lernbereich were promoted in this sweep and
+  # then dropped the same day: both answer an anonymous tools/list from a
+  # residential IP but return 403 to the GitHub Actions runner. That is IP
+  # gating, not credential gating — no secret would fix it, and a server that
+  # can never be snapshotted from CI contributes only a permanent
+  # auth_required row. Recorded because it means "anonymously reachable" is
+  # relative to where you ask from: a probe run from a laptop overstates what
+  # the daily job can actually survey.

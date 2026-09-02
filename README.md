@@ -225,14 +225,25 @@ slugs; the `-docs` suffix is not decoration, it says *which* of that vendor's
 servers is being watched, and docs servers are over-represented because they are
 what answers anonymously.
 
-Current seed: **76 entries — 31 vendor, 45 long-tail; 58 reachable, 18
-auth_required** (anonymously; 9 of the 18 snapshot daily with credentials).
+Current seed: **76 entries — 31 vendor, 45 long-tail.** With credentials
+attached, the Actions run surveys **67** of them and records 9 as
+`auth_required`; anonymously it is 58 and 18. Latest run: **18.62% outputSchema
+coverage — 156 of 838 tools across 67 servers.**
 The last 20 came from a 2026-09-02 sweep of the official MCP registry — 2,874
 unknown remote URLs found, 400 probed (`data/probe/2026-09-02.json`), 219
 anonymously reachable. They were chosen by registry recency, one per
 registrable domain so no single operator dominates, and **without looking at
 `outputSchema`**, which would bias the headline coverage number: the picked set
 declares it at 35% against the 33% pool rate.
+
+**Reachability is IP-dependent, and a laptop probe overstates it.** Two of the
+first twenty (`dubai-wealth-index`, `latzerus-lernbereich`) answered an
+anonymous `tools/list` from a residential IP and returned **403 to the GitHub
+Actions runner** on the very next run. That is IP gating, not credential
+gating: no secret would fix it, and a server that can never be snapshotted from
+CI contributes only a permanent `auth_required` row. Both were dropped the same
+day and replaced by the same neutral rule. Promotion should therefore be
+confirmed by a real Actions run, not by a local probe alone.
 
 ### The front door: submissions by issue
 

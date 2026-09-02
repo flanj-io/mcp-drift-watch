@@ -1,0 +1,394 @@
+[
+  {
+    "server": "agendaforge-docs",
+    "url": "https://mcp.agendaforge.app/mcp/docs",
+    "status": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "apify",
+    "url": "https://mcp.apify.com/",
+    "status": "ok",
+    "toolCount": 12,
+    "authed": true
+  },
+  {
+    "server": "applivery-docs",
+    "url": "https://docs.applivery.com/mcp",
+    "status": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "atlassian",
+    "url": "https://mcp.atlassian.com/v1/mcp",
+    "status": "ok",
+    "toolCount": 45,
+    "authed": true
+  },
+  {
+    "server": "auteng-docs",
+    "url": "https://auteng.ai/mcp/docs",
+    "status": "ok",
+    "toolCount": 7,
+    "authed": false
+  },
+  {
+    "server": "betslipdoctor",
+    "url": "https://api.betslipdoctor.ai/api/mcp",
+    "status": "ok",
+    "toolCount": 7,
+    "authed": false
+  },
+  {
+    "server": "blockrazor-docs",
+    "url": "https://mcp.blockrazor.io/docs",
+    "status": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "brainiall-docs",
+    "url": "https://api.brainiall.com/mcp/documents/mcp",
+    "status": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "capitolguide",
+    "url": "https://capitol.guide/mcp",
+    "status": "ok",
+    "toolCount": 9,
+    "authed": false
+  },
+  {
+    "server": "cloudflare-docs",
+    "url": "https://docs.mcp.cloudflare.com/mcp",
+    "status": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "deepsearch",
+    "url": "https://deepsearch.app/api/mcp",
+    "status": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "devexpress-docs",
+    "url": "https://api.devexpress.com/mcp/docs",
+    "status": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "dnsdoctor",
+    "url": "https://dnsdoctor.dev/mcp",
+    "status": "ok",
+    "toolCount": 16,
+    "authed": false
+  },
+  {
+    "server": "docimprint",
+    "url": "https://api.docimprint.com/mcp",
+    "status": "ok",
+    "toolCount": 22,
+    "authed": false
+  },
+  {
+    "server": "docs-md",
+    "url": "https://docs-md.com/api/mcp",
+    "status": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "docwand",
+    "url": "https://mcp.docwand.app/mcp",
+    "status": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "fiatdock",
+    "url": "https://fiatdock.com/mcp",
+    "status": "ok",
+    "toolCount": 18,
+    "authed": false
+  },
+  {
+    "server": "fodda-research",
+    "url": "https://mcp.fodda.ai/deep-research",
+    "status": "ok",
+    "toolCount": 14,
+    "authed": false
+  },
+  {
+    "server": "fusionauth-docs",
+    "url": "https://ai.fusionauth.dev/mcp/docs",
+    "status": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "gingerguide",
+    "url": "https://gingerguide.app/mcp",
+    "status": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "github",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "status": "ok",
+    "toolCount": 44,
+    "authed": true
+  },
+  {
+    "server": "htagai-docs",
+    "url": "https://api.htagai.com/mcp/v1/servers/htag-docs/mcp",
+    "status": "ok",
+    "toolCount": 5,
+    "authed": false
+  },
+  {
+    "server": "huggingface",
+    "url": "https://huggingface.co/mcp",
+    "status": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "imbawallet-docs",
+    "url": "https://imbawallet.com/mcp/docs",
+    "status": "ok",
+    "toolCount": 6,
+    "authed": false
+  },
+  {
+    "server": "infobip-search",
+    "url": "https://mcp.infobip.com/search",
+    "status": "ok",
+    "toolCount": 1,
+    "authed": false
+  },
+  {
+    "server": "invokera",
+    "url": "https://invokera.com/r/book-search",
+    "status": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "linear",
+    "url": "https://mcp.linear.app/mcp",
+    "status": "ok",
+    "toolCount": 57,
+    "authed": true
+  },
+  {
+    "server": "microsoft-learn",
+    "url": "https://learn.microsoft.com/api/mcp",
+    "status": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "mintmcp-docs",
+    "url": "https://www.mintmcp.com/docs/mcp",
+    "status": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "moltline-research",
+    "url": "https://mcp.moltlinestudio.com/research",
+    "status": "ok",
+    "toolCount": 8,
+    "authed": false
+  },
+  {
+    "server": "neon",
+    "url": "https://mcp.neon.tech/mcp",
+    "status": "ok",
+    "toolCount": 104,
+    "authed": true
+  },
+  {
+    "server": "notion",
+    "url": "https://mcp.notion.com/mcp",
+    "status": "auth-required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false
+  },
+  {
+    "server": "ntop-docs",
+    "url": "https://docs.ntop.com/mcp",
+    "status": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "paypal",
+    "url": "https://mcp.paypal.com/mcp",
+    "status": "auth-required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false
+  },
+  {
+    "server": "paypal-sandbox",
+    "url": "https://mcp.sandbox.paypal.com/sse",
+    "status": "ok",
+    "toolCount": 31,
+    "authed": true
+  },
+  {
+    "server": "plaid",
+    "url": "https://api.dashboard.plaid.com/mcp/",
+    "status": "auth-required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false
+  },
+  {
+    "server": "politicalcomms-docs",
+    "url": "https://docs.politicalcomms.com/mcp",
+    "status": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "redpanda-docs",
+    "url": "https://docs.redpanda.com/mcp",
+    "status": "ok",
+    "toolCount": 5,
+    "authed": false
+  },
+  {
+    "server": "roxyapi-docs",
+    "url": "https://roxyapi.com/mcp/docs",
+    "status": "ok",
+    "toolCount": 1,
+    "authed": false
+  },
+  {
+    "server": "searchcode",
+    "url": "https://api.searchcode.com/v1/mcp",
+    "status": "ok",
+    "toolCount": 6,
+    "authed": false
+  },
+  {
+    "server": "seatcanvas",
+    "url": "https://www.seatcanvas.app/api/mcp",
+    "status": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "sentry",
+    "url": "https://mcp.sentry.dev/mcp",
+    "status": "ok",
+    "toolCount": 9,
+    "authed": true
+  },
+  {
+    "server": "shopify",
+    "url": "https://setup.shopify.com/mcp",
+    "status": "auth-required",
+    "detail": "calling \"initialize\": sending \"initialize\": Forbidden",
+    "authed": false
+  },
+  {
+    "server": "slack",
+    "url": "https://mcp.slack.com/mcp",
+    "status": "auth-required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": true
+  },
+  {
+    "server": "soracom-knowledge",
+    "url": "https://knowledge-mcp.soracom.com",
+    "status": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "square",
+    "url": "https://mcp.squareup.com/mcp",
+    "status": "auth-required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false
+  },
+  {
+    "server": "stripe",
+    "url": "https://mcp.stripe.com",
+    "status": "ok",
+    "toolCount": 9,
+    "authed": true
+  },
+  {
+    "server": "supabase",
+    "url": "https://mcp.supabase.com/mcp",
+    "status": "ok",
+    "toolCount": 29,
+    "authed": true
+  },
+  {
+    "server": "trysonar",
+    "url": "https://trysonar.app/mcp",
+    "status": "ok",
+    "toolCount": 53,
+    "authed": false
+  },
+  {
+    "server": "twilio",
+    "url": "https://mcp.twilio.com/docs",
+    "status": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "vercel",
+    "url": "https://mcp.vercel.com",
+    "status": "auth-required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false
+  },
+  {
+    "server": "visa",
+    "url": "https://mcp.visa.com/mcp",
+    "status": "auth-required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false
+  },
+  {
+    "server": "visa-doc",
+    "url": "https://mcp.visa.com/mcp/doc",
+    "status": "ok",
+    "toolCount": 1,
+    "authed": false
+  },
+  {
+    "server": "vonage-docs",
+    "url": "https://documentation-mcp.vonage.dev/mcp",
+    "status": "ok",
+    "toolCount": 7,
+    "authed": false
+  },
+  {
+    "server": "yappy-docs",
+    "url": "https://yappy.biz/docs/mcp",
+    "status": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "zoominfo",
+    "url": "https://mcp.zoominfo.com/mcp",
+    "status": "auth-required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false
+  }
+]

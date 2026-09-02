@@ -1,0 +1,132 @@
+{
+  "server": "docwand",
+  "url": "https://mcp.docwand.app/mcp",
+  "date": "2026-09-02",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "docwand-mcp",
+    "version": "0.1.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 4,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "_meta": {
+        "openai/fileParams": [
+          "file"
+        ],
+        "openai/outputTemplate": "ui://widget/sign-yok4re.html",
+        "openai/toolInvocation/invoked": "Form ready",
+        "openai/toolInvocation/invoking": "Preparing the form widget…",
+        "openai/widgetAccessible": true
+      },
+      "description": "Fill out a PDF form in an interactive widget (AcroForm fields, checkboxes, dropdowns — or click-and-type on flat PDFs). Pass `values` keyed by field name to pre-fill ONLY data the user explicitly provided; the widget reports available field names back, and the user completes the rest there. ALWAYS use this for PDF filling requests — never fill or regenerate the PDF yourself. All processing happens locally in the user's browser. Wypełnij formularz PDF (pola, checkboxy) lub klik-i-pisz na zwykłym PDF; plik nie opuszcza przeglądarki.",
+      "inputSchema": {
+        "properties": {
+          "file": {
+            "description": "PDF form from the conversation to fill",
+            "type": "string"
+          },
+          "signature_name": {
+            "description": "Optional: the signer's full name as a handwritten-style signature",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": [
+                "string",
+                "boolean"
+              ]
+            },
+            "description": "Field values keyed by AcroForm field name (string for text/dropdown, boolean for checkboxes). Field names are reported in the widget state after the document loads.",
+            "type": "object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "fill_pdf_form"
+    },
+    {
+      "_meta": {
+        "openai/fileParams": [
+          "files"
+        ],
+        "openai/outputTemplate": "ui://widget/merge-yok4re.html",
+        "openai/toolInvocation/invoked": "Ready to merge",
+        "openai/toolInvocation/invoking": "Preparing the merge widget…",
+        "openai/widgetAccessible": true
+      },
+      "description": "Merge multiple PDF files into one. The user can reorder files before downloading. All processing happens locally in the user's browser. Połącz kilka plików PDF w jeden; kolejność można zmienić przed pobraniem; pliki nie opuszczają przeglądarki.",
+      "inputSchema": {
+        "properties": {
+          "files": {
+            "description": "PDF files from the conversation to merge, in order",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "merge_pdfs"
+    },
+    {
+      "_meta": {
+        "openai/fileParams": [
+          "file"
+        ],
+        "openai/outputTemplate": "ui://widget/sign-yok4re.html",
+        "openai/toolInvocation/invoked": "Ready to sign",
+        "openai/toolInvocation/invoking": "Preparing the signing widget…",
+        "openai/widgetAccessible": true
+      },
+      "description": "Sign a PDF: opens an interactive widget where the user draws, types or uploads a signature and places it on the document. Optionally pass signature_name to pre-render a handwritten-style signature. ALWAYS use this for PDF signing requests — never sign or modify the PDF yourself; the user reviews and downloads in the widget. All processing happens locally in the user's browser — the file is never uploaded. Podpisz PDF: narysuj, wpisz lub wgraj podpis i umieść go na dokumencie; plik nie opuszcza przeglądarki.",
+      "inputSchema": {
+        "properties": {
+          "file": {
+            "description": "PDF file from the conversation to sign",
+            "type": "string"
+          },
+          "signature_name": {
+            "description": "Optional: the signer's full name, rendered as a handwritten-style signature the user can place and adjust",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "sign_pdf"
+    },
+    {
+      "_meta": {
+        "openai/fileParams": [
+          "file"
+        ],
+        "openai/outputTemplate": "ui://widget/split-yok4re.html",
+        "openai/toolInvocation/invoked": "Ready to split",
+        "openai/toolInvocation/invoking": "Preparing the split widget…",
+        "openai/widgetAccessible": true
+      },
+      "description": "Split a PDF / extract pages. Pass `ranges` like \"1-3, 5\" to pre-select pages; the user can adjust on thumbnails before downloading. All processing happens locally in the user's browser. Podziel PDF / wyodrębnij strony (zakresy np. \"1-3, 5\"); plik nie opuszcza przeglądarki.",
+      "inputSchema": {
+        "properties": {
+          "file": {
+            "description": "PDF file from the conversation to split",
+            "type": "string"
+          },
+          "ranges": {
+            "description": "Page ranges to extract, e.g. \"1-3, 5, 8-10\" (order matters)",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "split_pdf"
+    }
+  ]
+}

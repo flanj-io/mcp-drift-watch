@@ -1,9 +1,32 @@
 {
+  "schema_version": 2,
   "as_of_date": "2026-09-02",
   "first_date": "2026-08-24",
   "classifier_module": "github.com/flanj-io/collector",
   "classifier_version": "v0.0.0-20260829134804-535cad808f3c",
   "servers": [
+    {
+      "server": "a2awire-weather",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "aave",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
     {
       "server": "agendaforge-docs",
       "url": "https://mcp.agendaforge.app/mcp/docs",
@@ -20,7 +43,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 2,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 2,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "apify",
@@ -42,7 +75,17 @@
         "DESCRIPTION": 2,
         "NON_BREAKING": 445
       },
-      "total_changes": 471
+      "total_changes": 471,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 12,
+        "with_output_schema": 12,
+        "with_non_trivial_input_schema": 12,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "applivery-docs",
@@ -59,6 +102,27 @@
       "tool_count": 4,
       "output_schema_coverage_pct": 75,
       "list_changed_declared": true,
+      "changes_by_class": {},
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 4,
+        "with_output_schema": 3,
+        "with_non_trivial_input_schema": 4,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+    },
+    {
+      "server": "ashtonforge-directory",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
@@ -78,7 +142,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 45,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 43,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "auteng-docs",
@@ -96,7 +170,17 @@
       "output_schema_coverage_pct": 100,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 7,
+        "with_output_schema": 7,
+        "with_non_trivial_input_schema": 7,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "betslipdoctor",
@@ -113,6 +197,27 @@
       "tool_count": 7,
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
+      "changes_by_class": {},
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 7,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 7,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+    },
+    {
+      "server": "betterchess",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
@@ -132,7 +237,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 4,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 4,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "brainiall-docs",
@@ -149,6 +264,38 @@
       "tool_count": 3,
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
+      "changes_by_class": {},
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 3,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 2,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+    },
+    {
+      "server": "burnesatelier-ops",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "bykaranteli",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
@@ -168,6 +315,38 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 9,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 7,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+    },
+    {
+      "server": "cargovox",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "carrepair-estimator",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
       "total_changes": 0
     },
     {
@@ -185,6 +364,49 @@
       "tool_count": 2,
       "output_schema_coverage_pct": 50,
       "list_changed_declared": true,
+      "changes_by_class": {},
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 2,
+        "with_output_schema": 1,
+        "with_non_trivial_input_schema": 1,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+    },
+    {
+      "server": "conexcol",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "crontoenglish",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "datakoot-weather",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
@@ -204,7 +426,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 3,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 3,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "devexpress-docs",
@@ -221,6 +453,27 @@
       "tool_count": 2,
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
+      "changes_by_class": {},
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 2,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 2,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+    },
+    {
+      "server": "dimhour-catalog",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
@@ -243,7 +496,17 @@
         "DESCRIPTION": 1,
         "NON_BREAKING": 1
       },
-      "total_changes": 2
+      "total_changes": 2,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 16,
+        "with_output_schema": 16,
+        "with_non_trivial_input_schema": 16,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "docimprint",
@@ -261,7 +524,17 @@
       "output_schema_coverage_pct": 100,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 22,
+        "with_output_schema": 22,
+        "with_non_trivial_input_schema": 21,
+        "output_schema_composed": 6,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "docs-md",
@@ -279,7 +552,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 3,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 3,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "docwand",
@@ -296,6 +579,60 @@
       "tool_count": 4,
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
+      "changes_by_class": {},
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 4,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 4,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+    },
+    {
+      "server": "doseplot",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "dubai-wealth-index",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "easyparser",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "einvoicewiz",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
@@ -317,7 +654,17 @@
       "changes_by_class": {
         "NON_BREAKING": 2
       },
-      "total_changes": 2
+      "total_changes": 2,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 18,
+        "with_output_schema": 18,
+        "with_non_trivial_input_schema": 18,
+        "output_schema_composed": 1,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "fodda-research",
@@ -337,7 +684,17 @@
       "changes_by_class": {
         "DESCRIPTION": 1
       },
-      "total_changes": 1
+      "total_changes": 1,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 14,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 13,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "fusionauth-docs",
@@ -355,7 +712,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 2,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 2,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "gingerguide",
@@ -373,7 +740,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 4,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 2,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "github",
@@ -393,7 +770,17 @@
       "changes_by_class": {
         "NON_BREAKING": 3
       },
-      "total_changes": 3
+      "total_changes": 3,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 44,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 43,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "htagai-docs",
@@ -411,7 +798,17 @@
       "output_schema_coverage_pct": 100,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 5,
+        "with_output_schema": 5,
+        "with_non_trivial_input_schema": 3,
+        "output_schema_composed": 1,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "huggingface",
@@ -431,7 +828,17 @@
       "changes_by_class": {
         "DESCRIPTION": 1
       },
-      "total_changes": 1
+      "total_changes": 1,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 4,
+        "with_output_schema": 2,
+        "with_non_trivial_input_schema": 3,
+        "output_schema_composed": 2,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "imbawallet-docs",
@@ -452,7 +859,17 @@
         "DESCRIPTION": 5,
         "NON_BREAKING": 1
       },
-      "total_changes": 6
+      "total_changes": 6,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 6,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 1,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "infobip-search",
@@ -470,7 +887,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 1,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 1,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "invokera",
@@ -487,6 +914,38 @@
       "tool_count": 2,
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
+      "changes_by_class": {},
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 2,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 2,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+    },
+    {
+      "server": "latlong-map",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
+    },
+    {
+      "server": "latzerus-lernbereich",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
@@ -509,7 +968,28 @@
         "DESCRIPTION": 3,
         "NON_BREAKING": 9
       },
-      "total_changes": 12
+      "total_changes": 12,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 57,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 56,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+    },
+    {
+      "server": "loro",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
+      "changes_by_class": {},
+      "total_changes": 0
     },
     {
       "server": "microsoft-learn",
@@ -527,7 +1007,17 @@
       "output_schema_coverage_pct": 66.66,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 3,
+        "with_output_schema": 2,
+        "with_non_trivial_input_schema": 3,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "mintmcp-docs",
@@ -545,7 +1035,17 @@
       "output_schema_coverage_pct": 100,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 4,
+        "with_output_schema": 4,
+        "with_non_trivial_input_schema": 4,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "moltline-research",
@@ -563,7 +1063,17 @@
       "output_schema_coverage_pct": 100,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 8,
+        "with_output_schema": 8,
+        "with_non_trivial_input_schema": 7,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "neon",
@@ -585,7 +1095,17 @@
         "DESCRIPTION": 34,
         "NON_BREAKING": 145
       },
-      "total_changes": 328
+      "total_changes": 328,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 104,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 102,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "notion",
@@ -598,7 +1118,8 @@
       "comparison_pairs": 0,
       "comparison_days": 0,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "auth_required"
     },
     {
       "server": "ntop-docs",
@@ -616,7 +1137,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 3,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 3,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "paypal",
@@ -629,7 +1160,8 @@
       "comparison_pairs": 0,
       "comparison_days": 0,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "auth_required"
     },
     {
       "server": "paypal-sandbox",
@@ -647,7 +1179,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 31,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 31,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "plaid",
@@ -660,7 +1202,8 @@
       "comparison_pairs": 0,
       "comparison_days": 0,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "auth_required"
     },
     {
       "server": "politicalcomms-docs",
@@ -678,7 +1221,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 3,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 3,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "redpanda-docs",
@@ -696,7 +1249,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 5,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 5,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "roxyapi-docs",
@@ -714,7 +1277,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 1,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 1,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "searchcode",
@@ -732,7 +1305,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 6,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 6,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "seatcanvas",
@@ -749,6 +1332,27 @@
       "tool_count": 3,
       "output_schema_coverage_pct": 100,
       "list_changed_declared": true,
+      "changes_by_class": {},
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 3,
+        "with_output_schema": 3,
+        "with_non_trivial_input_schema": 3,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+    },
+    {
+      "server": "sendraven",
+      "status": "",
+      "authed": false,
+      "probe_verdict": "reachable",
+      "days_observed": 0,
+      "comparison_pairs": 0,
+      "comparison_days": 0,
       "changes_by_class": {},
       "total_changes": 0
     },
@@ -770,7 +1374,17 @@
       "changes_by_class": {
         "DESCRIPTION": 1
       },
-      "total_changes": 1
+      "total_changes": 1,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 9,
+        "with_output_schema": 3,
+        "with_non_trivial_input_schema": 9,
+        "output_schema_composed": 1,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "shopify",
@@ -783,7 +1397,8 @@
       "comparison_pairs": 0,
       "comparison_days": 0,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "auth_required"
     },
     {
       "server": "slack",
@@ -796,7 +1411,8 @@
       "comparison_pairs": 0,
       "comparison_days": 0,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "auth_required"
     },
     {
       "server": "soracom-knowledge",
@@ -814,7 +1430,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 3,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 3,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "square",
@@ -827,7 +1453,8 @@
       "comparison_pairs": 0,
       "comparison_days": 0,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "auth_required"
     },
     {
       "server": "stripe",
@@ -845,7 +1472,17 @@
       "output_schema_coverage_pct": 77.77,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 9,
+        "with_output_schema": 7,
+        "with_non_trivial_input_schema": 8,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "supabase",
@@ -863,7 +1500,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 29,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 27,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "trysonar",
@@ -881,7 +1528,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 53,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 48,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "twilio",
@@ -899,7 +1556,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 2,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 2,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "vercel",
@@ -912,7 +1579,8 @@
       "comparison_pairs": 0,
       "comparison_days": 0,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "auth_required"
     },
     {
       "server": "visa",
@@ -925,7 +1593,8 @@
       "comparison_pairs": 0,
       "comparison_days": 0,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "auth_required"
     },
     {
       "server": "visa-doc",
@@ -943,7 +1612,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 1,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 0,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "vonage-docs",
@@ -961,7 +1640,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": true,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 7,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 7,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "yappy-docs",
@@ -979,7 +1668,17 @@
       "output_schema_coverage_pct": 0,
       "list_changed_declared": false,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "ok",
+      "schema_census": {
+        "tools": 3,
+        "with_output_schema": 0,
+        "with_non_trivial_input_schema": 3,
+        "output_schema_composed": 0,
+        "output_schema_non_object_root": 0,
+        "coverage_disagreements": 0
+      },
+      "protocol_version_source": "initialize/discover negotiated (snapshot)"
     },
     {
       "server": "zoominfo",
@@ -992,11 +1691,12 @@
       "comparison_pairs": 0,
       "comparison_days": 0,
       "changes_by_class": {},
-      "total_changes": 0
+      "total_changes": 0,
+      "tier": "auth_required"
     }
   ],
   "totals": {
-    "servers": 56,
+    "servers": 76,
     "reachable": 47,
     "auth_required": 9,
     "dead": 0,
@@ -1023,11 +1723,45 @@
       }
     },
     "candidates": {
-      "total": 56,
-      "reachable": 38,
+      "total": 76,
+      "reachable": 58,
       "auth_required": 18,
       "dead": 0,
       "snapshotting_with_credentials": 9
+    },
+    "tiers": {
+      "ok": 47,
+      "discover_only": 0,
+      "auth_required": 9,
+      "unsupported": 0,
+      "unreachable": 0,
+      "unknown": 20,
+      "discover_attempted": 0,
+      "discover_answered": 0
+    },
+    "schema_census": {
+      "tools": 589,
+      "with_output_schema": 113,
+      "with_non_trivial_input_schema": 557,
+      "output_schema_composed": 11,
+      "output_schema_non_object_root": 0,
+      "coverage_disagreements": 0
+    },
+    "census_servers": 47,
+    "versions": {
+      "by_version": {
+        "2024-11-05": 1,
+        "2025-03-26": 2,
+        "2025-06-18": 11,
+        "2025-11-25": 21,
+        "2026-07-28": 12
+      },
+      "servers": 47,
+      "unknown": 29,
+      "by_source": {
+        "initialize/discover negotiated (snapshot)": 47
+      },
+      "declared": 0
     }
   }
 }

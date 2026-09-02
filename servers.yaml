@@ -565,3 +565,173 @@ servers:
 #              vendor endpoint and no vendor-controlled contract to watch —
 #              snapshotting one would measure our own spec, not Snowflake drift.
 #              Verified 2026-08-24.
+
+  # --- registry sweep 2026-09-02 -------------------------------------
+  # Promoted from a 400-endpoint sweep of the official MCP registry (2,874
+  # unknown remote URLs found; 400 probed, 219 anonymously reachable). Chosen
+  # by registry recency, one per registrable domain so no single operator's
+  # schema conventions dominate the corpus — and deliberately WITHOUT looking
+  # at outputSchema, which would bias the headline coverage number. The picked
+  # set declares outputSchema at 35% vs the 33% pool rate, which is the check
+  # that the selection stayed neutral. All long-tail: none is a name a reader
+  # recognises, and a drift claim over these is a claim about the ecosystem.
+  - name: easyparser
+    url: "https://mcp.easyparser.com/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.easyparser/easyparser, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (16 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: dubai-wealth-index
+    url: "https://dubaiwealthindex.com/api/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.dubaiwealthindex/dubai-wealth-index, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (10 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: doseplot
+    url: "https://api.doseplot.com/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.doseplot/agent-api, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (4 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: dimhour-catalog
+    url: "https://mcp.dimhour.com/sse"
+    transport: sse
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.dimhour/catalog, remote type sse, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (7 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: datakoot-weather
+    url: "https://weather.datakoot.com/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.datakoot/us-weather-forecast-alerts, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (6 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: crontoenglish
+    url: "https://crontoenglish.com/api/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.crontoenglish/cron-translator, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (3 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: carrepair-estimator
+    url: "https://carrepaircostestimator.com/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.carrepaircostestimator/cost-estimator, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (7 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: bykaranteli
+    url: "https://mcp.bykaranteli.com/"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.bykaranteli/mcp, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (42 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: burnesatelier-ops
+    url: "https://x402.burnesatelier.com/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.burnesatelier/operations-reconciliation, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (1 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: aave
+    url: "https://mcp.aave.com"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.aave/mcp, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (40 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: a2awire-weather
+    url: "https://a2awire.com/mcp/data/usweather-us-weather-alerts-nws-active-ca26b1/http"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.a2awire/data-us-weather-alerts-nws, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (16 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: conexcol
+    url: "https://mcp.conexcol.net.co/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (co.net.conexcol.mcp/hosting-cloud-colombia, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (9 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: loro
+    url: "https://loro.bot/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (bot.loro/loro, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (11 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: sendraven
+    url: "https://mcp.sendraven.ai/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (ai.sendraven/mcp, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (45 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: latlong-map
+    url: "https://geocp.latlong.ai/mcp/"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (ai.latlong/map-mcp, remote type streamable-http, registry updated 2026-09-02); unauthenticated tools/list verified 2026-09-02 (6 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: einvoicewiz
+    url: "https://einvoicewiz.com/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.einvoicewiz/einvoicewiz, remote type streamable-http, registry updated 2026-09-01); unauthenticated tools/list verified 2026-09-02 (7 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: cargovox
+    url: "https://mcp.cargovox.com/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.cargovox/mcp, remote type streamable-http, registry updated 2026-09-01); unauthenticated tools/list verified 2026-09-02 (8 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: ashtonforge-directory
+    url: "https://ashtonforge.com/mcp/directory"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (com.ashtonforge/directory, remote type streamable-http, registry updated 2026-09-01); unauthenticated tools/list verified 2026-09-02 (3 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: betterchess
+    url: "https://mcp.betterchess.co"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (co.betterchess/betterchess, remote type streamable-http, registry updated 2026-09-01); unauthenticated tools/list verified 2026-09-02 (4 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail
+  - name: latzerus-lernbereich
+    url: "https://mcp.latzerus.ch/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[registry sweep] official MCP registry (ch.latzerus/lernbereich, remote type streamable-http, registry updated 2026-09-01); unauthenticated tools/list verified 2026-09-02 (4 tools)"
+    status: reachable
+    first_seen: "2026-09-02"
+    tier: long-tail

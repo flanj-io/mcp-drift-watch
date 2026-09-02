@@ -18,6 +18,33 @@ const (
 	StatusDead         = "dead"
 )
 
+// Reachability tiers — the vocabulary the daily run records per server in
+// data/status/<date>.json. "4 of 19 worked" and "4 of 19 worked, 11 require
+// credentials, 4 are dead" are very different findings, and only the second is
+// publishable; the three-value status above cannot express the difference
+// between a server that has no tools/list for us and one that has nothing at
+// all.
+//
+// TierOK is the only tier that yields a snapshot, and therefore the only one
+// that can ever contribute a drift comparison. The rest describe why a server
+// could not be snapshotted, which is the reachability finding itself.
+const (
+	// TierOK: tools/list returned a catalog.
+	TierOK = "ok"
+	// TierDiscoverOnly: tools/list refused, but server/discover answered. The
+	// server is alive and identifies itself; it publishes no tool surface to
+	// an anonymous caller. Census material, never comparison material.
+	TierDiscoverOnly = "discover_only"
+	// TierAuthRequired: refused with 401/403, a WWW-Authenticate challenge, or
+	// an MCP auth error.
+	TierAuthRequired = "auth_required"
+	// TierUnsupported: responded, but rejected the method (-32601) or the
+	// protocol version. A live server too old (or too partial) to answer.
+	TierUnsupported = "unsupported"
+	// TierUnreachable: DNS/TLS/timeout/5xx — no answer at all.
+	TierUnreachable = "unreachable"
+)
+
 // Tier records whether an entry's operator is a name a reader recognises. The
 // watch collects both — sample size is scarce — but a drift claim made over
 // long-tail servers is a claim about the ecosystem, not about vendors, so the

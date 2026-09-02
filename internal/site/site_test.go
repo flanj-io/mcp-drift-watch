@@ -909,3 +909,191 @@ func TestFlapViaAdditiveReturn(t *testing.T) {
 			p.ExcludedNonBreaking, base.ExcludedNonBreaking)
 	}
 }
+
+// --- coverage + version census in the structured data ---------------------
+
+// writeSummary writes a summary.json with the given totals patched in, so a
+// test can vary one thing without restating the whole fixture.
+func censusRoot(t *testing.T, patch map[string]any) string {
+	t.Helper()
+	root := fixtureRoot(t)
+	b, err := os.ReadFile(filepath.Join(root, "data", "summary.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sum map[string]any
+	if err := json.Unmarshal(b, &sum); err != nil {
+		t.Fatal(err)
+	}
+	totals := sum["totals"].(map[string]any)
+	for k, v := range patch {
+		totals[k] = v
+	}
+	out, err := json.Marshal(sum)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "data", "summary.json"), out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+func TestCoverageCarriesItsDenominator(t *testing.T) {
+	root := censusRoot(t, map[string]any{
+		"schema_census": map[string]any{
+			"tools": 200, "with_output_schema": 50,
+			"output_schema_composed": 7, "output_schema_non_object_root": 3,
+		},
+		"census_servers": 20,
+	})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Coverage.Pct != "25%" {
+		t.Errorf("Coverage.Pct = %q, want 25%%", p.Coverage.Pct)
+	}
+	if p.Coverage.Tools != 200 || p.Coverage.Servers != 20 {
+		t.Errorf("denominators = %d tools / %d servers", p.Coverage.Tools, p.Coverage.Servers)
+	}
+	if p.Coverage.SmallDenominator {
+		t.Error("20 servers is not a small denominator")
+	}
+
+	ld, err := p.JSONLD()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		VariableMeasured []struct {
+			Name  string `json:"name"`
+			Value any    `json:"value"`
+		} `json:"variableMeasured"`
+	}
+	if err := json.Unmarshal([]byte(ld), &doc); err != nil {
+		t.Fatalf("JSON-LD is not valid JSON: %v", err)
+	}
+	got := map[string]any{}
+	for _, v := range doc.VariableMeasured {
+		got[v.Name] = v.Value
+	}
+	// The percentage must never travel through structured data without the
+	// denominator it was computed over.
+	for _, name := range []string{"outputSchema coverage", "tools surveyed", "servers surveyed"} {
+		if _, ok := got[name]; !ok {
+			t.Errorf("JSON-LD variableMeasured missing %q; has %v", name, got)
+		}
+	}
+	if got["outputSchema coverage"] != "25%" {
+		t.Errorf("coverage value = %v", got["outputSchema coverage"])
+	}
+}
+
+func TestSmallDenominatorIsFlagged(t *testing.T) {
+	root := censusRoot(t, map[string]any{
+		"schema_census":  map[string]any{"tools": 12, "with_output_schema": 6},
+		"census_servers": 3,
+	})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Coverage.SmallDenominator {
+		t.Error("3 servers must be flagged as a small denominator")
+	}
+}
+
+// No census at all must render as "—", never as a measured 0%.
+func TestAbsentCoverageIsNotZeroPercent(t *testing.T) {
+	p, err := Build(fixtureRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Coverage.Pct != "—" {
+		t.Errorf("Coverage.Pct = %q, want an em dash for no data", p.Coverage.Pct)
+	}
+	if p.Coverage.SmallDenominator {
+		t.Error("no data is not a small denominator")
+	}
+	ld, err := p.JSONLD()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(ld), "outputSchema coverage") {
+		t.Error("a coverage variable must not be published when nothing was measured")
+	}
+}
+
+func TestVersionCensusOrderedAndDescribed(t *testing.T) {
+	root := censusRoot(t, map[string]any{
+		"versions": map[string]any{
+			"by_version": map[string]int{"2025-11-25": 4, "2026-07-28": 9, "2025-06-18": 4},
+			"servers":    17, "declared": 2,
+		},
+	})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Versions) != 3 {
+		t.Fatalf("got %d version rows", len(p.Versions))
+	}
+	if p.Versions[0].Version != "2026-07-28" || p.Versions[0].Servers != 9 {
+		t.Errorf("first row = %+v, want the most common revision", p.Versions[0])
+	}
+	if p.Versions[1].Version != "2025-11-25" {
+		t.Errorf("tie order = %q, want newest first", p.Versions[1].Version)
+	}
+	ld, err := p.JSONLD()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(ld), "servers on protocol revision 2026-07-28") {
+		t.Error("the version census must reach the structured data")
+	}
+}
+
+// A summary written by a newer classifier must fail loudly, not render a page
+// whose missing numbers look like zeroes.
+func TestBuildRefusesNewerSchemaVersion(t *testing.T) {
+	root := censusRoot(t, nil)
+	b, _ := os.ReadFile(filepath.Join(root, "data", "summary.json"))
+	var sum map[string]any
+	if err := json.Unmarshal(b, &sum); err != nil {
+		t.Fatal(err)
+	}
+	sum["schema_version"] = SupportedSummarySchema + 1
+	out, _ := json.Marshal(sum)
+	if err := os.WriteFile(filepath.Join(root, "data", "summary.json"), out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Build(root); err == nil {
+		t.Fatal("want an error for a summary shape from the future")
+	} else if !strings.Contains(err.Error(), "schema_version") {
+		t.Errorf("error = %v, want it to name schema_version", err)
+	}
+}
+
+// The current shape must render, and an old unversioned file must too.
+func TestBuildAcceptsCurrentAndUnversionedSchema(t *testing.T) {
+	for _, v := range []any{nil, SupportedSummarySchema} {
+		root := censusRoot(t, nil)
+		path := filepath.Join(root, "data", "summary.json")
+		b, _ := os.ReadFile(path)
+		var sum map[string]any
+		if err := json.Unmarshal(b, &sum); err != nil {
+			t.Fatal(err)
+		}
+		if v != nil {
+			sum["schema_version"] = v
+		}
+		out, _ := json.Marshal(sum)
+		if err := os.WriteFile(path, out, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Build(root); err != nil {
+			t.Errorf("schema_version %v: %v", v, err)
+		}
+	}
+}

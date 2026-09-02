@@ -29,7 +29,7 @@
       "authed": true,
       "probe_verdict": "auth_required",
       "days_observed": 9,
-      "comparison_pairs": 8,
+      "comparison_pairs": 9,
       "comparison_days": 8,
       "first_date": "2026-08-24",
       "last_date": "2026-09-02",
@@ -38,11 +38,11 @@
       "output_schema_coverage_pct": 100,
       "list_changed_declared": false,
       "changes_by_class": {
-        "BREAKING": 20,
+        "BREAKING": 24,
         "DESCRIPTION": 2,
-        "NON_BREAKING": 346
+        "NON_BREAKING": 445
       },
-      "total_changes": 368
+      "total_changes": 471
     },
     {
       "server": "applivery-docs",
@@ -382,7 +382,7 @@
       "authed": true,
       "probe_verdict": "auth_required",
       "days_observed": 9,
-      "comparison_pairs": 8,
+      "comparison_pairs": 9,
       "comparison_days": 8,
       "first_date": "2026-08-24",
       "last_date": "2026-09-02",
@@ -461,7 +461,7 @@
       "authed": false,
       "probe_verdict": "reachable",
       "days_observed": 6,
-      "comparison_pairs": 5,
+      "comparison_pairs": 6,
       "comparison_days": 5,
       "first_date": "2026-08-27",
       "last_date": "2026-09-02",
@@ -638,7 +638,7 @@
       "authed": true,
       "probe_verdict": "auth_required",
       "days_observed": 9,
-      "comparison_pairs": 8,
+      "comparison_pairs": 9,
       "comparison_days": 8,
       "first_date": "2026-08-24",
       "last_date": "2026-09-02",
@@ -1002,24 +1002,24 @@
     "dead": 0,
     "calendar_days": 9,
     "snapshot_days": 321,
-    "comparison_pairs": 274,
+    "comparison_pairs": 278,
     "comparison_days": 274,
     "changes_by_class": {
-      "BREAKING": 169,
+      "BREAKING": 173,
       "DESCRIPTION": 48,
-      "NON_BREAKING": 507
+      "NON_BREAKING": 606
     },
-    "total_changes": 724,
+    "total_changes": 827,
     "reported": {
       "servers": 47,
-      "comparison_pairs": 274,
+      "comparison_pairs": 278,
       "comparison_days": 274,
-      "pairs_with_changes": 22,
-      "changes": 724,
+      "pairs_with_changes": 23,
+      "changes": 827,
       "changes_by_class": {
-        "BREAKING": 169,
+        "BREAKING": 173,
         "DESCRIPTION": 48,
-        "NON_BREAKING": 507
+        "NON_BREAKING": 606
       }
     },
     "candidates": {

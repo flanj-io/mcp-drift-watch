@@ -22,6 +22,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/flanj-io/mcp-drift-watch/internal/config"
+	"github.com/flanj-io/mcp-drift-watch/internal/discover"
 	"github.com/flanj-io/mcp-drift-watch/internal/snapshot"
 )
 
@@ -30,13 +31,74 @@ const perServerTimeout = 90 * time.Second
 type Status struct {
 	Server string `json:"server"`
 	URL    string `json:"url"`
-	Status string `json:"status"` // ok | auth-required | unreachable
+	// Status is the ORIGINAL three-value spelling (ok | auth-required |
+	// unreachable). It is retained verbatim so the stored history stays
+	// readable without being rewritten: every data/status/<date>.json since
+	// 2026-08-24 carries it, and the report normalizes it. New analysis should
+	// read Tier.
+	Status string `json:"status"`
+	// Tier is the reachability tier (config.TierOK and friends) — the finer
+	// vocabulary the coverage dataset reports. It is always set.
+	Tier string `json:"tier"`
 	// Detail is a short error summary. It must never contain credentials;
 	// tokens are only ever attached as an Authorization header by bearerTransport
 	// and are never formatted into errors by this package.
 	Detail    string `json:"detail,omitempty"`
 	ToolCount int    `json:"toolCount,omitempty"`
 	Authed    bool   `json:"authed"` // whether a bearer token was attached this run
+	// ProtocolVersionHeader is the Mcp-Protocol-Version RESPONSE header seen
+	// during the exchange, when the server sent one. It is independent
+	// evidence for the version census: the negotiated version in the snapshot
+	// is what the SDK settled on, this is what the transport declared.
+	ProtocolVersionHeader string `json:"protocolVersionHeader,omitempty"`
+	// Discover records the UNAUTHENTICATED server/discover attempt made when
+	// tools/list did not return a catalog. Nil when tools/list succeeded — a
+	// server that answered is not probed again.
+	Discover *DiscoverRecord `json:"discover,omitempty"`
+}
+
+// DiscoverRecord is the stored outcome of one server/discover attempt. It
+// mirrors discover.Result; the JSON shape is the seam, so the report module
+// reads these fields without importing this package.
+type DiscoverRecord struct {
+	Outcome           string   `json:"outcome"`
+	Detail            string   `json:"detail,omitempty"`
+	HTTPStatus        int      `json:"httpStatus,omitempty"`
+	SupportedVersions []string `json:"supportedVersions,omitempty"`
+	HeaderVersion     string   `json:"headerVersion,omitempty"`
+	ServerName        string   `json:"serverName,omitempty"`
+	ServerVersion     string   `json:"serverVersion,omitempty"`
+	Capabilities      []string `json:"capabilities,omitempty"`
+	JSONRPCCode       int      `json:"jsonrpcCode,omitempty"`
+}
+
+// versionTransport records the Mcp-Protocol-Version RESPONSE header without
+// touching the request. It wraps whatever transport it is given, so it sits
+// outside authTransport and never sees a credential it did not already carry.
+type versionTransport struct {
+	base http.RoundTripper
+	mu   sync.Mutex
+	seen string
+}
+
+func (t *versionTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := t.base.RoundTrip(req)
+	if resp != nil {
+		if v := resp.Header.Get(discover.Header); v != "" {
+			t.mu.Lock()
+			if t.seen == "" {
+				t.seen = v
+			}
+			t.mu.Unlock()
+		}
+	}
+	return resp, err
+}
+
+func (t *versionTransport) version() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.seen
 }
 
 type authTransport struct {
@@ -186,29 +248,55 @@ func fetchOne(root string, srv config.Server, date string) Status {
 	if srv.CABundle != "" {
 		pem, err := os.ReadFile(filepath.Join(root, srv.CABundle))
 		if err != nil {
-			st.Status = "unreachable"
-			st.Detail = "ca_bundle: " + err.Error()
-			return st
+			return fail(st, config.TierUnreachable, "ca_bundle: "+err.Error())
 		}
 		pool := x509.NewCertPool()
 		if !pool.AppendCertsFromPEM(pem) {
-			st.Status = "unreachable"
-			st.Detail = "ca_bundle: no certificates parsed from " + srv.CABundle
-			return st
+			return fail(st, config.TierUnreachable, "ca_bundle: no certificates parsed from "+srv.CABundle)
 		}
 		base = &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool}}
 	}
 
-	httpClient := &http.Client{Timeout: perServerTimeout, Transport: base}
+	// The version recorder wraps the raw transport, so the unauthenticated
+	// discover client below can reuse `base` without inheriting a credential.
+	versions := &versionTransport{base: base}
+	httpClient := &http.Client{Timeout: perServerTimeout, Transport: versions}
 	authValue, err := authorization(srv)
 	if err != nil {
-		st.Status = "auth-required"
-		st.Detail = err.Error() // mint errors carry a status code only, never a body or secret
-		return st
+		// mint errors carry a status code only, never a body or secret
+		return fail(st, config.TierAuthRequired, err.Error())
 	}
 	if authValue != "" {
-		httpClient.Transport = &authTransport{value: authValue, base: base}
+		versions.base = &authTransport{value: authValue, base: base}
 		st.Authed = true
+	}
+
+	// discoverFallback runs the unauthenticated server/discover probe and
+	// folds its outcome into the status. It is called on every path where
+	// tools/list did not produce a catalog — that is the whole point: a server
+	// that refuses the tool surface may still identify itself.
+	discoverFallback := func(st Status, tier, detail string) Status {
+		st = fail(st, tier, detail)
+		st.ProtocolVersionHeader = versions.version()
+
+		dctx, dcancel := context.WithTimeout(context.Background(), perServerTimeout)
+		defer dcancel()
+		// Deliberately NOT httpClient: discover measures what an anonymous
+		// caller can learn, so it must never carry this server's credential.
+		anon := &http.Client{Timeout: perServerTimeout, Transport: base}
+		d := discover.Probe(dctx, srv.URL, anon)
+
+		st.Discover = &DiscoverRecord{
+			Outcome: string(d.Outcome), Detail: d.Detail, HTTPStatus: d.HTTPStatus,
+			SupportedVersions: d.SupportedVersions, HeaderVersion: d.HeaderVersion,
+			ServerName: d.ServerName, ServerVersion: d.ServerVersion,
+			Capabilities: d.Capabilities, JSONRPCCode: d.JSONRPCCode,
+		}
+		if st.ProtocolVersionHeader == "" {
+			st.ProtocolVersionHeader = d.HeaderVersion
+		}
+		st.Tier = tierAfterDiscover(tier, d.Outcome)
+		return st
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), perServerTimeout)
@@ -225,8 +313,8 @@ func fetchOne(root string, srv config.Server, date string) Status {
 	}
 	session, err := client.Connect(ctx, transport, nil)
 	if err != nil {
-		st.Status, st.Detail = classifyErr(err)
-		return st
+		tier, detail := classifyErr(err)
+		return discoverFallback(st, tier, detail)
 	}
 	defer session.Close()
 
@@ -235,9 +323,8 @@ func fetchOne(root string, srv config.Server, date string) Status {
 	for page := 0; page < 50; page++ {
 		res, err := session.ListTools(ctx, &mcp.ListToolsParams{Cursor: cursor})
 		if err != nil {
-			st.Status, st.Detail = classifyErr(err)
-			st.Detail = "tools/list: " + st.Detail
-			return st
+			tier, detail := classifyErr(err)
+			return discoverFallback(st, tier, "tools/list: "+detail)
 		}
 		tools = append(tools, res.Tools...)
 		cursor = res.NextCursor
@@ -248,19 +335,66 @@ func fetchOne(root string, srv config.Server, date string) Status {
 
 	snap := snapshot.New(srv.Name, srv.URL, date, session.InitializeResult(), tools)
 	if _, err := snap.Write(root); err != nil {
-		st.Status = "unreachable"
-		st.Detail = "write failed: " + err.Error()
-		return st
+		// A write failure is ours, not the server's: it says nothing about
+		// reachability, so it does not trigger a discover probe.
+		return fail(st, config.TierUnreachable, "write failed: "+err.Error())
 	}
-	st.Status = "ok"
+	st.Status, st.Tier = "ok", config.TierOK
 	st.ToolCount = len(tools)
+	st.ProtocolVersionHeader = versions.version()
 	return st
 }
 
-// classifyErr maps a connect/list error to an honest status. Error text from
-// the SDK contains the HTTP status but never request headers, so no credential
-// can leak into Detail.
-func classifyErr(err error) (status, detail string) {
+// fail stamps a non-ok tier and its legacy status spelling onto a Status.
+// Keeping the mapping in one place is what stops the two vocabularies from
+// drifting apart as tiers are added.
+func fail(st Status, tier, detail string) Status {
+	st.Tier, st.Detail = tier, detail
+	st.Status = legacyStatus(tier)
+	return st
+}
+
+// legacyStatus maps a tier onto the original three-value spelling still
+// written to data/status/<date>.json. discover_only and unsupported are both
+// "unreachable" in the old vocabulary — which is exactly the conflation the
+// tiers exist to undo, so the tier is the field to read.
+func legacyStatus(tier string) string {
+	switch tier {
+	case config.TierOK:
+		return "ok"
+	case config.TierAuthRequired:
+		return "auth-required"
+	}
+	return "unreachable"
+}
+
+// tierAfterDiscover folds a discover outcome into the tier that tools/list
+// produced. tools/list is the primary measurement; discover can only refine
+// what it could not answer.
+//
+// The one upgrade is discover_only: tools/list gave us nothing, discover
+// answered, so the server is alive and identifiable — including when
+// tools/list was gated, because "gated but self-describing" is the more
+// specific finding and the tier list is ordered by specificity. Otherwise an
+// auth refusal on either call stays auth_required: the server is gated, and
+// which call proved it does not change the finding.
+func tierAfterDiscover(tier string, outcome discover.Outcome) string {
+	if outcome == discover.OK {
+		return config.TierDiscoverOnly
+	}
+	if tier == config.TierAuthRequired || outcome == discover.AuthRequired {
+		return config.TierAuthRequired
+	}
+	if tier == config.TierUnsupported || outcome == discover.Unsupported {
+		return config.TierUnsupported
+	}
+	return config.TierUnreachable
+}
+
+// classifyErr maps a connect/list error to a reachability tier. Error text
+// from the SDK contains the HTTP status but never request headers, so no
+// credential can leak into the detail.
+func classifyErr(err error) (tier, detail string) {
 	msg := err.Error()
 	if len(msg) > 200 {
 		msg = msg[:200]
@@ -268,22 +402,30 @@ func classifyErr(err error) (status, detail string) {
 	lower := strings.ToLower(msg)
 	if strings.Contains(msg, "401") || strings.Contains(msg, "403") ||
 		strings.Contains(lower, "unauthorized") || strings.Contains(lower, "forbidden") {
-		return "auth-required", msg
+		return config.TierAuthRequired, msg
+	}
+	// A live server that rejects the method or the revision: -32601 method not
+	// found, or SEP-2575's -32022 unsupported protocol version.
+	if strings.Contains(msg, "-32601") || strings.Contains(msg, "-32022") ||
+		strings.Contains(lower, "method not found") ||
+		strings.Contains(lower, "unsupported protocol version") {
+		return config.TierUnsupported, msg
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return "unreachable", "timeout after " + perServerTimeout.String()
+		return config.TierUnreachable, "timeout after " + perServerTimeout.String()
 	}
-	return "unreachable", msg
+	return config.TierUnreachable, msg
 }
 
-// Summarize renders the run for logs (no secrets: only names, URLs, statuses).
+// Summarize renders the run for logs (no secrets: only names, URLs, tiers).
 func Summarize(statuses []Status) string {
 	var b strings.Builder
 	counts := map[string]int{}
+	discoverAttempted, discoverAnswered := 0, 0
 	for _, s := range statuses {
-		counts[s.Status]++
+		counts[s.Tier]++
 		extra := ""
-		if s.Status == "ok" {
+		if s.Tier == config.TierOK {
 			extra = fmt.Sprintf(" (%d tools)", s.ToolCount)
 		} else if s.Detail != "" {
 			extra = " — " + s.Detail
@@ -291,9 +433,21 @@ func Summarize(statuses []Status) string {
 		if s.Authed {
 			extra += " [bearer]"
 		}
-		fmt.Fprintf(&b, "%-16s %-14s %s%s\n", s.Server, s.Status, s.URL, extra)
+		if s.Discover != nil {
+			discoverAttempted++
+			if s.Discover.Outcome == string(discover.OK) {
+				discoverAnswered++
+			}
+			extra += " {discover: " + s.Discover.Outcome + "}"
+		}
+		fmt.Fprintf(&b, "%-16s %-14s %s%s\n", s.Server, s.Tier, s.URL, extra)
 	}
-	fmt.Fprintf(&b, "total: %d ok, %d auth-required, %d unreachable\n",
-		counts["ok"], counts["auth-required"], counts["unreachable"])
+	fmt.Fprintf(&b, "total: %d ok, %d discover_only, %d auth_required, %d unsupported, %d unreachable\n",
+		counts[config.TierOK], counts[config.TierDiscoverOnly], counts[config.TierAuthRequired],
+		counts[config.TierUnsupported], counts[config.TierUnreachable])
+	// The discover yield is stated even when it is zero: a zero yield is the
+	// finding that justifies looking at credentialed fetch later.
+	fmt.Fprintf(&b, "server/discover: attempted on %d non-ok servers, answered by %d\n",
+		discoverAttempted, discoverAnswered)
 	return b.String()
 }

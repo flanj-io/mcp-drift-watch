@@ -78,6 +78,24 @@ type ServerSummary struct {
 	// Classified changes over the full stored history, by class.
 	ChangesByClass map[string]int `json:"changes_by_class"`
 	TotalChanges   int            `json:"total_changes"`
+	// Tier is the latest run's reachability tier (ok | discover_only |
+	// auth_required | unsupported | unreachable). For runs predating the tier
+	// field it is derived from Status — see tierOf.
+	Tier string `json:"tier,omitempty"`
+	// Census is the schema census over this server's LATEST snapshot: what its
+	// published tool surface declares today. Absent when the server has never
+	// been snapshotted.
+	Census *SchemaCensus `json:"schema_census,omitempty"`
+	// DiscoverOutcome is the outcome of the latest unauthenticated
+	// server/discover attempt, when one was made (i.e. tools/list did not
+	// return a catalog). Empty when the server answered tools/list.
+	DiscoverOutcome string `json:"discover_outcome,omitempty"`
+	// DiscoverSupportedVersions is the version list the server DECLARED via
+	// server/discover — stronger evidence than a negotiated version.
+	DiscoverSupportedVersions []string `json:"discover_supported_versions,omitempty"`
+	// ProtocolVersionSource says which evidence decided ProtocolVersion (see
+	// VersionSourceDiscover and friends).
+	ProtocolVersionSource string `json:"protocol_version_source,omitempty"`
 }
 
 // reportable reports whether this server belongs in REPORT.md's main table: it
@@ -88,9 +106,21 @@ func (r ServerSummary) reportable() bool {
 	return r.Status == statusReachable && r.DaysObserved >= 1
 }
 
+// SummarySchemaVersion versions the shape of data/summary.json. The file is
+// the machine-readable contract the site renders from, so a consumer must be
+// able to tell a shape change from a data change rather than discovering it as
+// a missing field at render time.
+//
+//	1 — the original shape (unversioned on disk; absent field means 1)
+//	2 — adds totals.schema_census, totals.tiers, totals.versions and the
+//	    per-server census/tier fields
+const SummarySchemaVersion = 2
+
 // Summary is data/summary.json: the whole dataset, derived deterministically
 // from snapshots/ + data/status/ + data/changes.jsonl + servers.yaml.
 type Summary struct {
+	// SchemaVersion is SummarySchemaVersion — see there.
+	SchemaVersion int `json:"schema_version"`
 	// AsOfDate is the latest date observed anywhere in the dataset.
 	AsOfDate string `json:"as_of_date"`
 	// FirstDate is the earliest date observed anywhere — when the watch
@@ -124,6 +154,68 @@ type Totals struct {
 	// Candidates counts the whole seed roster by its last UNAUTHENTICATED
 	// probe verdict. This is what the report footer states.
 	Candidates CandidateTotals `json:"candidates"`
+	// Tiers counts the LATEST run's roster by reachability tier. Unlike
+	// Candidates (which reports the recorded unauthenticated probe verdict),
+	// this is what actually happened on the most recent run.
+	Tiers TierTotals `json:"tiers"`
+	// SchemaCensus is the corpus-level census over every server's latest
+	// snapshot — the dataset's headline number and its denominator.
+	SchemaCensus SchemaCensus `json:"schema_census"`
+	// CensusServers is how many servers contributed to SchemaCensus. A
+	// coverage percentage means nothing without it, so it travels with it.
+	CensusServers int `json:"census_servers"`
+	// Versions is the protocol-version distribution over the corpus.
+	Versions VersionCensus `json:"versions"`
+}
+
+// TierTotals counts the latest run by reachability tier, plus the explicit
+// server/discover yield.
+type TierTotals struct {
+	OK           int `json:"ok"`
+	DiscoverOnly int `json:"discover_only"`
+	AuthRequired int `json:"auth_required"`
+	Unsupported  int `json:"unsupported"`
+	Unreachable  int `json:"unreachable"`
+	// Unknown counts entries whose tier could not be established at all.
+	Unknown int `json:"unknown"`
+	// DiscoverAttempted / DiscoverAnswered are the server/discover yield. The
+	// yield is reported even when it is zero — a zero yield is itself the
+	// finding that would justify credentialed fetch later.
+	DiscoverAttempted int `json:"discover_attempted"`
+	DiscoverAnswered  int `json:"discover_answered"`
+}
+
+func (t *TierTotals) count(tier string) {
+	switch tier {
+	case tierOK:
+		t.OK++
+	case tierDiscoverOnly:
+		t.DiscoverOnly++
+	case tierAuthRequired:
+		t.AuthRequired++
+	case tierUnsupported:
+		t.Unsupported++
+	case tierUnreachable:
+		t.Unreachable++
+	default:
+		t.Unknown++
+	}
+}
+
+func (t TierTotals) of(tier string) int {
+	switch tier {
+	case tierOK:
+		return t.OK
+	case tierDiscoverOnly:
+		return t.DiscoverOnly
+	case tierAuthRequired:
+		return t.AuthRequired
+	case tierUnsupported:
+		return t.Unsupported
+	case tierUnreachable:
+		return t.Unreachable
+	}
+	return t.Unknown
 }
 
 type ReportedTotals struct {
@@ -157,6 +249,59 @@ type statusEntry struct {
 	Detail    string `json:"detail,omitempty"`
 	ToolCount int    `json:"toolCount,omitempty"`
 	Authed    bool   `json:"authed"`
+	// Tier is the five-value reachability tier. It is absent from every status
+	// file written before 2026-09-02; tierOf falls back to the legacy Status
+	// for those, so stored history stays readable without being rewritten.
+	Tier                  string         `json:"tier,omitempty"`
+	ProtocolVersionHeader string         `json:"protocolVersionHeader,omitempty"`
+	Discover              *discoverEntry `json:"discover,omitempty"`
+}
+
+// discoverEntry mirrors internal/fetch.DiscoverRecord.
+type discoverEntry struct {
+	Outcome           string   `json:"outcome"`
+	Detail            string   `json:"detail,omitempty"`
+	SupportedVersions []string `json:"supportedVersions,omitempty"`
+	HeaderVersion     string   `json:"headerVersion,omitempty"`
+	ServerName        string   `json:"serverName,omitempty"`
+	ServerVersion     string   `json:"serverVersion,omitempty"`
+	JSONRPCCode       int      `json:"jsonrpcCode,omitempty"`
+}
+
+// tierOf reports an entry's reachability tier, deriving it from the legacy
+// three-value status when the run predates the tier field. The derived value
+// is deliberately coarse — an old "unreachable" cannot be resolved into
+// discover_only or unsupported after the fact, and guessing would fabricate
+// history the run never measured.
+func tierOf(st statusEntry) string {
+	if st.Tier != "" {
+		return st.Tier
+	}
+	switch normalizeStatus(st.Status) {
+	case statusReachable:
+		return tierOK
+	case statusAuthRequired:
+		return tierAuthRequired
+	case statusDead:
+		return tierUnreachable
+	}
+	return statusUnknown
+}
+
+// The reachability tiers, mirroring internal/config. They are duplicated as
+// string constants rather than imported for the same reason statusEntry is:
+// the JSON file, not the Go type, is the seam between the modules.
+const (
+	tierOK           = "ok"
+	tierDiscoverOnly = "discover_only"
+	tierAuthRequired = "auth_required"
+	tierUnsupported  = "unsupported"
+	tierUnreachable  = "unreachable"
+)
+
+// tiersInReportOrder is the fixed rendering order: most informative first.
+var tiersInReportOrder = []string{
+	tierOK, tierDiscoverOnly, tierAuthRequired, tierUnsupported, tierUnreachable,
 }
 
 // latestStatus loads the newest data/status/<date>.json.
@@ -243,10 +388,25 @@ func buildSummary(root string) (*Summary, error) {
 		rows[name] = r
 		return r
 	}
+	// headerVersions carries the latest run's transport-level version evidence
+	// into the census below, keyed by server. It is the weakest of the three
+	// sources and is only consulted when nothing better exists.
+	headerVersions := map[string]string{}
 	for _, st := range statuses {
 		r := rowFor(st.Server)
 		r.URL, r.StatusDetail, r.Authed = st.URL, st.Detail, st.Authed
 		r.Status = normalizeStatus(st.Status)
+		r.Tier = tierOf(st)
+		if st.ProtocolVersionHeader != "" {
+			headerVersions[st.Server] = st.ProtocolVersionHeader
+		}
+		if st.Discover != nil {
+			r.DiscoverOutcome = st.Discover.Outcome
+			r.DiscoverSupportedVersions = st.Discover.SupportedVersions
+			if st.Discover.HeaderVersion != "" && headerVersions[st.Server] == "" {
+				headerVersions[st.Server] = st.Discover.HeaderVersion
+			}
+		}
 	}
 
 	asOf := statusDate
@@ -281,11 +441,18 @@ func buildSummary(root string) (*Summary, error) {
 		if r.DaysObserved > 1 {
 			r.ComparisonDays = r.DaysObserved - 1
 		}
-		r.FirstDate, r.LastDate = dateOf(keys[0]), dateOf(keys[len(keys)-1])
+		// lastKey is the latest OBSERVATION, which is not the same file as the
+		// latest DATE once a day holds more than one: the first observation of
+		// a day is <date>.json and later ones are <date>T<HHMMSS>Z.json. The
+		// "latest snapshot facts" below — and the schema census, whose
+		// correctness is this dataset's headline claim — must describe the
+		// newest surface actually seen, so they key off the observation.
+		lastKey := keys[len(keys)-1]
+		r.FirstDate, r.LastDate = dateOf(keys[0]), dateOf(lastKey)
 		if r.LastDate > asOf {
 			asOf = r.LastDate
 		}
-		_, meta, err := loadContract(root, e.Name(), r.LastDate)
+		_, meta, err := loadContract(root, e.Name(), lastKey)
 		if err != nil {
 			return nil, err
 		}
@@ -298,6 +465,18 @@ func buildSummary(root string) (*Summary, error) {
 		tc, cov, lc := meta.ToolCount, meta.OutputSchemaCoveragePct, meta.ListChangedDeclared
 		r.ProtocolVersion = meta.ProtocolVersion
 		r.ToolCount, r.OutputSchemaCoveragePct, r.ListChangedDeclared = &tc, &cov, &lc
+
+		// The census is recomputed from the tools AS PUBLISHED in the latest
+		// snapshot, never read back from the snapshot's stored percentage —
+		// one implementation, so the headline number cannot drift away from
+		// the file it claims to describe. checkCoverageAgreement below proves
+		// the two still agree.
+		tools, err := snapshotTools(root, e.Name(), lastKey)
+		if err != nil {
+			return nil, err
+		}
+		c := censusOfTools(tools)
+		r.Census = &c
 	}
 
 	for _, l := range changes {
@@ -322,16 +501,56 @@ func buildSummary(root string) (*Summary, error) {
 		}
 	}
 	sum := &Summary{
+		SchemaVersion:     SummarySchemaVersion,
 		AsOfDate:          asOf,
 		FirstDate:         first,
 		ClassifierModule:  collectorModule,
 		ClassifierVersion: classifierVersion(),
 	}
 	tot := Totals{ChangesByClass: map[string]int{}, CalendarDays: len(allDates)}
+	tot.Versions = VersionCensus{ByVersion: map[string]int{}, BySource: map[string]int{}}
 	tot.Reported.ChangesByClass = map[string]int{}
 	reported := map[string]bool{}
 	for _, n := range names {
 		r := rows[n]
+
+		// --- reachability tiers, schema census, version census -------------
+		tot.Tiers.count(r.Tier)
+		if r.DiscoverOutcome != "" {
+			tot.Tiers.DiscoverAttempted++
+			if r.DiscoverOutcome == "ok" {
+				tot.Tiers.DiscoverAnswered++
+			}
+		}
+		if r.Census != nil {
+			tot.SchemaCensus.add(*r.Census)
+			tot.CensusServers++
+			if coverageDisagreement(r.Census, r.OutputSchemaCoveragePct) {
+				tot.SchemaCensus.CoverageDisagreements++
+			}
+		}
+		// Version evidence, strongest first: a list the server DECLARED via
+		// server/discover beats the version a session negotiated, which in
+		// turn beats a bare transport header.
+		switch {
+		case len(r.DiscoverSupportedVersions) > 0:
+			r.ProtocolVersionSource = VersionSourceDiscover
+			r.ProtocolVersion = newestVersion(r.DiscoverSupportedVersions)
+			tot.Versions.Declared++
+		case r.ProtocolVersion != "":
+			r.ProtocolVersionSource = VersionSourceNegotiated
+		case headerVersions[n] != "":
+			r.ProtocolVersion = headerVersions[n]
+			r.ProtocolVersionSource = VersionSourceHeader
+		}
+		if r.ProtocolVersion != "" {
+			tot.Versions.ByVersion[r.ProtocolVersion]++
+			tot.Versions.BySource[r.ProtocolVersionSource]++
+			tot.Versions.Servers++
+		} else {
+			tot.Versions.Unknown++
+		}
+
 		sum.Servers = append(sum.Servers, *r)
 		tot.Servers++
 		switch r.Status {
@@ -489,6 +708,10 @@ in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 			pct(rep.PairsWithChanges, rep.ComparisonPairs), classCounts(rep.ChangesByClass))
 	}
 
+	b.WriteString(renderCoverage(s))
+	b.WriteString(renderReachability(s))
+	b.WriteString(renderVersions(s))
+
 	// Footer: computed, factual, no commentary.
 	c := s.Totals.Candidates
 	fmt.Fprintf(&b, "\n%d of %d candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). %d unreachable.\n",
@@ -502,6 +725,135 @@ in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 		" date, prev_date, server, class, rule, tool, field_path, before/after fragments)." +
 		" Machine-readable rollup: `data/summary.json`.\n")
 
+	return b.String()
+}
+
+// smallDenominator is the point below which a percentage gets an explicit
+// caveat in the rendered text rather than only a stated denominator. A
+// coverage percentage over a handful of servers presented as a clean number is
+// the kind of claim that gets picked apart on first contact.
+const smallDenominator = 10
+
+// renderCoverage writes the headline section: what fraction of published MCP
+// tools declare an output schema, always with its denominator.
+func renderCoverage(s *Summary) string {
+	var b strings.Builder
+	c := s.Totals.SchemaCensus
+
+	b.WriteString("\n## outputSchema coverage\n\n")
+	if c.Tools == 0 {
+		b.WriteString("**No coverage number yet** — no snapshot in the corpus declares any tool, " +
+			"so there is no denominator.\n")
+		return b.String()
+	}
+
+	fmt.Fprintf(&b, "**%s of published MCP tools declare an `outputSchema`** — %d of %d tools, "+
+		"across %d servers reachable in the latest run.\n",
+		pct(c.WithOutputSchema, c.Tools), c.WithOutputSchema, c.Tools, s.Totals.CensusServers)
+	if s.Totals.CensusServers < smallDenominator {
+		fmt.Fprintf(&b, "\n**Small denominator: %d servers.** Read this as an indication, not a population estimate.\n",
+			s.Totals.CensusServers)
+	}
+
+	b.WriteString("\n| Measure | Tools | Share of all tools |\n|---|---:|---:|\n")
+	rows := []struct {
+		label string
+		n     int
+	}{
+		{"declares an `outputSchema`", c.WithOutputSchema},
+		{"declares a non-trivial `inputSchema`", c.WithNonTrivialInputSchema},
+		{"`outputSchema` composes (`oneOf`/`allOf`/conditionals/`$ref`)", c.OutputSchemaComposed},
+		{"`outputSchema` has a non-object root", c.OutputSchemaNonObjectRoot},
+	}
+	for _, r := range rows {
+		fmt.Fprintf(&b, "| %s | %d | %s |\n", r.label, r.n, pct(r.n, c.Tools))
+	}
+
+	b.WriteString("\nCounted over each server's latest snapshot, from the schema AS PUBLISHED. " +
+		"An `outputSchema` of `{}` is not counted as coverage: it constrains nothing. " +
+		"A non-object root is counted only where a root `type` is actually declared — " +
+		"an absent type is ambiguous, not evidence.\n")
+
+	if c.CoverageDisagreements > 0 {
+		fmt.Fprintf(&b, "\n⚠️ **%d server(s) disagree** between the coverage recomputed here and the "+
+			"percentage stored in their snapshot. The two are computed by different code; "+
+			"a disagreement means one of them is wrong and the headline number above is not trustworthy "+
+			"until it is resolved.\n", c.CoverageDisagreements)
+	}
+	return b.String()
+}
+
+// renderReachability writes the tier breakdown and the server/discover yield.
+func renderReachability(s *Summary) string {
+	var b strings.Builder
+	t := s.Totals.Tiers
+
+	b.WriteString("\n## Reachability\n\nWhat the latest run could actually survey, without OAuth or per-vendor auth flows.\n\n")
+	b.WriteString("| Tier | Servers | Meaning |\n|---|---:|---|\n")
+	meanings := map[string]string{
+		tierOK:           "`tools/list` returned a catalog — the only tier that yields a snapshot",
+		tierDiscoverOnly: "`tools/list` refused, `server/discover` answered — identity and versions, no tool surface",
+		tierAuthRequired: "refused with 401/403 or an auth challenge",
+		tierUnsupported:  "answered, but rejected the method or the protocol version",
+		tierUnreachable:  "DNS/TLS/timeout/5xx — no answer at all",
+	}
+	for _, tier := range tiersInReportOrder {
+		fmt.Fprintf(&b, "| `%s` | %d | %s |\n", tier, t.of(tier), meanings[tier])
+	}
+	if t.Unknown > 0 {
+		fmt.Fprintf(&b, "| `unknown` | %d | no status recorded for this entry in the latest run |\n", t.Unknown)
+	}
+
+	// The yield is stated unconditionally, including when it is zero: a zero
+	// yield is the finding that would justify credentialed fetch later, and
+	// omitting it would silently turn "we tried and got nothing" into "we
+	// never tried".
+	fmt.Fprintf(&b, "\n`server/discover` (mandatory for servers under protocol revision 2026-07-28) was attempted "+
+		"on **%d** servers that did not answer `tools/list`, and answered by **%d**",
+		t.DiscoverAttempted, t.DiscoverAnswered)
+	nonOK := t.DiscoverOnly + t.AuthRequired + t.Unsupported + t.Unreachable + t.Unknown
+	switch {
+	case t.DiscoverAttempted == 0 && nonOK == 0:
+		b.WriteString(" — every server in the roster answered `tools/list`, so there was nothing to fall back on.\n")
+	case t.DiscoverAttempted == 0:
+		// The probe post-dates these status files. Saying "attempted on 0"
+		// without this would read as "we tried and nothing needed it", which
+		// is the opposite of the truth: nothing was tried yet.
+		fmt.Fprintf(&b, " — but **%d server(s) did not answer `tools/list` in this run and were never probed**: "+
+			"the latest stored run predates the `server/discover` fallback. This figure only becomes a finding "+
+			"after the next daily run.\n", nonOK)
+	case t.DiscoverAnswered == 0:
+		b.WriteString(".\n\n**The discover yield is zero.** Every gated server refuses the stateless discovery " +
+			"call as well, so it does not widen the surveyable corpus. Any further widening has to come from " +
+			"the seed list or from credentialed fetch — a positioning call, not an engineering one.\n")
+	default:
+		fmt.Fprintf(&b, " (%s).\n", pct(t.DiscoverAnswered, t.DiscoverAttempted))
+	}
+	return b.String()
+}
+
+// renderVersions writes the protocol-version census.
+func renderVersions(s *Summary) string {
+	var b strings.Builder
+	v := s.Totals.Versions
+
+	b.WriteString("\n## Protocol-version census\n\n")
+	if v.Servers == 0 {
+		b.WriteString("**No version evidence yet.**\n")
+		return b.String()
+	}
+	fmt.Fprintf(&b, "What revision servers actually run, over the %d servers that evidenced one", v.Servers)
+	if v.Unknown > 0 {
+		fmt.Fprintf(&b, " (%d evidenced none)", v.Unknown)
+	}
+	b.WriteString(".\n\n| Protocol revision | Servers | Share |\n|---|---:|---:|\n")
+	for _, row := range v.Versions() {
+		fmt.Fprintf(&b, "| `%s` | %d | %s |\n", row.Version, row.Servers, pct(row.Servers, v.Servers))
+	}
+	fmt.Fprintf(&b, "\n%d of %d were DECLARED via `server/discover` `supportedVersions`; "+
+		"the rest are the version a session negotiated, which is a floor, not a ceiling — "+
+		"a server may support a newer revision than the one this client settled on.\n",
+		v.Declared, v.Servers)
 	return b.String()
 }
 

@@ -57,10 +57,20 @@ const findingsPerPage = 25
 // promotion out of the candidate pool.
 const serversPerPage = 25
 
+// SupportedSummarySchema is the highest data/summary.json shape this renderer
+// understands (classify.SummarySchemaVersion). A file that declares a NEWER
+// shape is refused rather than rendered: the failure mode this guards against
+// is a page that silently drops a section because the field it reads moved,
+// which looks exactly like "the number is zero".
+const SupportedSummarySchema = 2
+
 // summaryFile mirrors the fields of data/summary.json this package needs. It is
 // a local struct on purpose: importing the classify module would drag the
 // private collector dependency into the root module.
 type summaryFile struct {
+	// SchemaVersion is absent (0) in every file written before 2026-09-02;
+	// that is shape 1 and renders fine.
+	SchemaVersion     int    `json:"schema_version"`
 	AsOfDate          string `json:"as_of_date"`
 	FirstDate         string `json:"first_date"`
 	ClassifierModule  string `json:"classifier_module"`
@@ -96,6 +106,18 @@ type summaryFile struct {
 			Dead                        int `json:"dead"`
 			SnapshottingWithCredentials int `json:"snapshotting_with_credentials"`
 		} `json:"candidates"`
+		SchemaCensus struct {
+			Tools                     int `json:"tools"`
+			WithOutputSchema          int `json:"with_output_schema"`
+			OutputSchemaComposed      int `json:"output_schema_composed"`
+			OutputSchemaNonObjectRoot int `json:"output_schema_non_object_root"`
+		} `json:"schema_census"`
+		CensusServers int `json:"census_servers"`
+		Versions      struct {
+			ByVersion map[string]int `json:"by_version"`
+			Servers   int            `json:"servers"`
+			Declared  int            `json:"declared"`
+		} `json:"versions"`
 	} `json:"totals"`
 }
 
@@ -254,6 +276,30 @@ type Candidates struct {
 	SnapshottingWithCredentials int
 }
 
+// CoverageTotals is the outputSchema census as the page describes it. Every
+// count travels with the denominator it was computed over: a coverage
+// percentage without its denominator is not a claim anyone should repeat.
+type CoverageTotals struct {
+	Tools            int
+	WithOutputSchema int
+	Composed         int
+	NonObjectRoot    int
+	// Servers is the denominator in servers — how many contributed tools.
+	Servers int
+	// Pct is the headline share, or "—" when there is no denominator.
+	Pct string
+	// SmallDenominator marks a corpus too small for the percentage to be read
+	// as a population estimate.
+	SmallDenominator bool
+}
+
+// VersionRow is one protocol revision in the census.
+type VersionRow struct {
+	Version string
+	Servers int
+	Pct     string
+}
+
 // Page is everything the template renders.
 type Page struct {
 	AsOfDate string
@@ -292,6 +338,14 @@ type Page struct {
 	// NoRateYet is set when the reported set has no comparison pairs at all.
 	NoRateYet bool
 
+	// Coverage and Versions carry the coverage and protocol-version census
+	// into the structured data. They are NOT rendered as page sections — this
+	// slice changes the data the page describes, not its design — but they are
+	// described in the Dataset JSON-LD, which is what makes the artifact
+	// citable.
+	Coverage CoverageTotals
+	Versions []VersionRow
+
 	// Public is the pre-launch switch, supplied by the caller rather than the
 	// data: false emits noindex,nofollow and withholds the flanj.io cross-link,
 	// true flips both. Launch is a repository-variable change, not a code change.
@@ -317,6 +371,50 @@ func (p *Page) TokensCSS() template.CSS { return template.CSS(tokensCSS) }
 // marshalled rather than written as template text: html/template escapes script
 // bodies for a JavaScript context, which would mangle the JSON.
 func (p *Page) JSONLD() (template.JS, error) {
+	// Every measured value carries its own denominator as a sibling property.
+	// A coverage percentage that travels without one is the exact claim this
+	// dataset would be picked apart for, and structured data is precisely the
+	// form in which a number travels away from its caveats.
+	measured := []any{
+		map[string]any{"@type": "PropertyValue", "name": "breaking changes",
+			"description": "Contract changes that can break a caller already in production.",
+			"value":       p.Reported.Breaking},
+		map[string]any{"@type": "PropertyValue", "name": "wording changes",
+			"description": "Changes to the tool description an agent reads when choosing a tool.",
+			"value":       p.Reported.Description},
+		map[string]any{"@type": "PropertyValue", "name": "share of server-days changed",
+			"description": "Share of day-over-day comparisons carrying a breaking or wording change, in percent.",
+			"value":       p.PairsChangedPct},
+	}
+	if p.Coverage.Tools > 0 {
+		measured = append(measured,
+			map[string]any{"@type": "PropertyValue", "name": "outputSchema coverage",
+				"description": "Share of published MCP tools declaring an outputSchema, in percent. " +
+					"An outputSchema of {} is not counted: it constrains nothing.",
+				"value": p.Coverage.Pct},
+			map[string]any{"@type": "PropertyValue", "name": "tools surveyed",
+				"description": "Denominator of the coverage figures: tools in the latest snapshot of every reachable server.",
+				"value":       p.Coverage.Tools},
+			map[string]any{"@type": "PropertyValue", "name": "servers surveyed",
+				"description": "Servers contributing tools to the coverage figures.",
+				"value":       p.Coverage.Servers},
+			map[string]any{"@type": "PropertyValue", "name": "tools with a composing outputSchema",
+				"description": "Tools whose outputSchema uses oneOf, allOf, conditionals or $ref — " +
+					"legal since protocol revision 2026-07-28, and harder to validate against than a flat object.",
+				"value": p.Coverage.Composed},
+			map[string]any{"@type": "PropertyValue", "name": "tools with a non-object outputSchema root",
+				"description": "Tools whose outputSchema declares a root type other than object — newly legal.",
+				"value":       p.Coverage.NonObjectRoot},
+		)
+	}
+	for _, v := range p.Versions {
+		measured = append(measured, map[string]any{
+			"@type": "PropertyValue", "name": "servers on protocol revision " + v.Version,
+			"description": "Servers evidencing MCP protocol revision " + v.Version + " in the latest run.",
+			"value":       v.Servers,
+		})
+	}
+
 	doc := map[string]any{
 		"@context":            "https://schema.org",
 		"@type":               "Dataset",
@@ -330,19 +428,11 @@ func (p *Page) JSONLD() (template.JS, error) {
 			"name":  "Flanj",
 			"url":   "https://flanj.io",
 		},
-		"measurementTechnique": "MCP initialize + tools/list, captured daily and diffed against the " +
-			"previous day, each difference classified by the collector's contract-diff rules.",
-		"variableMeasured": []any{
-			map[string]any{"@type": "PropertyValue", "name": "breaking changes",
-				"description": "Contract changes that can break a caller already in production.",
-				"value":       p.Reported.Breaking},
-			map[string]any{"@type": "PropertyValue", "name": "wording changes",
-				"description": "Changes to the tool description an agent reads when choosing a tool.",
-				"value":       p.Reported.Description},
-			map[string]any{"@type": "PropertyValue", "name": "share of server-days changed",
-				"description": "Share of day-over-day comparisons carrying a breaking or wording change, in percent.",
-				"value":       p.PairsChangedPct},
-		},
+		"measurementTechnique": "MCP tools/list (server/discover where tools/list is refused), captured " +
+			"daily and diffed against the previous day, each difference classified by the collector's " +
+			"contract-diff rules. Schema coverage is counted over each server's latest snapshot, from " +
+			"the schema as published.",
+		"variableMeasured": measured,
 	}
 	if p.FirstDate != "" && p.AsOfDate != "" {
 		doc["temporalCoverage"] = p.FirstDate + "/" + p.AsOfDate
@@ -367,6 +457,12 @@ func Build(root string) (*Page, error) {
 	if err := json.Unmarshal(b, &sum); err != nil {
 		return nil, fmt.Errorf("data/summary.json: %w", err)
 	}
+	// Refuse a shape from the future rather than rendering a page whose
+	// missing sections are indistinguishable from zeroes.
+	if sum.SchemaVersion > SupportedSummarySchema {
+		return nil, fmt.Errorf("data/summary.json: schema_version %d is newer than this renderer supports (%d) — rebuild cmd/site",
+			sum.SchemaVersion, SupportedSummarySchema)
+	}
 	changes, err := readChanges(root)
 	if err != nil {
 		return nil, err
@@ -376,6 +472,30 @@ func Build(root string) (*Page, error) {
 		return nil, err
 	}
 
+	cen := sum.Totals.SchemaCensus
+	coverage := CoverageTotals{
+		Tools:            cen.Tools,
+		WithOutputSchema: cen.WithOutputSchema,
+		Composed:         cen.OutputSchemaComposed,
+		NonObjectRoot:    cen.OutputSchemaNonObjectRoot,
+		Servers:          sum.Totals.CensusServers,
+		Pct:              sharePct(cen.WithOutputSchema, cen.Tools),
+		SmallDenominator: sum.Totals.CensusServers > 0 && sum.Totals.CensusServers < smallDenominator,
+	}
+
+	var versions []VersionRow
+	for v, n := range sum.Totals.Versions.ByVersion {
+		versions = append(versions, VersionRow{
+			Version: v, Servers: n, Pct: sharePct(n, sum.Totals.Versions.Servers),
+		})
+	}
+	sort.Slice(versions, func(i, j int) bool {
+		if versions[i].Servers != versions[j].Servers {
+			return versions[i].Servers > versions[j].Servers
+		}
+		return versions[i].Version > versions[j].Version
+	})
+
 	p := &Page{
 		AsOfDate:          sum.AsOfDate,
 		FirstDate:         sum.FirstDate,
@@ -383,6 +503,8 @@ func Build(root string) (*Page, error) {
 		ClassifierModule:  sum.ClassifierModule,
 		ClassifierVersion: sum.ClassifierVersion,
 		SnapshotDays:      sum.Totals.SnapshotDays,
+		Coverage:          coverage,
+		Versions:          versions,
 		FindingsPerPage:   findingsPerPage,
 		ServersPerPage:    serversPerPage,
 		SiteURL:           siteURL,
@@ -632,6 +754,19 @@ func fragment(v any) string {
 		return ""
 	}
 	return string(b)
+}
+
+// smallDenominator matches classify's threshold: below it, a percentage is
+// flagged as an indication rather than a population estimate.
+const smallDenominator = 10
+
+// sharePct renders n/total as a percentage, or "—" when there is no
+// denominator — never "0%", which would read as a measured zero.
+func sharePct(n, total int) string {
+	if total == 0 {
+		return "—"
+	}
+	return trimFloat(round2(100*float64(n)/float64(total))) + "%"
 }
 
 func round2(f float64) float64 { return float64(int(f*100+0.5)) / 100 }

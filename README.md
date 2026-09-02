@@ -37,8 +37,13 @@ writes:
 - `snapshots/<server>/<date>.json` — the raw tool definitions as served, plus
   `serverInfo` (name/version), `protocolVersion`, whether `tools.listChanged`
   is declared, tool count, and `outputSchema` coverage %.
-- `data/status/<date>.json` — the honest reachability of every server that run:
-  `ok` / `auth-required` / `unreachable`, with a short detail.
+- `data/status/<date>.json` — the honest reachability of every server that run,
+  as a **tier**: `ok` / `discover_only` / `auth_required` / `unsupported` /
+  `unreachable`, with a short detail. (The older three-value `status` field is
+  still written alongside it so stored history stays readable; `tier` is the
+  field to read.) When `tools/list` returns no catalog, the run additionally
+  makes one **unauthenticated `server/discover` call** and records its outcome
+  under `discover` — see "Reachability tiers" below.
 
 Snapshots are deterministic (tools sorted by name, date-only, no timestamps),
 so a re-run within the same day is a no-op unless the server itself changed.
@@ -61,6 +66,76 @@ records the honest `auth-required` status, which itself accrues signal
 servers (Notion, Vercel, Square, Shopify's setup endpoint, Visa's VIC endpoint)
 stay as daily status probes. **The per-provider setup guide — exactly which
 credential to create where — is [docs/enabling-fetch.md](docs/enabling-fetch.md).**
+
+## What the report publishes
+
+Three numbers, each with its denominator. `REPORT.md` and `data/summary.json`
+carry all three; the rendered page describes them in its `Dataset` JSON-LD.
+
+**1. `outputSchema` coverage.** What share of published MCP tools declare an
+output schema at all — the blind spot behind response-side drift, quantified.
+Counted over each server's latest snapshot, from the schema **as published**.
+An `outputSchema` of `{}` is not counted: it is a valid schema that constrains
+nothing, and counting it would be the most flattering possible reading. The
+report also breaks out non-trivial `inputSchema`, schemas that **compose**
+(`oneOf`/`allOf`/conditionals/`$ref` — legal since revision 2026-07-28 and
+harder to validate against than a flat object), and **non-object roots**, also
+newly legal. A non-object root is counted only where a root `type` is actually
+declared; an absent type is ambiguous, not evidence.
+
+The number is recomputed from the stored tools on every run rather than read
+back from the percentage each snapshot stores. The two are computed by
+different code in different modules — the shape that silently diverges — so the
+report compares them and states any disagreement instead of quietly picking
+one. It compares through the writer's own truncating formula, because a
+rounding difference is not a divergence and a false alarm on the headline is
+worse than none.
+
+**2. Reachability tiers.** "38 of 76 worked" and "38 worked, 18 require
+credentials, 0 are dead" are very different findings, and only the second is
+publishable. See the table below.
+
+**3. Protocol-version census.** Which revision servers actually report. A
+version taken from a negotiated session is a **floor, not a ceiling** — the
+server may support a newer revision than this client settled on — so the report
+says how many were *declared* (via `server/discover`) rather than negotiated.
+This also tells the collector-side work how much pre-2026-07-28 shape the SDK
+still has to read.
+
+Where a percentage rests on fewer than 10 servers the report says so in the
+rendered text, rather than presenting it as a population estimate.
+
+### Reachability tiers
+
+| Tier | Meaning |
+|---|---|
+| `ok` | `tools/list` returned a catalog — the only tier that yields a snapshot |
+| `discover_only` | `tools/list` refused, `server/discover` answered — identity and versions, no tool surface |
+| `auth_required` | refused with 401/403 or an auth challenge |
+| `unsupported` | answered, but rejected the method (`-32601`) or the protocol version |
+| `unreachable` | DNS/TLS/timeout/5xx — no answer at all |
+
+A `discover_only` server is **never** a drift-comparison candidate: discover
+carries no tools. It counts toward reachability and the version census only.
+
+### `server/discover` yield: zero, measured 2026-09-02
+
+Protocol revision 2026-07-28 makes `server/discover` mandatory **for servers**,
+and it is exempt from the stateful session requirement — one JSON-RPC POST, no
+initialize, no session id. That made it the cheapest candidate fix for the
+reachability ceiling, so the daily run now attempts it, unauthenticated, on
+every server that did not answer `tools/list`.
+
+**It yields nothing.** Across all 18 gated servers, zero answered: every one
+refuses at the HTTP layer with 401/403 before the method is ever dispatched.
+Verified independently with `curl` against Stripe, Linear and Notion.
+"Mandatory for servers" is not "reachable without credentials".
+
+This is a finding, not a gap, and it is reported explicitly every run —
+including the zero. It settles the cheap option, and leaves the corpus-widening
+choice between credentialed fetch (expensive, per-vendor, and arguably changes
+what the dataset measures) and publishing over a candidly stated denominator.
+That is a positioning call, not an engineering one.
 
 ## Widening the seed list
 
@@ -111,6 +186,18 @@ entries, so the existing list got a verdict on the same footing) → **45
 reachable, 70 auth_required, 2 dead**. Of the 70 refusals, 59 were full OAuth
 challenges.
 
+**Second run, 2026-09-02:** a registry sweep rather than a re-probe. Paging the
+official registry turned up **2,874 remote server URLs not already known here**;
+the 400 most recently updated were probed → **219 reachable, 168 auth_required,
+13 dead, 0 rejected by policy**. Of the 168 refusals, 143 were full OAuth
+challenges. Result: `data/probe/2026-09-02.json`.
+
+The reachable pool is far larger than the seed needs, which makes *selection*
+the interesting problem rather than *discovery*. Twenty were promoted (see
+"Current seed" above); the rest stay in the artifact. The pool's own
+`outputSchema` rate — 33% of reachable servers publish at least one — is
+recorded here so any future promotion can be checked against it for bias.
+
 ### Promotion is curated, not automatic
 
 Reachability gets a candidate reviewed; it does not get it watched. 39 were
@@ -138,8 +225,25 @@ slugs; the `-docs` suffix is not decoration, it says *which* of that vendor's
 servers is being watched, and docs servers are over-represented because they are
 what answers anonymously.
 
-Current seed: **56 entries — 31 vendor, 25 long-tail; 38 reachable, 18
-auth_required.**
+Current seed: **76 entries — 31 vendor, 45 long-tail.** With credentials
+attached, the Actions run surveys **67** of them and records 9 as
+`auth_required`; anonymously it is 58 and 18. Latest run: **18.62% outputSchema
+coverage — 156 of 838 tools across 67 servers.**
+The last 20 came from a 2026-09-02 sweep of the official MCP registry — 2,874
+unknown remote URLs found, 400 probed (`data/probe/2026-09-02.json`), 219
+anonymously reachable. They were chosen by registry recency, one per
+registrable domain so no single operator dominates, and **without looking at
+`outputSchema`**, which would bias the headline coverage number: the picked set
+declares it at 35% against the 33% pool rate.
+
+**Reachability is IP-dependent, and a laptop probe overstates it.** Two of the
+first twenty (`dubai-wealth-index`, `latzerus-lernbereich`) answered an
+anonymous `tools/list` from a residential IP and returned **403 to the GitHub
+Actions runner** on the very next run. That is IP gating, not credential
+gating: no secret would fix it, and a server that can never be snapshotted from
+CI contributes only a permanent `auth_required` row. Both were dropped the same
+day and replaced by the same neutral rule. Promotion should therefore be
+confirmed by a real Actions run, not by a local probe alone.
 
 ### The front door: submissions by issue
 

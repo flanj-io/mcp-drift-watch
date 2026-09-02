@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-Watching since **2026-08-24**, 9 calendar days · as of **2026-09-02** · classifier `github.com/flanj-io/collector`@v0.0.0-20260829134804-535cad808f3c · 56 candidate servers · 321 server-days stored · **827 classified changes** (173 BREAKING · 606 NON_BREAKING · 48 DESCRIPTION)
+Watching since **2026-08-24**, 9 calendar days · as of **2026-09-02** · classifier `github.com/flanj-io/collector`@v0.0.0-20260829134804-535cad808f3c · 76 candidate servers · 321 server-days stored · **827 classified changes** (173 BREAKING · 606 NON_BREAKING · 48 DESCRIPTION)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes
@@ -63,7 +63,49 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 
 Drift rate over the reported set: **827 classified changes across 278 server-days compared** (2.97 per server-day) · 23 of 278 server-days carried at least one change (8.27%) · 173 BREAKING · 606 NON_BREAKING · 48 DESCRIPTION.
 
-18 of 56 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 0 unreachable.
+## outputSchema coverage
+
+**19.19% of published MCP tools declare an `outputSchema`** — 113 of 589 tools, across 47 servers reachable in the latest run.
+
+| Measure | Tools | Share of all tools |
+|---|---:|---:|
+| declares an `outputSchema` | 113 | 19.19% |
+| declares a non-trivial `inputSchema` | 557 | 94.57% |
+| `outputSchema` composes (`oneOf`/`allOf`/conditionals/`$ref`) | 11 | 1.87% |
+| `outputSchema` has a non-object root | 0 | 0% |
+
+Counted over each server's latest snapshot, from the schema AS PUBLISHED. An `outputSchema` of `{}` is not counted as coverage: it constrains nothing. A non-object root is counted only where a root `type` is actually declared — an absent type is ambiguous, not evidence.
+
+## Reachability
+
+What the latest run could actually survey, without OAuth or per-vendor auth flows.
+
+| Tier | Servers | Meaning |
+|---|---:|---|
+| `ok` | 47 | `tools/list` returned a catalog — the only tier that yields a snapshot |
+| `discover_only` | 0 | `tools/list` refused, `server/discover` answered — identity and versions, no tool surface |
+| `auth_required` | 9 | refused with 401/403 or an auth challenge |
+| `unsupported` | 0 | answered, but rejected the method or the protocol version |
+| `unreachable` | 0 | DNS/TLS/timeout/5xx — no answer at all |
+| `unknown` | 20 | no status recorded for this entry in the latest run |
+
+`server/discover` (mandatory for servers under protocol revision 2026-07-28) was attempted on **0** servers that did not answer `tools/list`, and answered by **0** — but **29 server(s) did not answer `tools/list` in this run and were never probed**: the latest stored run predates the `server/discover` fallback. This figure only becomes a finding after the next daily run.
+
+## Protocol-version census
+
+What revision servers actually run, over the 47 servers that evidenced one (29 evidenced none).
+
+| Protocol revision | Servers | Share |
+|---|---:|---:|
+| `2025-11-25` | 21 | 44.68% |
+| `2026-07-28` | 12 | 25.53% |
+| `2025-06-18` | 11 | 23.4% |
+| `2025-03-26` | 2 | 4.26% |
+| `2024-11-05` | 1 | 2.13% |
+
+0 of 47 were DECLARED via `server/discover` `supportedVersions`; the rest are the version a session negotiated, which is a floor, not a ceiling — a server may support a newer revision than the one this client settled on.
+
+18 of 76 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 0 unreachable.
 9 of those 18 are snapshotted daily with credentials attached.
 
 Per-change evidence: `data/changes.jsonl` (one line per classified change: date, prev_date, server, class, rule, tool, field_path, before/after fragments). Machine-readable rollup: `data/summary.json`.

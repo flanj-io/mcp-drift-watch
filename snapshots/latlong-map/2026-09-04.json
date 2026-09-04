@@ -1,0 +1,741 @@
+{
+  "server": "latlong-map",
+  "url": "https://geocp.latlong.ai/mcp/",
+  "date": "2026-09-04",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "latlong-maps",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": true,
+  "toolCount": 3,
+  "outputSchemaCoveragePct": 66.66,
+  "tools": [
+    {
+      "description": "Return the server's capability matrix (supported map types, geo types, output formats, and classification methods).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "name": "get_capabilities",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_level_detection": {
+            "type": "boolean"
+          },
+          "available_indices": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "available_tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "classification_methods": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "default_output": {
+            "type": "string"
+          },
+          "geo_detection": {
+            "type": "boolean"
+          },
+          "geo_levels": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "guidance": {
+            "additionalProperties": false,
+            "properties": {
+              "allow_freeform": {
+                "type": "boolean"
+              },
+              "next_actions": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "arguments_from": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "tool": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "tool"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "next_steps_text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "next_actions",
+              "allow_freeform",
+              "next_steps_text"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "index_modes": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "map_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "output_formats": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "png_supported": {
+            "type": "boolean"
+          },
+          "stateless_only": {
+            "type": "boolean"
+          },
+          "svg_default": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "map_types",
+          "geo_levels",
+          "output_formats",
+          "default_output",
+          "classification_methods",
+          "available_indices",
+          "index_modes",
+          "geo_detection",
+          "auto_level_detection",
+          "svg_default",
+          "png_supported",
+          "stateless_only",
+          "available_tools"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "description": "Parse CSV or XLSX files into structured JSON data. Accepts raw CSV text, base64-encoded file content, or a local file path. For XLSX files with multiple sheets/tabs, returns the list of available sheets — you must then call again with the 'sheet' parameter specifying which tab to parse. Numbers are auto-detected and converted from strings. Usage: 1) Call parse_file with csv/file_base64/file_path, 2) If XLSX has multiple sheets, pick one and call again with 'sheet' specified, 3) Pass returned data to question_to_map or render_map.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "csv": {
+            "type": "string"
+          },
+          "file_base64": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "file_path": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "parse_file"
+    },
+    {
+      "description": "Render a geographic map from a question. Three ways to provide data:\n\n1. Question only (DB): {\"question\": \"ola sales in delhi ncr\"}\n2. File path: {\"question\": \"show total by pincode\", \"file_path\": \"/path/to/data.csv\", \"geo_column\": \"pincode\", \"value_column\": \"total\"}\n3. CSV inline: {\"question\": \"show sales\", \"csv\": \"state,sales\\nMaharashtra,500\", \"geo_column\": \"state\", \"value_column\": \"sales\"}\n\nIMPORTANT: When providing data (file_path/csv/data), ALWAYS specify geo_column and value_column.\nIf value_column is 'total' and doesn't exist in data, all numeric columns are summed automatically.\ngeo_column can be numeric (pincode=560049) — detected by column name.\nSupported geo types: state, district, pincode, rto, city, ac, pc.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "csv": {
+            "type": "string"
+          },
+          "data": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "detected_geo": {
+            "additionalProperties": false,
+            "properties": {
+              "column": {
+                "type": "string"
+              },
+              "confidence": {
+                "type": "number"
+              },
+              "geo_type": {
+                "type": "string"
+              },
+              "matched_count": {
+                "type": "integer"
+              },
+              "parent": {
+                "type": "string"
+              },
+              "total_count": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "column",
+              "geo_type",
+              "confidence",
+              "matched_count",
+              "total_count"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "enrich_with": {
+            "additionalProperties": false,
+            "properties": {
+              "columns": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "join_on": {
+                "type": "string"
+              },
+              "table": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "table",
+              "columns"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "file_path": {
+            "type": "string"
+          },
+          "geo_column": {
+            "type": "string"
+          },
+          "geo_level": {
+            "type": "string"
+          },
+          "output_format": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "render_params": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "style": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "table": {
+            "type": "string"
+          },
+          "value_column": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "type": "object"
+      },
+      "name": "question_to_map",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "aggregation_applied": {
+            "additionalProperties": false,
+            "properties": {
+              "aggregated_rows": {
+                "type": "integer"
+              },
+              "grouped_by": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "original_rows": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "original_rows",
+              "aggregated_rows",
+              "method",
+              "note"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "computed_data": {
+            "additionalProperties": false,
+            "properties": {
+              "columns": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "returned_rows": {
+                "type": "integer"
+              },
+              "rows": {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "sort_column": {
+                "type": "string"
+              },
+              "sort_order": {
+                "type": "string"
+              },
+              "total_rows": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "columns",
+              "rows",
+              "total_rows",
+              "returned_rows"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "guidance": {
+            "additionalProperties": false,
+            "properties": {
+              "allow_freeform": {
+                "type": "boolean"
+              },
+              "next_actions": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "arguments_from": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "tool": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "tool"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "next_steps_text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "next_actions",
+              "allow_freeform",
+              "next_steps_text"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "level_resolution": {
+            "additionalProperties": false,
+            "properties": {
+              "aggregations": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "columns": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": [
+                        "null",
+                        "array"
+                      ]
+                    },
+                    "dataset": {
+                      "type": "string"
+                    },
+                    "from_level": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "to_level": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "dataset",
+                    "from_level",
+                    "to_level",
+                    "method",
+                    "columns"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "alternatives": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "datasets": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "geo_col": {
+                      "type": "string"
+                    },
+                    "level": {
+                      "type": "string"
+                    },
+                    "rows": {
+                      "type": "integer"
+                    },
+                    "source": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "level",
+                    "geo_col",
+                    "rows"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "method": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "resolved_level": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "datasets",
+              "resolved_level",
+              "method"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "map": {
+            "additionalProperties": false,
+            "properties": {
+              "active_count": {
+                "type": "integer"
+              },
+              "dimensions": {
+                "additionalProperties": false,
+                "properties": {
+                  "height": {
+                    "type": "integer"
+                  },
+                  "width": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "width",
+                  "height"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "expires_at": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string"
+              },
+              "geo_scope": {
+                "type": "string"
+              },
+              "html_url": {
+                "type": "string"
+              },
+              "join_summary": {
+                "additionalProperties": false,
+                "properties": {
+                  "matched": {
+                    "type": "integer"
+                  },
+                  "total": {
+                    "type": "integer"
+                  },
+                  "unmatched": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "matched",
+                  "unmatched",
+                  "total"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "render_id": {
+                "type": "string"
+              },
+              "subtitle": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "total_count": {
+                "type": "integer"
+              },
+              "total_value": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "value_label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "format",
+              "render_id"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "mode": {
+            "type": "string"
+          },
+          "resolution_method": {
+            "type": "string"
+          },
+          "resolved_params": {
+            "additionalProperties": false,
+            "properties": {
+              "geo_column": {
+                "type": "string"
+              },
+              "geo_type": {
+                "type": "string"
+              },
+              "map_type": {
+                "type": "string"
+              },
+              "state_hint": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "style": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "value_column": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "map_type",
+              "geo_type",
+              "geo_column",
+              "value_column"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "usage": {
+            "additionalProperties": false,
+            "properties": {
+              "breakdown": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              "month_limit": {
+                "type": "integer"
+              },
+              "month_remaining": {
+                "type": "integer"
+              },
+              "month_used": {
+                "type": "integer"
+              },
+              "this_call": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "this_call",
+              "breakdown",
+              "month_used",
+              "month_limit",
+              "month_remaining"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

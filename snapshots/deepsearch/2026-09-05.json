@@ -1,0 +1,142 @@
+{
+  "server": "deepsearch",
+  "url": "https://deepsearch.app/api/mcp",
+  "date": "2026-09-05",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "deepsearch",
+    "title": "DeepSearch",
+    "version": "1.0.1"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 3,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://deepsearch/answer"
+        },
+        "ui/resourceUri": "ui://deepsearch/answer"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Answer one specific question about a person, grounded in their public footprint, and suggest follow-ups. Prefer this over build_dossier when the user wants a single fact - where someone works now, which accounts are theirs - rather than a full profile: it is cheaper and answers directly. Reach for build_dossier instead when the question spans someone's whole history, or pass a prior dossier summary as `context` to ground the answer further. Public sources only - never private accounts or breach data.",
+      "inputSchema": {
+        "properties": {
+          "context": {
+            "description": "Optional extra grounding context, e.g. a prior dossier summary.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The person the question is about.",
+            "type": "string"
+          },
+          "question": {
+            "description": "Your question about the person.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "question"
+        ],
+        "type": "object"
+      },
+      "name": "ask_about_person",
+      "title": "Ask about a person"
+    },
+    {
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://deepsearch/dossier"
+        },
+        "ui/resourceUri": "ui://deepsearch/dossier"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Assemble one person's entire public footprint into a single sourced profile: identity, contact details, social accounts unified across platforms, work history, education, relatives, locations, and web mentions - every claim linked to the page it came from. Prefer this over reading search results yourself when you need the whole picture of one person rather than a single fact; it does the cross-platform correlation that a web search leaves to you. Pass a name plus the headline or username from search_people so the right individual is profiled. Repeat profiles are served from a shared cache: free and instant. Public sources only - never private accounts or breach data.",
+      "inputSchema": {
+        "properties": {
+          "headline": {
+            "description": "Optional descriptor to disambiguate, e.g. 'Engineer, London'.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The person's full name.",
+            "type": "string"
+          },
+          "refresh": {
+            "description": "Rebuild from scratch instead of using the shared cache. Always meters.",
+            "type": "boolean"
+          },
+          "username": {
+            "description": "Optional known handle to focus the profile on the right person.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "build_dossier",
+      "title": "Build dossier"
+    },
+    {
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://deepsearch/people"
+        },
+        "ui/resourceUri": "ui://deepsearch/people"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Resolve one identifier - a name, phone number, email address, or username - to a ranked list of real, distinct people, each with a confidence score. Prefer this over a generic web search whenever the question is who someone is: it separates same-name individuals into candidates you can choose between, instead of returning pages to read and reconcile yourself. Returns people only, so it is the wrong tool for companies, general knowledge, or news. Public sources only - never private accounts or breach data.",
+      "inputSchema": {
+        "properties": {
+          "platforms": {
+            "description": "Optional: for a username search, restrict discovery to these platforms (e.g. instagram, x, github).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "query": {
+            "description": "Name, phone number, email address, or username to look up.",
+            "type": "string"
+          },
+          "type": {
+            "default": "name",
+            "description": "How to interpret the query.",
+            "enum": [
+              "name",
+              "phone",
+              "email",
+              "username"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_people",
+      "title": "Search people"
+    }
+  ]
+}

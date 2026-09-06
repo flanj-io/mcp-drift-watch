@@ -1,0 +1,148 @@
+{
+  "server": "brainiall-docs",
+  "url": "https://api.brainiall.com/mcp/documents/mcp",
+  "date": "2026-09-06",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "brainiall-documents",
+    "version": "3.4.7"
+  },
+  "listChangedDeclared": true,
+  "toolCount": 3,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Check Document Service"
+      },
+      "description": "Check whether document conversion and extraction are available.\n\nUse this before a workflow or when another document tool reports a\ntemporary availability problem. No document input is required.\n\nReturns:\n    A dictionary with status='healthy', or an actionable error object.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "check_document_service",
+      "title": "Check Document Service"
+    },
+    {
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Extract Document Fields"
+      },
+      "description": "Extract structured fields and full text from a document image.\n\nUse this for invoices, receipts, forms, and similar PNG or JPEG images\nwhen the agent needs named fields rather than Markdown. PDF input is\nintentionally rejected; use pdf_to_markdown for PDFs.\n\nReturns:\n    A dictionary containing request metadata, extracted fields, and text,\n    or an actionable error object on failure.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "doc_type": {
+            "default": "invoice",
+            "description": "Document type that guides field extraction, such as 'invoice' (default), 'receipt', or 'form'.",
+            "type": "string"
+          },
+          "image_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Base64-encoded PNG or JPEG bytes. Provide this or url, never both."
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Public URL pointing directly to a PNG or JPEG document image. Provide this or image_base64, never both."
+          }
+        },
+        "type": "object"
+      },
+      "name": "extract_document_fields",
+      "title": "Extract Document Fields"
+    },
+    {
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Convert PDF to Markdown"
+      },
+      "description": "Convert a PDF into readable Markdown for analysis and retrieval.\n\nUse this when an agent needs the text, headings, tables, and document\nstructure from a PDF. Supply exactly one source: a public URL or base64\nPDF bytes. The optional page range is useful for large documents.\n\nReturns:\n    Markdown text on success, or an actionable error object on failure.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "page_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional pages to convert, such as '1-5'. Omit to convert the entire PDF."
+          },
+          "pdf_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Base64-encoded PDF bytes. Provide this or url, never both."
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Public URL pointing directly to a PDF. Provide this or pdf_base64, never both."
+          }
+        },
+        "type": "object"
+      },
+      "name": "pdf_to_markdown",
+      "title": "Convert PDF to Markdown"
+    }
+  ]
+}

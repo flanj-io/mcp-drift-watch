@@ -1,0 +1,164 @@
+{
+  "server": "einvoicewiz",
+  "url": "https://einvoicewiz.com/mcp",
+  "date": "2026-09-11",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "einvoicewiz",
+    "version": "1.26.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 7,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "description": "Credits remaining and calls used for an API key.",
+      "inputSchema": {
+        "properties": {
+          "api_key": {
+            "default": "",
+            "title": "Api Key",
+            "type": "string"
+          }
+        },
+        "title": "check_creditsArguments",
+        "type": "object"
+      },
+      "name": "check_credits"
+    },
+    {
+      "description": "Your existing PDF invoice + invoice JSON → Factur-X / ZUGFeRD PDF/A-3 with embedded XML (1 credit).\n\n    pdf_base64: the original PDF, base64-encoded (max 15 MB). Returns {pdf_base64, cert_id, verify_url,\n    credits_left}. The output is validated (EN 16931 + PDF/A-3) before delivery; failures are not charged.",
+      "inputSchema": {
+        "properties": {
+          "api_key": {
+            "default": "",
+            "title": "Api Key",
+            "type": "string"
+          },
+          "invoice": {
+            "additionalProperties": true,
+            "title": "Invoice",
+            "type": "object"
+          },
+          "pdf_base64": {
+            "title": "Pdf Base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pdf_base64",
+          "invoice"
+        ],
+        "title": "create_facturx_pdfArguments",
+        "type": "object"
+      },
+      "name": "create_facturx_pdf"
+    },
+    {
+      "description": "Invoice JSON → validated EN 16931 CII XML (1 credit; failures free).\n\n    profile: \"en16931\" (Factur-X/ZUGFeRD data, B2B) or \"xrechnung\" (German public sector; needs\n    invoice.buyer_reference = Leitweg-ID and seller contact_email/contact_phone).\n    Invoice schema: see https://einvoicewiz.com/openapi.json  (required: invoice_number, issue_date,\n    currency, seller{name,country}, buyer{name,country}, lines[{name,qty,unit_price,vat_rate}]).\n    Returns {xml, validation, verify:{id,url}, credits_left}. On 422 the body lists the violated rules.",
+      "inputSchema": {
+        "properties": {
+          "api_key": {
+            "default": "",
+            "title": "Api Key",
+            "type": "string"
+          },
+          "invoice": {
+            "additionalProperties": true,
+            "title": "Invoice",
+            "type": "object"
+          },
+          "profile": {
+            "default": "en16931",
+            "title": "Profile",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoice"
+        ],
+        "title": "generate_einvoice_xmlArguments",
+        "type": "object"
+      },
+      "name": "generate_einvoice_xml"
+    },
+    {
+      "description": "Look up a verification certificate (EIW-…) — free, no key. Confirms which file hashes passed validation and when.",
+      "inputSchema": {
+        "properties": {
+          "cert_id": {
+            "title": "Cert Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cert_id"
+        ],
+        "title": "lookup_certificateArguments",
+        "type": "object"
+      },
+      "name": "lookup_certificate"
+    },
+    {
+      "description": "Create an einvoicewiz API key with 20 free credits (no card). The key is shown once — store it.",
+      "inputSchema": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "signupArguments",
+        "type": "object"
+      },
+      "name": "signup"
+    },
+    {
+      "description": "Validate a Factur-X / ZUGFeRD / XRechnung file (PDF or XML, base64) against EN 16931 + KOSIT + PDF/A (1 credit).\n\n    Returns the rule-level report {result:{status, errors[], warnings[], profile}, verify, credits_left}.\n    verify is set only when the file passed.",
+      "inputSchema": {
+        "properties": {
+          "api_key": {
+            "default": "",
+            "title": "Api Key",
+            "type": "string"
+          },
+          "file_base64": {
+            "title": "File Base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_base64"
+        ],
+        "title": "validate_einvoiceArguments",
+        "type": "object"
+      },
+      "name": "validate_einvoice"
+    },
+    {
+      "description": "Decision helper (free, no key): which e-invoice format a recipient needs and whether a plain PDF is still acceptable.",
+      "inputSchema": {
+        "properties": {
+          "recipient_country": {
+            "title": "Recipient Country",
+            "type": "string"
+          },
+          "recipient_is_public_authority": {
+            "default": false,
+            "title": "Recipient Is Public Authority",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recipient_country"
+        ],
+        "title": "which_format_do_i_needArguments",
+        "type": "object"
+      },
+      "name": "which_format_do_i_need"
+    }
+  ]
+}

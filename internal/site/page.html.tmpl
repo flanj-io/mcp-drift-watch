@@ -13,7 +13,9 @@
 <meta name="twitter:title" content="{{.Title}}">
 <meta name="twitter:description" content="{{.Description}}">
 <script type="application/ld+json">{{.JSONLD}}</script>
-{{end}}<link rel="preconnect" href="https://fonts.googleapis.com">
+{{end}}{{template "styles" .}}{{end}}
+
+{{define "styles"}}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
 <style>
@@ -352,7 +354,10 @@
   .finding[hidden] { display: none; }
   .finding:target { outline: var(--border-w) solid var(--accent); outline-offset: -2px; }
   .f-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-bottom: var(--border-w-hair) solid var(--rule-soft); }
-  .f-rule { font-family: var(--f-mono); font-size: 12px; color: var(--ink); }
+  .f-rule { font-family: var(--f-mono); font-size: 12px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+  .f-rule:hover { color: var(--accent); }
+  .e-server a { color: var(--ink); }
+  .e-server a:hover { color: var(--accent); }
   .f-why { font-size: 13px; color: var(--ink-soft); flex: 1 1 24ch; }
   .f-anchor { font-family: var(--f-mono); font-size: 12px; color: var(--ink-faint); margin-left: auto; text-decoration: none; padding: 0 4px; }
   .f-anchor:hover { color: var(--accent); }
@@ -468,6 +473,27 @@
   .method ul { margin: 0; padding-left: 20px; color: var(--ink-soft); font-size: 15px; }
   .method b { color: var(--ink); }
 
+  /* ---- server sheet + glossary ---- */
+  .sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--border-w); background: var(--rule); border: var(--border-w) solid var(--rule); }
+  .sheet .fact { flex: none; }
+  .sheet .fact .v { font-size: var(--text-lg); }
+  .sheet .fact .v.small { font-size: 12.5px; word-break: break-all; font-weight: var(--weight-regular); }
+  .crumb { font-family: var(--f-mono); font-size: var(--text-xs); letter-spacing: .06em; color: var(--ink-faint); margin: 0 0 10px; }
+  .crumb a { color: var(--ink-soft); }
+  .inventory td.desc { white-space: normal; color: var(--ink-soft); font-size: 13px; min-width: 24ch; }
+  .glossary { display: flex; flex-direction: column; gap: 12px; }
+  .rule { background: var(--surface); border: var(--border-w) solid var(--rule); border-left: var(--border-w-stripe) solid var(--rule); padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 80px; }
+  .rule.s-breaking { border-left-color: var(--sev-breaking); }
+  .rule.s-warning { border-left-color: var(--sev-warning); }
+  .rule.s-info { border-left-color: var(--sev-info); }
+  .rule:target { outline: var(--border-w) solid var(--accent); outline-offset: -2px; }
+  .rule h3 { font-family: var(--f-mono); font-size: var(--text-md); font-weight: var(--weight-semibold); letter-spacing: 0; text-transform: none; color: var(--ink); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .rule p { margin: 0; font-size: 14.5px; color: var(--ink-soft); max-width: 80ch; }
+  .rule p b { color: var(--ink); }
+  .example { border: var(--border-w-hair) solid var(--rule-soft); padding: 10px 12px; font-size: 13px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 6px; }
+  .example .k { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+  .example .frag { display: inline-block; white-space: normal; word-break: break-all; }
+
   /* ---- add-a-server capture ---- */
   .capture { border: var(--border-w) solid var(--rule); background: var(--surface); padding: 18px 22px; display: flex; flex-direction: column; gap: var(--space-2); scroll-margin-top: 80px; }
   .capture:target { outline: var(--border-w-stripe) solid var(--accent); outline-offset: 0; }
@@ -531,7 +557,7 @@
 <article class="finding s-{{.Severity}}" id="{{.Anchor}}" data-sev="{{.Severity}}" data-rule="{{.Rule}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-q="{{.Server}} {{.Operator}} {{.Tool}} {{.Rule}} {{.FieldPath}}">
   <div class="f-head">
     <span class="chip s-{{.Severity}}"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Severity}}<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>
-    <span class="f-rule">{{.Rule}}</span>
+    <a class="f-rule" href="{{$.Base}}rules/#{{.Rule}}">{{.Rule}}</a>
     {{if .Consequence}}<span class="f-why">{{.Consequence}}</span>{{end}}
     {{if .Authed}}<span class="chip is-cred" title="This server answers tools/list only with a credential attached, so this finding cannot be reproduced anonymously.">credentialed</span>{{end}}
     <a class="f-anchor" href="#{{.Anchor}}" aria-label="Link to this finding">#</a>
@@ -569,11 +595,9 @@
 </article>
 {{end}}
 
-{{define "body"}}
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="hxbolt" viewBox="0 0 24 24"><polygon points="22,12 17,20.7 7,20.7 2,12 7,3.3 17,3.3" style="fill:var(--l,var(--accent-bolt));stroke:var(--ink)" stroke-width="1.5"></polygon><polygon points="16.5,12 14.25,15.9 9.75,15.9 7.5,12 9.75,8.1 14.25,8.1" style="fill:currentColor;stroke:var(--ink)" stroke-width="1.5"></polygon></symbol></svg>
-<header class="topbar">
+{{define "topbar"}}<header class="topbar">
   <div class="topbar-in">
-    <a class="lockup" href="#top" aria-label="Flanj — top of page">
+    <a class="lockup" href="{{.Base}}#top" aria-label="Flanj — top of page">
       <svg width="34" height="34" viewBox="0 0 512 512" fill="none" aria-hidden="true" focusable="false">
         <defs><linearGradient id="tbCu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0b077"></stop><stop offset="0.55" stop-color="#a86b2d"></stop><stop offset="1" stop-color="#7d4e1f"></stop></linearGradient></defs>
         <path d="M15 376.5H106M106 376.5V346.5H166.5M106 376.5V407H166.5M166.5 346.5V407M166.5 346.5V286H106V226H166.5V165.5M166.5 407V435.5H227V256.25V77H166.5V105.5M15 136H106M106 136V165.5H166.5M106 136V105.5H166.5M166.5 165.5V105.5M498 136H407M407 136V165.5H346.5M407 136V105.5H346.5M346.5 165.5V105.5M346.5 165.5V226H407V286H346.5V346.5M346.5 105.5V77H286V136M498 376.5H407M407 376.5V346.5H346.5M407 376.5V407H346.5M346.5 346.5V407M346.5 407V435.5H286V376.5M286 136H227M286 136V376.5M286 376.5H227" style="stroke:var(--logo-steel)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -585,7 +609,34 @@
     <span class="host">drift.flanj.io &middot; daily contract watch</span>
     <button class="tbtn" id="themeflip" type="button" aria-label="Switch to dark theme" aria-pressed="false">dark</button>
   </div>
-</header>
+</header>{{end}}
+
+{{define "theme-script"}}  var flip = document.getElementById('themeflip');
+  if (flip) {
+    // The served markup stamps light. Dark is only ever a stored choice made
+    // with this button (storage key flanj.theme); the OS scheme is not
+    // consulted, so the page renders as published unless the reader asks.
+    var theme = 'light';
+    try { if (localStorage.getItem('flanj.theme') === 'dark') theme = 'dark'; } catch (e) {}
+    function apply() {
+      document.documentElement.setAttribute('data-flanj-theme', theme);
+      var next = theme === 'dark' ? 'light' : 'dark';
+      flip.textContent = next;
+      flip.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+      flip.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+    }
+    apply();
+    flip.addEventListener('click', function () {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('flanj.theme', theme); } catch (e) {}
+      apply();
+    });
+  }
+{{end}}
+
+{{define "body"}}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="hxbolt" viewBox="0 0 24 24"><polygon points="22,12 17,20.7 7,20.7 2,12 7,3.3 17,3.3" style="fill:var(--l,var(--accent-bolt));stroke:var(--ink)" stroke-width="1.5"></polygon><polygon points="16.5,12 14.25,15.9 9.75,15.9 7.5,12 9.75,8.1 14.25,8.1" style="fill:currentColor;stroke:var(--ink)" stroke-width="1.5"></polygon></symbol></svg>
+{{template "topbar" .}}
 
 <main class="wrap" id="top">
   <header class="masthead">
@@ -615,6 +666,7 @@
       <a class="tab" href="#reachability">Reachability</a>
       <a class="tab" href="#protocol">Protocol</a>
       <a class="tab" href="#method">Method</a>
+      <a class="tab" href="rules/">Rules</a>
       <a class="tab" href="#add-server">Add a server</a>
     </nav>
   </header>
@@ -724,7 +776,7 @@
       <details class="event{{if gt .Breaking 0}} has-breaking{{end}}{{if gt .Wording 0}} has-warning{{end}}" id="{{.Anchor}}" data-auth="{{if .Authed}}1{{else}}0{{end}}">
         <summary>
           <span class="e-date">{{.PrevDate}} &rarr; {{.Date}}</span>
-          <span class="e-server">{{.Operator}}<small>{{.Server}}</small></span>
+          <span class="e-server"><a href="{{$.Base}}s/{{.Server}}/">{{.Operator}}</a><small>{{.Server}}</small></span>
           {{if .Kind}}<span class="chip is-kind">{{.Kind}}</span>{{end}}
           {{if .Authed}}<span class="chip is-cred">credentialed</span>{{end}}
           <span class="e-counts">
@@ -793,7 +845,7 @@
           {{range .Servers}}
           <tr{{if gt .RowsBreaking 0}} class="has-hot"{{end}} data-q="{{.Server}} {{.Operator}}" data-kind="{{.Kind}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-changed="{{if gt .Events 0}}1{{else}}0{{end}}"
               data-server="{{.Server}}" data-operator="{{.Operator}}" data-tools="{{.Tools}}" data-days="{{.DaysObserved}}" data-cdays="{{.ComparisonDays}}" data-events="{{.Events}}" data-breaking="{{.RowsBreaking}}" data-wording="{{.RowsWording}}" data-coverage="{{if gt .CoverageD 0}}{{.CoverageN}}{{else}}-1{{end}}" data-protocol="{{.ProtocolVersion}}">
-            <td class="name"><a href="{{.URL}}" title="{{.URL}}">{{.Server}}</a><span class="endpoint" title="{{.URL}}">{{.URL}}</span>{{if .Probe}}<details class="probe"><summary>probe</summary><pre>{{.Probe}}</pre></details>{{end}}</td>
+            <td class="name"><a href="{{$.Base}}s/{{.Server}}/">{{.Server}}</a><a class="endpoint" href="{{.URL}}" title="{{.URL}}">{{.URL}}</a>{{if .Probe}}<details class="probe"><summary>probe</summary><pre>{{.Probe}}</pre></details>{{end}}</td>
             <td>{{if .Operator}}{{.Operator}}{{else}}&mdash;{{end}}</td>
             <td>{{if .Kind}}<span class="chip is-kind">{{.Kind}}</span>{{else}}&mdash;{{end}}</td>
             <td>{{if .Authed}}<span class="chip is-cred">credentialed</span>{{else}}<span class="tier">anonymous</span>{{end}}</td>
@@ -961,28 +1013,7 @@
 
 <script>
 (function () {
-  var flip = document.getElementById('themeflip');
-  if (flip) {
-    // The served markup stamps light. Dark is only ever a stored choice made
-    // with this button (storage key flanj.theme); the OS scheme is not
-    // consulted, so the page renders as published unless the reader asks.
-    var theme = 'light';
-    try { if (localStorage.getItem('flanj.theme') === 'dark') theme = 'dark'; } catch (e) {}
-    function apply() {
-      document.documentElement.setAttribute('data-flanj-theme', theme);
-      var next = theme === 'dark' ? 'light' : 'dark';
-      flip.textContent = next;
-      flip.setAttribute('aria-label', 'Switch to ' + next + ' theme');
-      flip.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
-    }
-    apply();
-    flip.addEventListener('click', function () {
-      theme = theme === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem('flanj.theme', theme); } catch (e) {}
-      apply();
-    });
-  }
-
+{{template "theme-script" .}}
   var lists = {};
 
   // One controller for every list: filter first, then paginate what survived.
@@ -1174,6 +1205,200 @@
   window.addEventListener('afterprint', function () {
     Array.prototype.slice.call(document.querySelectorAll('details')).forEach(function (d, i) { d.open = wasOpen[i]; });
   });
+})();
+</script>
+{{end}}
+
+{{define "server-head"}}<title>{{.Server.Title}}</title>
+{{if .Public}}<meta name="robots" content="index,follow">{{else}}<meta name="robots" content="noindex,nofollow">{{end}}
+<meta name="description" content="{{.Server.Description}}">
+<link rel="canonical" href="{{.Canonical}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Flanj">
+<meta property="og:title" content="{{.Server.Title}}">
+<meta property="og:description" content="{{.Server.Description}}">
+<meta property="og:url" content="{{.Canonical}}">
+{{template "styles" .}}{{end}}
+
+{{define "server-body"}}{{$s := .Server}}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="hxbolt" viewBox="0 0 24 24"><polygon points="22,12 17,20.7 7,20.7 2,12 7,3.3 17,3.3" style="fill:var(--l,var(--accent-bolt));stroke:var(--ink)" stroke-width="1.5"></polygon><polygon points="16.5,12 14.25,15.9 9.75,15.9 7.5,12 9.75,8.1 14.25,8.1" style="fill:currentColor;stroke:var(--ink)" stroke-width="1.5"></polygon></symbol></svg>
+{{template "topbar" .}}
+<main class="wrap" id="top">
+  <header class="masthead">
+    <p class="crumb"><a href="{{.Base}}">drift.flanj.io</a> / <a href="{{.Base}}#servers">servers</a> / {{$s.Row.Server}}</p>
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>Server sheet &middot; {{$s.Row.Kind}}{{if $s.Row.Authed}} &middot; credentialed{{else}} &middot; anonymous{{end}}</span></p>
+    <h1>{{if $s.Row.Operator}}{{$s.Row.Operator}}{{else}}{{$s.Row.Server}}{{end}} <span class="mono" style="font-size:.5em;font-weight:400">{{$s.Row.Server}}</span></h1>
+    {{if not .Public}}<p class="private">Preview &middot; not yet announced, excluded from search</p>{{end}}
+    <p class="lede">{{len $s.Events}} change event{{if ne (len $s.Events) 1}}s{{end}} over {{$s.Row.ComparisonDays}} comparison days: <b>{{$s.Breaking}}</b> breaking and <b>{{$s.Wording}}</b> wording findings, each with the two contracts as served behind it.</p>
+    <p class="meta">
+      <span>watched since {{.FirstDate}}</span>
+      <span>as of {{.AsOfDate}}</span>
+      <span>{{$s.Row.DaysObserved}} days observed</span>
+      <span>{{$s.Row.ComparisonDays}} comparison days</span>
+      <span>{{if $s.SnapshotKey}}latest snapshot {{$s.SnapshotKey}}{{end}}</span>
+    </p>
+  </header>
+
+  <section id="sheet" aria-labelledby="h-sheet">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>01 / the server</span></p>
+    <h2 id="h-sheet">What the watch knows about it.</h2>
+    <div class="sheet">
+      <div class="fact"><span class="v small"><a href="{{$s.Row.URL}}">{{$s.Row.URL}}</a></span><span class="k">endpoint</span></div>
+      <div class="fact"><span class="v">{{if $s.Row.Operator}}{{$s.Row.Operator}}{{else}}&mdash;{{end}}</span><span class="k">operator</span></div>
+      <div class="fact"><span class="v">{{if $s.Row.Kind}}{{$s.Row.Kind}}{{else}}&mdash;{{end}}</span><span class="k">kind</span></div>
+      <div class="fact"><span class="v">{{if $s.Row.Authed}}credentialed{{else}}anonymous{{end}}</span><span class="k">auth posture</span></div>
+      <div class="fact"><span class="v">{{$s.Row.Tools}}</span><span class="k">tools listed</span></div>
+      <div class="fact"><span class="v">{{$s.Row.DaysObserved}}</span><span class="k">days observed</span></div>
+      <div class="fact"><span class="v">{{if $s.Row.ProtocolVersion}}{{$s.Row.ProtocolVersion}}{{else}}&mdash;{{end}}</span><span class="k">MCP revision &middot; floor, not ceiling</span></div>
+      <div class="fact"><span class="v">{{if gt $s.Row.CoverageD 0}}{{$s.Row.CoverageN}} / {{$s.Row.CoverageD}}{{else}}&mdash;{{end}}</span><span class="k">outputSchema declared</span></div>
+    </div>
+    {{if $s.Row.Authed}}
+    <p class="note">This server answers <code>tools/list</code> only with a credential attached, so its findings cannot be reproduced anonymously; the watch attaches the credential the operator documents for machine access.</p>
+    {{else if $s.Row.Probe}}
+    <p class="note">Anonymous: the same call the watch makes, minus <code>initialize</code>. A server that answers &ldquo;session required&rdquo; insists on <code>initialize</code> first and is alive.</p>
+    <details class="probe" open><summary>probe</summary><pre>{{$s.Row.Probe}}</pre></details>
+    {{end}}
+  </section>
+
+  <section id="timeline" aria-labelledby="h-timeline">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>02 / event timeline &mdash; every event, expanded</span></p>
+    <h2 id="h-timeline">{{len $s.Events}} change event{{if ne (len $s.Events) 1}}s{{end}}, newest first.</h2>
+    {{if $s.Events}}
+    <div class="events">
+      {{range $s.Events}}
+      <details class="event{{if gt .Breaking 0}} has-breaking{{end}}{{if gt .Wording 0}} has-warning{{end}}" id="{{.Anchor}}" open>
+        <summary>
+          <span class="e-date">{{.PrevDate}} &rarr; {{.Date}}</span>
+          <span class="e-counts">
+            {{if gt .Breaking 0}}<span class="chip s-breaking"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Breaking}} breaking<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
+            {{if gt .Wording 0}}<span class="chip s-warning"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Wording}} wording<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
+            <span class="e-tools">{{.Tools}} tool{{if ne .Tools 1}}s{{end}}</span>
+          </span>
+        </summary>
+        <div class="e-body">
+          <div class="e-line">{{range .RuleCounts}}<span><b>{{.Count}}</b> {{.Rule}}</span>{{end}}<span>as served: <a href="{{$.Base}}snapshots/{{.Server}}/{{.PrevKey}}.json">{{.PrevKey}}</a> &rarr; <a href="{{$.Base}}snapshots/{{.Server}}/{{.Key}}.json">{{.Key}}</a></span><span><a href="{{$.Base}}#{{.Anchor}}">on the index</a></span></div>
+          {{range .Rows}}{{template "finding" (finding . $.Page)}}{{end}}
+        </div>
+      </details>
+      {{end}}
+    </div>
+    {{else}}
+    <p class="note">No breaking or wording change recorded for this server yet.</p>
+    {{end}}
+  </section>
+
+  <section id="tools" aria-labelledby="h-tools">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>03 / tool inventory{{if $s.SnapshotKey}} &middot; as served on {{$s.SnapshotKey}}{{end}}</span></p>
+    {{if $s.ToolsKnown}}
+    <h2 id="h-tools">{{len $s.Tools}} tool{{if ne (len $s.Tools) 1}}s{{end}} in the latest contract.</h2>
+    <p class="note">From <a href="{{$.Base}}snapshots/{{$s.Row.Server}}/{{$s.SnapshotKey}}.json">the snapshot as served</a>; descriptions shortened to their first sentence. &ldquo;Changes&rdquo; counts this server&rsquo;s findings on the tool.</p>
+    <div class="table-scroll">
+      <table class="inventory">
+        <caption class="vh">Tools in the latest snapshot with their input property counts, outputSchema declaration and finding counts</caption>
+        <thead><tr><th scope="col">Tool</th><th scope="col">Description</th><th scope="col" class="num">Inputs</th><th scope="col" class="num">Required</th><th scope="col">outputSchema</th><th scope="col">Annotations</th><th scope="col" class="num">Changes</th></tr></thead>
+        <tbody>
+          {{range $s.Tools}}
+          <tr>
+            <td class="name">{{.Name}}</td>
+            <td class="desc">{{.Description}}</td>
+            <td class="num">{{.Inputs}}</td>
+            <td class="num">{{.Required}}</td>
+            <td>{{if .HasOutput}}<span class="chip is-ok">declared</span>{{else}}<span class="tier">none</span>{{end}}</td>
+            <td class="mono">{{range $i, $a := .Annotations}}{{if $i}} &middot; {{end}}{{$a}}{{end}}</td>
+            <td class="num{{if eq .Changes 0}} zero{{end}}">{{.Changes}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    <h2 id="h-tools">No snapshot on disk to list.</h2>
+    {{end}}
+  </section>
+</main>
+<footer class="sitefoot">
+  <div class="footin">
+    <p>Part of the <a href="{{.Base}}">Flanj Daily MCP Contract Drift Watch</a>. Every finding above was classified by the Flanj collector&rsquo;s contract-diff package &mdash; <a href="https://github.com/flanj-io/collector">flanj-io/collector</a>, <code>contract/diff</code>, pinned at <code>{{.ClassifierVersion}}</code>; the rule ids are explained in the <a href="{{.Base}}rules/">glossary</a>.</p>
+    <div class="crosslink"><span>A <b>Flanj</b> dataset{{if .Public}} &mdash; <a href="https://flanj.io">flanj.io</a>{{end}}</span><span>Sheet &middot; {{$s.Row.Server}}</span></div>
+  </div>
+</footer>
+<script>
+(function () {
+{{template "theme-script" .}}
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('.copy') : null;
+    if (!btn || !navigator.clipboard) return;
+    navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function () {
+      btn.setAttribute('data-done', '1'); btn.textContent = 'copied';
+      setTimeout(function () { btn.removeAttribute('data-done'); btn.textContent = 'copy JSON'; }, 1600);
+    });
+  });
+})();
+</script>
+{{end}}
+
+{{define "rules-head"}}<title>{{.Rules.Title}}</title>
+{{if .Public}}<meta name="robots" content="index,follow">{{else}}<meta name="robots" content="noindex,nofollow">{{end}}
+<meta name="description" content="{{.Rules.Description}}">
+<link rel="canonical" href="{{.Canonical}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Flanj">
+<meta property="og:title" content="{{.Rules.Title}}">
+<meta property="og:description" content="{{.Rules.Description}}">
+<meta property="og:url" content="{{.Canonical}}">
+{{template "styles" .}}{{end}}
+
+{{define "rules-body"}}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="hxbolt" viewBox="0 0 24 24"><polygon points="22,12 17,20.7 7,20.7 2,12 7,3.3 17,3.3" style="fill:var(--l,var(--accent-bolt));stroke:var(--ink)" stroke-width="1.5"></polygon><polygon points="16.5,12 14.25,15.9 9.75,15.9 7.5,12 9.75,8.1 14.25,8.1" style="fill:currentColor;stroke:var(--ink)" stroke-width="1.5"></polygon></symbol></svg>
+{{template "topbar" .}}
+<main class="wrap" id="top">
+  <header class="masthead">
+    <p class="crumb"><a href="{{.Base}}">drift.flanj.io</a> / rules</p>
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>Glossary &middot; the classifier&rsquo;s rule ids</span></p>
+    <h1>Rules</h1>
+    {{if not .Public}}<p class="private">Preview &middot; not yet announced, excluded from search</p>{{end}}
+    <p class="lede">Every rule id the classifier can emit, the class it emits, what triggers it and what it means for a caller &mdash; with one worked example from the record where one exists. The ids and classes belong to the Flanj collector&rsquo;s <code>contract/diff</code> package; this page explains them and re-interprets none.</p>
+    <p class="meta"><span>{{len .Rules.Entries}} rules</span><span>classifier {{.ClassifierModule}}@{{.ClassifierVersion}}</span><span>as of {{.AsOfDate}}</span></p>
+  </header>
+  <section id="glossary" aria-labelledby="h-glossary">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>01 / rules, in the order the classifier declares them</span></p>
+    <h2 id="h-glossary">Operations, inputs, outputs, wording.</h2>
+    <p class="note"><b>breaking</b> can break a caller already in production; <b>warning</b> &mdash; called wording on the index &mdash; changes the description an agent steers on; <b>info</b> is additive and is stored and counted but not reported on the index.</p>
+    <div class="glossary">
+      {{range .Rules.Entries}}
+      <article class="rule s-{{.Severity}}" id="{{.ID}}">
+        <h3><span>{{.ID}}</span>
+          <span class="chip s-{{.Severity}}"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Severity}}<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>
+          <span class="tier">{{.Class}}</span>
+          {{if .Reported}}<span class="e-tools">{{.Count}} row{{if ne .Count 1}}s{{end}} on the index</span>{{else}}<span class="e-tools">stored, not reported</span>{{end}}
+          <a class="f-anchor" href="#{{.ID}}" aria-label="Link to this rule">#</a>
+        </h3>
+        <p><b>Triggers when</b> {{.Trigger}}</p>
+        <p><b>Consequence.</b> {{.Consequence}}</p>
+        {{if .Example}}{{with .Example}}
+        <div class="example">
+          <span class="k">worked example &middot; {{.Operator}} &middot; {{.Date}} &middot; <a href="{{$.Base}}#{{.Anchor}}">{{.Anchor}}</a></span>
+          <span><code>{{.Tool}}</code>{{if .FieldPath}} &middot; <code>{{.FieldPath}}</code>{{end}}</span>
+          {{if .DescDiff}}<div class="worddiff" style="margin:0">{{range .DescDiff}}{{if eq .Op "eq"}}{{.Text}} {{else if eq .Op "del"}}<del>{{.Text}}</del> {{else if eq .Op "ins"}}<ins>{{.Text}}</ins> {{else}}<span class="gap">[&hellip;]</span> {{end}}{{end}}</div>
+          {{else}}<span>{{if .BeforeShort}}<span class="frag was">{{.BeforeShort}}</span>{{else}}<span class="tier">absent</span>{{end}} <span class="arrow">&ne;</span> {{if .AfterShort}}<span class="frag now">{{.AfterShort}}</span>{{else}}<span class="tier">absent</span>{{end}}</span>{{end}}
+        </div>
+        {{end}}{{else}}
+        <div class="example"><span class="k">worked example</span><span>{{if .Reported}}No row under this rule in the record yet.{{else}}Additive: rows under this rule are in <a href="{{$.Base}}changes.jsonl">changes.jsonl</a>, not on the index.{{end}}</span></div>
+        {{end}}
+      </article>
+      {{end}}
+    </div>
+  </section>
+</main>
+<footer class="sitefoot">
+  <div class="footin">
+    <p>Part of the <a href="{{.Base}}">Flanj Daily MCP Contract Drift Watch</a>. The vocabulary is the collector&rsquo;s &mdash; <a href="https://github.com/flanj-io/collector">flanj-io/collector</a>, <code>contract/diff</code>, pinned at <code>{{.ClassifierVersion}}</code> &mdash; and is also published as <a href="{{.Base}}rules.json"><code>rules.json</code></a>.</p>
+    <div class="crosslink"><span>A <b>Flanj</b> dataset{{if .Public}} &mdash; <a href="https://flanj.io">flanj.io</a>{{end}}</span><span>Sheet &middot; rules</span></div>
+  </div>
+</footer>
+<script>
+(function () {
+{{template "theme-script" .}}
 })();
 </script>
 {{end}}

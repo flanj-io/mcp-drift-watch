@@ -14,7 +14,9 @@ package site
 import (
 	"bufio"
 	"bytes"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -167,6 +169,25 @@ type Finding struct {
 	// Sequence is the values in observation order: the first Before, then each
 	// After. Set only when Observations > 1.
 	Sequence []string
+	// Anchor is the row's stable id: f-<server>-<date>-<8 hex of the row key>.
+	// Deterministic across renders, so a link to a finding keeps resolving
+	// as the record grows.
+	Anchor string
+	// Key and PrevKey are the two snapshot keys the row was classified
+	// between — the later observation and the earlier one — and Snapshot /
+	// PrevSnapshot the published paths of those two contracts as served.
+	Key, PrevKey           string
+	Snapshot, PrevSnapshot string
+	// BeforeValue, AfterValue and SequenceValues are the raw fragments behind
+	// Before, After and Sequence, for the JSON export.
+	BeforeValue, AfterValue any
+	SequenceValues          []any
+	// Authed marks a finding from a server the watch reaches only with a
+	// credential: a reader cannot reproduce it anonymously.
+	Authed bool
+	// Consequence is the rule's one-sentence consequence for a caller, from
+	// the page's rule table; "" for an id the table does not know.
+	Consequence string
 	// LatestTime is the time of day of the last observation in the row, "16:41",
 	// when the day held more than one. Empty otherwise — the date is already on
 	// the row, and repeating it reads as two different dates.
@@ -185,6 +206,22 @@ func (l changeLine) obsKey() string {
 		return l.ObservedAt
 	}
 	return l.Date
+}
+
+// prevKey is the observation a line was classified AGAINST.
+func (l changeLine) prevKey() string {
+	if l.PrevObservedAt != "" {
+		return l.PrevObservedAt
+	}
+	return l.PrevDate
+}
+
+// anchorFor derives the row's id from its key: readable prefix, then eight
+// hex characters of a hash over the whole key so that two fields of one
+// server on one day never collide.
+func anchorFor(k rowKey) string {
+	sum := sha256.Sum256([]byte(k.server + "\x00" + k.date + "\x00" + k.tool + "\x00" + k.path))
+	return "f-" + k.server + "-" + k.date + "-" + hex.EncodeToString(sum[:4])
 }
 
 // timeOfDay renders the clock part of an observation key ("2026-08-28T164100Z"
@@ -234,7 +271,12 @@ type ServerRow struct {
 	URL    string
 	// Tier is vendor | long-tail, from servers.yaml. A reader judges the table
 	// by whether the names on it mean anything, so it is shown, not implied.
-	Tier         string
+	Tier string
+	// Authed marks a server the daily run reaches only with a credential
+	// attached. Probe is the anonymous check for the others — empty when
+	// Authed, because a bare curl would only reproduce the refusal.
+	Authed       bool
+	Probe        string
 	DaysObserved int
 	// ComparisonPairs counts observation transitions; ComparisonDays counts
 	// the DAYS that carried a comparison. They differ only where a day was
@@ -255,6 +297,9 @@ type RuleCount struct {
 	Count int
 	Class string
 	Pct   float64 // share of all findings, for the distribution bar
+	// Consequence is the rule's one-sentence consequence for a caller, or
+	// "" for an id the page's table does not know.
+	Consequence string
 }
 
 // Concentration names the server responsible for the largest share of
@@ -383,6 +428,10 @@ type Page struct {
 	Coverage CoverageTotals
 	Versions []VersionRow
 
+	// Base prefixes every link to a published file (snapshots, exports). ""
+	// for the index page at the site root; a page in a subdirectory sets it.
+	Base string
+
 	// Public is the pre-launch switch, supplied by the caller rather than the
 	// data: false emits noindex,nofollow and withholds the flanj.io cross-link,
 	// true flips both. Launch is a repository-variable change, not a code change.
@@ -474,6 +523,19 @@ func (p *Page) JSONLD() (template.JS, error) {
 			"the schema as published.",
 		"variableMeasured": measured,
 	}
+	// The files published beside the page, so the Dataset is downloadable in
+	// the sense structured data means it and not only described.
+	var dist []any
+	for _, e := range exports {
+		dist = append(dist, map[string]any{
+			"@type":          "DataDownload",
+			"name":           e.Path,
+			"contentUrl":     p.SiteURL + e.Path,
+			"encodingFormat": e.Format,
+			"description":    e.Description,
+		})
+	}
+	doc["distribution"] = dist
 	if p.FirstDate != "" && p.AsOfDate != "" {
 		doc["temporalCoverage"] = p.FirstDate + "/" + p.AsOfDate
 	}
@@ -586,8 +648,12 @@ func Build(root string) (*Page, error) {
 		if days == 0 {
 			days = s.ComparisonPairs
 		}
+		probe := ""
+		if !s.Authed {
+			probe = probeCommand(s.URL)
+		}
 		p.Servers = append(p.Servers, ServerRow{
-			Server: s.Server, URL: s.URL, Tier: tiers[s.Server],
+			Server: s.Server, URL: s.URL, Tier: tiers[s.Server], Authed: s.Authed, Probe: probe,
 			DaysObserved: s.DaysObserved, ComparisonPairs: s.ComparisonPairs,
 			ComparisonDays: days,
 			Breaking:       s.ChangesByClass["BREAKING"],
@@ -628,9 +694,10 @@ func Build(root string) (*Page, error) {
 	// first matters — a server that refused the latest run still has history
 	// in the record, and a row from it would otherwise reach the feed while
 	// its server is absent from the table.
-	reportedServer := map[string]bool{}
+	reportedServer, authed := map[string]bool{}, map[string]bool{}
 	for _, row := range p.Servers {
 		reportedServer[row.Server] = true
+		authed[row.Server] = row.Authed
 	}
 	var signal []changeLine
 	for _, l := range changes {
@@ -686,7 +753,9 @@ func Build(root string) (*Page, error) {
 			continue
 		}
 		emitted[k] = true
-		all = append(all, foldRow(k, groups[k]))
+		f := foldRow(k, groups[k])
+		f.Authed = authed[k.server]
+		all = append(all, f)
 	}
 	for i := range all {
 		p.ComparisonsCollapsed += all[i].Observations - 1
@@ -734,7 +803,11 @@ func Build(root string) (*Page, error) {
 		if p.FindingsTotal > 0 {
 			pct = round2(100 * float64(n) / float64(p.FindingsTotal))
 		}
-		p.Rules = append(p.Rules, RuleCount{Rule: rule, Count: n, Class: ruleClass[rule], Pct: pct})
+		rc := RuleCount{Rule: rule, Count: n, Class: ruleClass[rule], Pct: pct}
+		if r, ok := ruleByID(rule); ok {
+			rc.Consequence = r.Consequence
+		}
+		p.Rules = append(p.Rules, rc)
 	}
 	sort.SliceStable(p.Rules, func(i, j int) bool {
 		if p.Rules[i].Count != p.Rules[j].Count {
@@ -802,8 +875,13 @@ func foldRow(k rowKey, g []changeLine) Finding {
 		Severity: severityFor(last.Class),
 		Rule:     last.Rule, Tool: k.tool, FieldPath: k.path,
 		Before: fragment(first.Before), After: fragment(last.After),
+		BeforeValue: first.Before, AfterValue: last.After,
 		Observations: len(seen), Lines: len(g),
+		Anchor: anchorFor(k),
+		Key:    last.obsKey(), PrevKey: first.prevKey(),
 	}
+	f.Snapshot = "snapshots/" + k.server + "/" + f.Key + ".json"
+	f.PrevSnapshot = "snapshots/" + k.server + "/" + f.PrevKey + ".json"
 	if len(g) > 1 {
 		// A breaking step anywhere in the day sets the row's severity: a
 		// field that was briefly incompatible broke callers while it was.
@@ -814,10 +892,15 @@ func foldRow(k rowKey, g []changeLine) Finding {
 			}
 		}
 	}
+	if r, ok := ruleByID(f.Rule); ok {
+		f.Consequence = r.Consequence
+	}
 	if f.Observations > 1 {
 		f.Sequence = append(f.Sequence, fragment(first.Before))
+		f.SequenceValues = append(f.SequenceValues, first.Before)
 		for _, l := range g {
 			f.Sequence = append(f.Sequence, fragment(l.After))
+			f.SequenceValues = append(f.SequenceValues, l.After)
 		}
 		f.LatestTime = timeOfDay(last.obsKey())
 		f.Unstable = fragment(first.Before) == fragment(last.After)
@@ -829,7 +912,7 @@ func foldRow(k rowKey, g []changeLine) Finding {
 		if bs, ok := first.Before.(string); ok {
 			as, _ := last.After.(string)
 			f.DescDiff = DiffWords(bs, as)
-			f.Before, f.After, f.Sequence = "", "", nil
+			f.Before, f.After, f.Sequence, f.SequenceValues = "", "", nil, nil
 		}
 	}
 	return f

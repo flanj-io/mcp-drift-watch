@@ -373,6 +373,63 @@
     color: var(--ink-faint);
     letter-spacing: 0.04em;
   }
+  /* Every row is addressable: the anchor is the row's id, the # is the
+     affordance, and :target frames the row a link landed on. */
+  .f-anchor {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin-left: auto;
+    text-decoration: none;
+    padding: 0 4px;
+  }
+  .f-anchor:hover, .f-anchor:focus-visible { color: var(--accent); }
+  .finding { scroll-margin-top: var(--space-6); }
+  .finding:target { outline: var(--border-w) solid var(--accent); outline-offset: -2px; }
+  .f-keys {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.02em;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .f-keys a { color: var(--ink-soft); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 2px; }
+  .f-keys a:hover { color: var(--accent); }
+  /* A credentialed row is reproducible only with a token: marked, never hidden. */
+  .chip.is-cred {
+    background: transparent;
+    color: var(--ink-soft);
+    border: var(--border-w-hair) solid var(--rule);
+  }
+  .endpoint {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+    font-weight: var(--weight-regular);
+    max-width: 34ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .probe { margin-top: 4px; font-family: var(--f-mono); font-size: 11px; color: var(--ink-faint); }
+  .probe summary { cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; }
+  .probe summary:hover { color: var(--accent); }
+  .probe pre {
+    margin: 6px 0 0;
+    padding: 8px 10px;
+    background: var(--surface-sunk);
+    border: var(--border-w-hair) solid var(--rule);
+    color: var(--ink);
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-width: 60ch;
+    user-select: all;
+  }
+  td.name { white-space: normal; min-width: 18ch; }
 
   /* ---- description word diff ---- */
   /* A wholesale rewrite of a long description diffs as one enormous strikethrough
@@ -719,7 +776,10 @@
         whose operator is a recognisable name, {{.LongTailServers}} long-tail. A server with no
         observations cannot contribute to a rate, so it is not listed. Additive changes are stored
         but not counted in these columns. Comparison days count days, not observations: a server
-        observed twice in one day is compared twice but the day counts once.
+        observed twice in one day is compared twice but the day counts once. An anonymous server
+        answers <code>tools/list</code> with no credential, and its row carries the probe: the same
+        call the watch makes, minus <code>initialize</code>. A server that answers it with
+        &ldquo;session required&rdquo; insists on <code>initialize</code> first and is alive.
       </p>
       <div class="controls">
         <label class="vh" for="q-servers">Filter servers by name</label>
@@ -730,7 +790,8 @@
           <button type="button" class="chipf" data-tier="long-tail" aria-pressed="false">Long-tail</button>
         </div>
         <button type="button" class="chipf" id="s-changed" aria-pressed="false">With findings</button>
-        <span class="count-out" id="s-count"></span>
+        <button type="button" class="chipf" id="s-anon" aria-pressed="false" title="Servers that answer tools/list with no credential: every row from them can be reproduced with the probe command.">Anonymous only</button>
+        <span class="count-out" id="s-count" aria-live="polite"></span>
       </div>
       <div class="table-scroll">
         <table>
@@ -739,6 +800,7 @@
             <tr>
               <th scope="col">Server</th>
               <th scope="col" title="Is the operator a name a reader recognises? A rate measured over long-tail servers is a claim about the ecosystem, not about vendors.">Operator tier</th>
+              <th scope="col" title="Anonymous: answers tools/list with no credential, so every finding from it can be reproduced with the probe. Credentialed: the watch attaches a token; a reader cannot.">Access</th>
               <th scope="col" style="text-align:right">Days</th>
               <th scope="col" style="text-align:right" title="Days on which this server had a previous observation to compare against. A day re-observed later the same day is compared again but counted once.">Comparison<br>days</th>
               <th scope="col" style="text-align:right">Breaking</th>
@@ -749,9 +811,10 @@
           </thead>
           <tbody id="srows" data-page-size="{{.ServersPerPage}}">
             {{range .Servers}}
-            <tr data-q="{{.Server}}" data-tier="{{.Tier}}" data-changed="{{if or (gt .Breaking 0) (gt .Description 0)}}1{{else}}0{{end}}">
-              <td class="name">{{.Server}}</td>
+            <tr data-q="{{.Server}}" data-tier="{{.Tier}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-changed="{{if or (gt .Breaking 0) (gt .Description 0)}}1{{else}}0{{end}}">
+              <td class="name">{{.Server}}<span class="endpoint" title="{{.URL}}">{{.URL}}</span>{{if .Probe}}<details class="probe"><summary>probe</summary><pre>{{.Probe}}</pre></details>{{end}}</td>
               <td><span class="tier t-{{if eq .Tier "vendor"}}vendor{{else}}longtail{{end}}">{{if .Tier}}{{.Tier}}{{else}}&mdash;{{end}}</span></td>
+              <td>{{if .Authed}}<span class="chip is-cred">credentialed</span>{{else}}<span class="tier">anonymous</span>{{end}}</td>
               <td class="num">{{.DaysObserved}}</td>
               <td class="num{{if eq .ComparisonDays 0}} zero{{end}}">{{.ComparisonDays}}</td>
               <td class="num{{if gt .Breaking 0}} hot{{else}} zero{{end}}">{{.Breaking}}</td>
@@ -811,18 +874,21 @@
           <button type="button" class="chipf" data-sev="breaking" aria-pressed="false">Breaking</button>
           <button type="button" class="chipf" data-sev="warning" aria-pressed="false">Wording</button>
         </div>
-        <span class="count-out" id="f-count"></span>
+        <button type="button" class="chipf" id="f-anon" aria-pressed="false" title="Only findings from servers that answer tools/list anonymously.">Anonymous only</button>
+        <span class="count-out" id="f-count" aria-live="polite"></span>
       </div>
       <div class="feed" id="feed" data-page-size="{{.FindingsPerPage}}">
         {{range .Findings}}{{$f := .}}
-        <article class="finding s-{{.Severity}}" data-sev="{{.Severity}}" data-q="{{.Server}} {{.Tool}} {{.Rule}} {{.FieldPath}}">
+        <article class="finding s-{{.Severity}}" id="{{.Anchor}}" data-sev="{{.Severity}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-q="{{.Server}} {{.Tool}} {{.Rule}} {{.FieldPath}}">
           <div class="f-when">{{.PrevDate}}<br>&rarr; {{.Date}}</div>
           <div class="f-main">
             <div class="f-head">
               <span class="chip s-{{.Severity}}">{{.Severity}}</span>
               {{if .Unstable}}<span class="chip is-unstable" title="The surface changed and changed back within the day: callers broke intermittently, depending on which response they got.">unstable</span>{{end}}
+              {{if .Authed}}<span class="chip is-cred" title="This server answers tools/list only with a credential attached, so this finding cannot be reproduced anonymously.">credentialed</span>{{end}}
               <span class="f-server">{{.Server}}</span>
-              <span class="f-rule">{{.Rule}}</span>
+              <span class="f-rule"{{if .Consequence}} title="{{.Consequence}}"{{end}}>{{.Rule}}</span>
+              <a class="f-anchor" href="#{{.Anchor}}" aria-label="Link to this finding">#</a>
             </div>
             <div class="f-path"><b>{{.Tool}}</b>{{if .FieldPath}} &middot; {{.FieldPath}}{{end}}</div>
             {{if gt .Observations 1}}
@@ -843,6 +909,12 @@
               {{if .After}}<span class="frag now">{{.After}}</span>{{end}}
             </div>
             {{end}}
+            <div class="f-keys">
+              <span>as served:</span>
+              <a href="{{$.Base}}{{.PrevSnapshot}}">{{.PrevKey}}</a>
+              <span class="arrow">&rarr;</span>
+              <a href="{{$.Base}}{{.Snapshot}}">{{.Key}}</a>
+            </div>
           </div>
         </article>
         {{end}}
@@ -884,9 +956,21 @@
       That refusal rate is why the sample is the size it is.
     </p>
     <p>
-      Generated from <code>data/summary.json</code> and <code>data/changes.jsonl</code> &mdash; the
-      committed record, one JSON line per finding, with the full before/after schema fragments.
-      Raw contracts as served are kept per server per day under <code>snapshots/</code>.
+      Every difference on this page was classified by the Flanj collector&rsquo;s contract-diff
+      package &mdash; <a href="https://github.com/flanj-io/collector">flanj-io/collector</a>,
+      <code>contract/diff</code>, pinned at <code>{{.ClassifierVersion}}</code> &mdash; the same
+      code that classifies a customer&rsquo;s traffic in the product. Nothing on this page
+      re-interprets a rule.
+    </p>
+    <p>
+      Published beside this page, generated from the committed record:
+      {{range $i, $e := .Exports}}{{if $i}} &middot; {{end}}<a href="{{$.Base}}{{$e.Path}}" title="{{$e.Description}}"><code>{{$e.Path}}</code></a>{{end}}.
+      <code>changes.jsonl</code> is the record verbatim, one JSON line per classified change of every
+      class, with the before/after fragments; <code>findings.json</code> is the row set rendered
+      here with the anchor and the two snapshot keys behind each row; the contracts as served on
+      both sides of every finding above are under <code>snapshots/&lt;server&gt;/&lt;key&gt;.json</code>.
+      The full daily history &mdash; every server, every day &mdash; is in the repository, which
+      is private until launch.
     </p>
     <div class="crosslink">
       <svg width="19" height="19" viewBox="0 0 512 512" fill="none" aria-hidden="true" focusable="false">
@@ -929,13 +1013,17 @@
   var tabs = [document.getElementById('tab-servers'), document.getElementById('tab-findings')];
   var panels = [document.getElementById('panel-servers'), document.getElementById('panel-findings')];
 
-  function select(i) {
+  var views = ['servers', 'findings'];
+  function select(i, keepHash) {
     tabs.forEach(function (t, n) {
       var on = n === i;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
       t.tabIndex = on ? 0 : -1;
       panels[n].hidden = !on;
     });
+    // The view is part of the URL, so a tab can be linked and the back
+    // button is not fooled: replaceState, never pushState, per click.
+    if (!keepHash && history.replaceState) history.replaceState(null, '', '#' + views[i]);
   }
   tabs.forEach(function (t, i) {
     t.addEventListener('click', function () { select(i); });
@@ -966,6 +1054,7 @@
     var input = document.getElementById(cfg.input);
 
     var q = '', page = 0, shown = rows, facet = cfg.facet || {};
+    var lists = (window.__lists = window.__lists || {});
 
     function matches(r) {
       if (q && (r.getAttribute('data-q') || '').toLowerCase().indexOf(q) < 0) return false;
@@ -1028,32 +1117,81 @@
     });
 
     refilter();
+
+    // reveal turns the page to the one holding a row (clearing any filter
+    // that hides it), so an anchor link lands on a visible row rather than
+    // on one the pager has hidden.
+    lists[cfg.box] = { reveal: function (row) {
+      var i = shown.indexOf(row);
+      if (i < 0) {
+        q = '';
+        if (input) input.value = '';
+        Object.keys(facet).forEach(function (k) { facet[k] = ''; });
+        (cfg.groups || []).forEach(function (g) {
+          Array.prototype.slice.call(document.querySelectorAll(g.sel)).forEach(function (b) {
+            b.setAttribute('aria-pressed', g.toggle ? 'false' : (b.getAttribute(g.attr) === '' ? 'true' : 'false'));
+          });
+        });
+        shown = rows.filter(matches);
+        i = shown.indexOf(row);
+      }
+      if (i < 0) return;
+      page = Math.floor(i / size);
+      draw();
+    } };
   }
 
   mountList({
     box: 'feed', row: '.finding', noun: 'findings',
     pager: 'pager', info: 'pageinfo', prev: 'prev', next: 'next',
     count: 'f-count', none: 'f-nomatch', input: 'q-findings',
-    facet: { sev: '' },
-    groups: [{ sel: '#panel-findings .chipf[data-sev]', key: 'sev', attr: 'data-sev' }],
-    match: function (r, f) { return !f.sev || r.getAttribute('data-sev') === f.sev; }
+    facet: { sev: '', anon: '' },
+    groups: [
+      { sel: '#panel-findings .chipf[data-sev]', key: 'sev', attr: 'data-sev' },
+      { sel: '#f-anon', key: 'anon', toggle: true }
+    ],
+    match: function (r, f) {
+      if (f.sev && r.getAttribute('data-sev') !== f.sev) return false;
+      if (f.anon === '1' && r.getAttribute('data-auth') !== '0') return false;
+      return true;
+    }
   });
 
   mountList({
     box: 'srows', row: 'tr', noun: 'servers',
     pager: 's-pager', info: 's-pageinfo', prev: 's-prev', next: 's-next',
     count: 's-count', none: 's-nomatch', input: 'q-servers',
-    facet: { tier: '', changed: '' },
+    facet: { tier: '', changed: '', anon: '' },
     groups: [
       { sel: '#panel-servers .chipf[data-tier]', key: 'tier', attr: 'data-tier' },
-      { sel: '#s-changed', key: 'changed', toggle: true }
+      { sel: '#s-changed', key: 'changed', toggle: true },
+      { sel: '#s-anon', key: 'anon', toggle: true }
     ],
     match: function (r, f) {
       if (f.tier && r.getAttribute('data-tier') !== f.tier) return false;
       if (f.changed === '1' && r.getAttribute('data-changed') !== '1') return false;
+      if (f.anon === '1' && r.getAttribute('data-auth') !== '0') return false;
       return true;
     }
   });
+
+  // Hash sync: #servers / #findings pick the view; #f-… (a finding's anchor)
+  // picks the findings view, turns the pager to the row's page and lets the
+  // browser scroll to it. Runs on load and on every hash change, so a link
+  // into the page works whether or not the view was already open.
+  function showHash() {
+    var h = location.hash || '';
+    if (h === '#findings') { select(1, true); return; }
+    if (h === '#servers') { select(0, true); return; }
+    if (h.indexOf('#f-') !== 0) return;
+    var row = document.getElementById(h.slice(1));
+    if (!row) return;
+    select(1, true);
+    if (window.__lists && window.__lists.feed) window.__lists.feed.reveal(row);
+    row.scrollIntoView({ block: 'start' });
+  }
+  window.addEventListener('hashchange', showHash);
+  showHash();
 })();
 </script>
 {{end}}

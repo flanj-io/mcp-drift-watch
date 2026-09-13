@@ -15,7 +15,7 @@
 <script type="application/ld+json">{{.JSONLD}}</script>
 {{end}}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
 <style>
 {{.TokensCSS}}
 </style>
@@ -480,6 +480,12 @@
     color: var(--ink-faint);
   }
   .tier.t-vendor { color: var(--accent-ink); border-color: var(--accent); }
+  .tier.t-longtail { color: var(--ink-faint); border-color: var(--rule); }
+  /* info is the store's third tier; it never reaches the feed (additive
+     changes are excluded by design) but the class must resolve if it does. */
+  .chip.s-info { background: var(--sev-info); color: var(--sev-info-contrast); }
+  .dist-seg.s-info, .swatch.s-info { background: var(--sev-info); }
+  .finding.s-info { border-left-color: var(--sev-info); background: var(--sev-info-wash); }
 
   /* ---- pagination ---- */
   .pager {
@@ -593,7 +599,7 @@
       <b>Flanj</b>
     </span>
     <span class="host">drift.flanj.io</span>
-    <button class="tbtn" id="themeflip" type="button">dark</button>
+    <button class="tbtn" id="themeflip" type="button" aria-label="Switch to dark theme" aria-pressed="false">dark</button>
   </div>
 </header>
 
@@ -610,14 +616,18 @@
       <b>breaking</b> changes and <b>wording</b> changes.
     </p>
     <p class="lede">
-      The rate below is measured per <b>server-day</b>: one server, observed on two consecutive
-      days. {{.CalendarDays}} calendar days of watching across {{.Reported.Servers}} reporting
-      servers gives {{.Reported.ComparisonPairs}} of them.
+      The rate below is measured per <b>comparison day</b>: one server, on one day, diffed
+      against its previous observation. Across {{.Reported.Servers}} reporting servers the record
+      holds {{.Reported.ComparisonDays}} of them{{if ne .Reported.ComparisonPairs .Reported.ComparisonDays}}
+      ({{.Reported.ComparisonPairs}} observation pairs &mdash; a day re-observed later the same day
+      is compared again but counted once){{end}}.
     </p>
     <p class="meta">
       <span>watching since {{.FirstDate}}</span>
       <span>as of {{.AsOfDate}}</span>
+      <span>{{.DaysObserved}} of {{.DaysSpan}} days observed{{if .MissedDates}} ({{range $i, $d := .MissedDates}}{{if $i}}, {{end}}{{$d}}{{end}} missed){{end}}</span>
       <span>{{.SnapshotDays}} server-days stored</span>
+      <span>{{.Reported.ComparisonDays}} comparison days</span>
       <span>classifier {{.ClassifierModule}}@{{.ClassifierVersion}}</span>
     </p>
     <p class="cta"><a class="btn" href="#add-server">Add a server to the watch &rarr;</a></p>
@@ -635,19 +645,19 @@
         <span class="stat-label">reporting data</span>
       </div>
       <div class="stat">
-        <span class="stat-num">{{.CalendarDays}}</span>
-        <span class="stat-label">days watched</span>
+        <span class="stat-num">{{.DaysObserved}}</span>
+        <span class="stat-label">days observed</span>
       </div>
       <div class="stat is-key">
         <span class="stat-num">{{.PairsChangedPct}}%</span>
-        <span class="stat-label">of server-days changed</span>
+        <span class="stat-label">of {{.Reported.ComparisonDays}} comparison days changed</span>
       </div>
       <div class="stat">
-        <span class="stat-num is-breaking">{{.Reported.Breaking}}</span>
+        <span class="stat-num is-breaking">{{.Breaking}}</span>
         <span class="stat-label">breaking</span>
       </div>
       <div class="stat">
-        <span class="stat-num is-warning">{{.Reported.Description}}</span>
+        <span class="stat-num is-warning">{{.Wording}}</span>
         <span class="stat-label">wording</span>
       </div>
     </div>
@@ -669,19 +679,21 @@
         ({{.Concentration.Server}}).</strong> A mean &ldquo;changes per comparison&rdquo; would
         describe that server, not the ecosystem. The honest headline is the share of server-days
         that carried a breaking or wording change at all &mdash;
-        <strong>{{.SignalPairs}} of {{.Reported.ComparisonPairs}} ({{.PairsChangedPct}}%)</strong>
+        <strong>{{.SignalDays}} of {{.Reported.ComparisonDays}} ({{.PairsChangedPct}}%)</strong>
         &mdash; which is the number shown above.
       </p>
       {{end}}
-      {{if gt .ExcludedNonBreaking 0}}
+      {{if gt .Additive 0}}
       <p>
-        A further <strong>{{.ExcludedNonBreaking}} additive changes</strong> (new tools, new
+        A further <strong>{{.Additive}} additive changes</strong> (new tools, new
         optional fields) were classified and stored but are not reported: a hub expanding its
-        tool list is expected behaviour, and it swamps everything that is not.
+        tool list is expected behaviour, and it swamps everything that is not.{{if gt .AdditiveFolded 0}}
+        {{.AdditiveFolded}} of them {{if eq .AdditiveFolded 1}}is{{else}}are{{end}} visible anyway, as the
+        return leg of a row below that changed and changed back.{{end}}
       </p>
       {{end}}
       <p>
-        The watch is only {{.CalendarDays}} calendar days old and most servers joined recently,
+        The watch is only {{.DaysSpan}} calendar days old and most servers joined recently,
         so they have few or no consecutive-day observations yet. Treat everything here as a working
         measurement, not a published finding.
       </p>
@@ -706,7 +718,8 @@
         Servers reachable in the latest run and observed at least once &mdash; {{.VendorServers}}
         whose operator is a recognisable name, {{.LongTailServers}} long-tail. A server with no
         observations cannot contribute to a rate, so it is not listed. Additive changes are stored
-        but not counted in these columns.
+        but not counted in these columns. Comparison days count days, not observations: a server
+        observed twice in one day is compared twice but the day counts once.
       </p>
       <div class="controls">
         <label class="vh" for="q-servers">Filter servers by name</label>
@@ -727,7 +740,7 @@
               <th scope="col">Server</th>
               <th scope="col" title="Is the operator a name a reader recognises? A rate measured over long-tail servers is a claim about the ecosystem, not about vendors.">Operator tier</th>
               <th scope="col" style="text-align:right">Days</th>
-              <th scope="col" style="text-align:right">Server-days<br>compared</th>
+              <th scope="col" style="text-align:right" title="Days on which this server had a previous observation to compare against. A day re-observed later the same day is compared again but counted once.">Comparison<br>days</th>
               <th scope="col" style="text-align:right">Breaking</th>
               <th scope="col" style="text-align:right">Wording</th>
               <th scope="col" style="text-align:right">outputSchema</th>
@@ -740,7 +753,7 @@
               <td class="name">{{.Server}}</td>
               <td><span class="tier t-{{if eq .Tier "vendor"}}vendor{{else}}longtail{{end}}">{{if .Tier}}{{.Tier}}{{else}}&mdash;{{end}}</span></td>
               <td class="num">{{.DaysObserved}}</td>
-              <td class="num{{if eq .ComparisonPairs 0}} zero{{end}}">{{.ComparisonPairs}}</td>
+              <td class="num{{if eq .ComparisonDays 0}} zero{{end}}">{{.ComparisonDays}}</td>
               <td class="num{{if gt .Breaking 0}} hot{{else}} zero{{end}}">{{.Breaking}}</td>
               <td class="num{{if gt .Description 0}} warn{{else}} zero{{end}}">{{.Description}}</td>
               <td class="num">{{.Coverage}}</td>
@@ -768,10 +781,15 @@
         collector records in its local store: <b class="sev-breaking-text">breaking</b>
         for a change that can break a caller, <b class="sev-warning-text">warning</b> for
         a change to the wording an agent steers on. Wording changes show the exact edit.
+        Every count on this page is over these rows.
         {{if gt .ComparisonsCollapsed 0}}
         Where a day held several observations of the same field, they are shown as one row with the
-        sequence &mdash; {{.ComparisonsCollapsed}} further comparison{{if ne .ComparisonsCollapsed 1}}s{{end}}
+        sequence &mdash; {{.ComparisonsCollapsed}} further observation{{if ne .ComparisonsCollapsed 1}}s{{end}}
         folded in that way, and a row marked <b>unstable</b> ended the day where it started.
+        {{end}}
+        {{if .FindingsCapped}}
+        Only the newest {{.FindingsShown}} of {{.FindingsTotal}} rows are rendered here; the full
+        record is <code>data/changes.jsonl</code>.
         {{end}}
       </p>
       <div class="dist" style="margin-bottom:24px">
@@ -808,7 +826,9 @@
             </div>
             <div class="f-path"><b>{{.Tool}}</b>{{if .FieldPath}} &middot; {{.FieldPath}}{{end}}</div>
             {{if gt .Observations 1}}
-            <div class="f-obs">{{.Observations}} observations on {{.Date}}{{if .LatestTime}}, latest {{.LatestTime}} UTC{{end}}</div>
+            <div class="f-obs">{{.Observations}} observations on {{.Date}}{{if .LatestTime}}, latest {{.LatestTime}} UTC{{end}}{{if gt .Lines .Observations}} &middot; {{.Lines}} classifier lines{{end}}</div>
+            {{else if gt .Lines 1}}
+            <div class="f-obs">{{.Lines}} classifier lines on one observation, shown as one row</div>
             {{end}}
             {{if .DescDiff}}
             <div class="worddiff">{{range .DescDiff}}{{if eq .Op "eq"}}{{.Text}} {{else if eq .Op "del"}}<del>{{.Text}}</del> {{else if eq .Op "ins"}}<ins>{{.Text}}</ins> {{else}}<span class="gap">[&hellip;]</span> {{end}}{{end}}</div>
@@ -885,28 +905,23 @@
 (function () {
   var flip = document.getElementById('themeflip');
   if (flip) {
-    // No stored choice means no data-theme attribute at all, so the page keeps
-    // following prefers-color-scheme from the token layer. The toggle only ever
-    // stamps an explicit override.
-    var stored = null;
-    try { stored = localStorage.getItem('flanj.theme'); } catch (e) {}
-    if (stored !== 'dark' && stored !== 'light') stored = null;
+    // The served markup stamps light. Dark is only ever a stored choice made
+    // with this button (storage key flanj.theme); the OS scheme is not
+    // consulted, so the page renders as published unless the reader asks.
+    var theme = 'light';
+    try { if (localStorage.getItem('flanj.theme') === 'dark') theme = 'dark'; } catch (e) {}
 
-    function systemDark() {
-      return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    }
-    function effective() { return stored || (systemDark() ? 'dark' : 'light'); }
     function apply() {
-      if (stored) document.documentElement.setAttribute('data-theme', stored);
-      else document.documentElement.removeAttribute('data-theme');
-      var next = effective() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-flanj-theme', theme);
+      var next = theme === 'dark' ? 'light' : 'dark';
       flip.textContent = next;
       flip.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+      flip.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
     }
     apply();
     flip.addEventListener('click', function () {
-      stored = effective() === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem('flanj.theme', stored); } catch (e) {}
+      theme = theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('flanj.theme', theme); } catch (e) {}
       apply();
     });
   }

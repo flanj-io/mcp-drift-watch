@@ -48,6 +48,8 @@ func main() {
 	if *public {
 		visibility = "public"
 	}
-	fmt.Printf("site: wrote %s — %d servers reporting, %d server-days compared, %d findings (%s%% of server-days changed) [%s]\n",
-		*out, p.Reported.Servers, p.Reported.ComparisonPairs, p.FindingsTotal, p.PairsChangedPct, visibility)
+	// The log states the same pair the page prints: signal days over
+	// comparison days. Rows are the unit the feed and the tab count in.
+	fmt.Printf("site: wrote %s — %d servers reporting, %d of %d comparison days changed (%s%%), %d finding rows [%s]\n",
+		*out, p.Reported.Servers, p.SignalDays, p.Reported.ComparisonDays, p.PairsChangedPct, p.FindingsTotal, visibility)
 }

@@ -45,6 +45,22 @@ const (
 	TierUnreachable = "unreachable"
 )
 
+// Kind says what a server is, so a reader can tell a documentation server from
+// a product API without inferring it from the name. Documentation servers are
+// over-represented in the watch because they are what answers anonymously;
+// the page says so with these counts.
+const (
+	// KindDocs serves the operator's documentation: search and read tools.
+	KindDocs = "docs"
+	// KindAPI is the operator's own product surface: actions on their system.
+	KindAPI = "api"
+	// KindHub aggregates third-party tools, actors or spaces.
+	KindHub = "hub"
+	// KindData is read-only reference or lookup data: weather, geocoding,
+	// registries, catalogs.
+	KindData = "data"
+)
+
 // Tier records whether an entry's operator is a name a reader recognises. The
 // watch collects both — sample size is scarce — but a drift claim made over
 // long-tail servers is a claim about the ecosystem, not about vendors, so the
@@ -81,6 +97,10 @@ type Server struct {
 	FirstSeen string `yaml:"first_seen,omitempty"`
 	// Tier is vendor | long-tail — see TierVendor.
 	Tier string `yaml:"tier"`
+	// Operator is the name a reader recognises the server by ("Neon",
+	// "Microsoft"); Kind is docs | api | hub | data — see KindDocs.
+	Operator string `yaml:"operator"`
+	Kind     string `yaml:"kind"`
 	// CABundle optionally names a repo-relative PEM file of public CA certs to
 	// trust for this server instead of the system pool (for endpoints whose
 	// served chain roots outside standard Linux trust stores — see certs/).
@@ -138,6 +158,18 @@ func Load(path string) (*Config, error) {
 		default:
 			return nil, fmt.Errorf("%s: server %q has invalid tier %q (want %s or %s)",
 				path, s.Name, s.Tier, TierVendor, TierLongTail)
+		}
+		if strings.TrimSpace(s.Operator) == "" {
+			return nil, fmt.Errorf("%s: server %q: missing operator", path, s.Name)
+		}
+		switch s.Kind {
+		case KindDocs, KindAPI, KindHub, KindData:
+		case "":
+			return nil, fmt.Errorf("%s: server %q: missing kind (want %s, %s, %s or %s)",
+				path, s.Name, KindDocs, KindAPI, KindHub, KindData)
+		default:
+			return nil, fmt.Errorf("%s: server %q has invalid kind %q (want %s, %s, %s or %s)",
+				path, s.Name, s.Kind, KindDocs, KindAPI, KindHub, KindData)
 		}
 		switch s.Status {
 		case StatusReachable, StatusAuthRequired, StatusDead:

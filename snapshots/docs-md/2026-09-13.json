@@ -1,0 +1,100 @@
+{
+  "server": "docs-md",
+  "url": "https://docs-md.com/api/mcp",
+  "date": "2026-09-13",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "md-share",
+    "title": "Docs MD",
+    "version": "1.1.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 3,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "description": "Permanently delete a share using its id and edit token.",
+      "inputSchema": {
+        "properties": {
+          "edit_token": {
+            "description": "Edit token returned when the share was created",
+            "type": "string"
+          },
+          "id": {
+            "description": "The share id (the URL path segment)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "edit_token"
+        ],
+        "type": "object"
+      },
+      "name": "delete_share",
+      "title": "Delete Shared Markdown"
+    },
+    {
+      "description": "Share a markdown file and get a public URL. Returns an edit token that can be used later to update or delete the share.",
+      "inputSchema": {
+        "properties": {
+          "content": {
+            "description": "The markdown content to share",
+            "type": "string"
+          },
+          "expiry": {
+            "description": "How long the link stays live (default 30d; \"never\" keeps it forever)",
+            "enum": [
+              "1d",
+              "7d",
+              "30d",
+              "never"
+            ],
+            "type": "string"
+          },
+          "filename": {
+            "description": "Optional filename for the markdown file",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "type": "object"
+      },
+      "name": "share_markdown",
+      "title": "Share Markdown"
+    },
+    {
+      "description": "Replace the content of an existing share using its id and edit token.",
+      "inputSchema": {
+        "properties": {
+          "content": {
+            "description": "The new markdown content",
+            "type": "string"
+          },
+          "edit_token": {
+            "description": "Edit token returned when the share was created",
+            "type": "string"
+          },
+          "filename": {
+            "description": "Optional new filename",
+            "type": "string"
+          },
+          "id": {
+            "description": "The share id (the URL path segment)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "edit_token",
+          "content"
+        ],
+        "type": "object"
+      },
+      "name": "update_share",
+      "title": "Update Shared Markdown"
+    }
+  ]
+}

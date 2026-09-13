@@ -52,13 +52,13 @@ func fixtureRoot(t *testing.T) string {
 		"classifier_module":  "github.com/flanj-io/collector",
 		"classifier_version": "v0.0.0-test",
 		"servers": []map[string]any{
-			{"server": "loud", "status": "reachable", "days_observed": 4, "comparison_pairs": 3,
+			{"server": "loud", "url": "https://loud.example/mcp", "status": "reachable", "days_observed": 4, "comparison_pairs": 3,
 				"output_schema_coverage_pct": 100.0, "protocol_version": "2025-11-25",
 				"changes_by_class": map[string]int{"BREAKING": 2, "NON_BREAKING": 6}, "total_changes": 8},
-			{"server": "quiet", "status": "reachable", "days_observed": 4, "comparison_pairs": 3,
+			{"server": "quiet", "url": "https://quiet.example/mcp", "status": "reachable", "days_observed": 4, "comparison_pairs": 3,
 				"output_schema_coverage_pct": 0.0, "protocol_version": "2025-06-18",
 				"changes_by_class": map[string]int{}, "total_changes": 0},
-			{"server": "fresh", "status": "reachable", "days_observed": 1, "comparison_pairs": 0,
+			{"server": "fresh", "url": "https://fresh.example/mcp", "status": "reachable", "days_observed": 1, "comparison_pairs": 0,
 				"changes_by_class": map[string]int{}, "total_changes": 0},
 			{"server": "locked", "status": "auth_required", "days_observed": 0, "comparison_pairs": 0,
 				"changes_by_class": map[string]int{}, "total_changes": 0},
@@ -277,6 +277,13 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 		`<span class="chip s-warning">warning</span>`,
 		"<del>updates</del>",
 		"<ins>edits</ins>",
+		// Every row is addressable and names the two contracts it was
+		// classified between, as links to the published copies.
+		`id="f-loud-2026-08-26-`,
+		`<a class="f-anchor" href="#f-loud-2026-08-26-`,
+		`<a href="snapshots/loud/2026-08-25.json">2026-08-25</a>`,
+		`<a href="snapshots/loud/2026-08-26.json">2026-08-26</a>`,
+		`<a href="snapshots/quiet/2026-08-27.json">2026-08-27</a>`,
 		"66.67% of reported findings come from one server",
 		"3 of 6 (50%)",
 		// Calendar age is shown as its own number, not implied by a sum.
@@ -723,14 +730,14 @@ func TestFilterControls(t *testing.T) {
 		t.Error("finding rows do not carry a searchable haystack of server/tool/rule/path")
 	}
 	// Server rows carry tier and a has-findings flag.
-	if !strings.Contains(out, `data-q="loud" data-tier="long-tail" data-changed="1"`) {
+	if !strings.Contains(out, `data-q="loud" data-tier="long-tail" data-auth="0" data-changed="1"`) {
 		t.Error("server rows do not carry name/tier/changed metadata")
 	}
 	// data-changed mirrors the Breaking/Wording columns the row actually shows,
 	// which come from the summary's per-server counts — so "With findings"
 	// filters to exactly the rows a reader can see a non-zero number on.
-	if !strings.Contains(out, `data-q="quiet" data-tier="vendor" data-changed="0"`) ||
-		!strings.Contains(out, `data-q="fresh" data-tier="vendor" data-changed="0"`) {
+	if !strings.Contains(out, `data-q="quiet" data-tier="vendor" data-auth="0" data-changed="0"`) ||
+		!strings.Contains(out, `data-q="fresh" data-tier="vendor" data-auth="0" data-changed="0"`) {
 		t.Error("a server whose displayed severity columns are zero must be flagged unchanged")
 	}
 }
@@ -1457,5 +1464,328 @@ func TestFeedCapIsStated(t *testing.T) {
 	}
 	if out := renderFixture(t, true, false); strings.Contains(out, "rows are rendered here") {
 		t.Error("the cap sentence appears when the cap did not bite")
+	}
+}
+
+// snapshotFixture writes the snapshot files and run records behind the
+// standard fixture, so the exports have something real to publish.
+func snapshotFixture(t *testing.T, root string) {
+	t.Helper()
+	for _, sd := range []struct{ server, key string }{
+		{"loud", "2026-08-25"}, {"loud", "2026-08-26"}, {"loud", "2026-08-27"},
+		{"quiet", "2026-08-25"}, {"quiet", "2026-08-26"}, {"quiet", "2026-08-27"},
+		{"fresh", "2026-08-27"},
+	} {
+		write(t, filepath.Join(root, "snapshots", sd.server, sd.key+".json"),
+			fmt.Sprintf(`{"server":%q,"date":%q,"tools":[]}`, sd.server, sd.key))
+	}
+	for _, d := range []string{"2026-08-25", "2026-08-26", "2026-08-27"} {
+		write(t, filepath.Join(root, "data", "status", d+".json"), "[]")
+	}
+	write(t, filepath.Join(root, "data", "status", "README.txt"), "not a run record")
+}
+
+// TestAnchorsAreDeterministic: a finding's anchor is derived from its row key
+// alone, so a link to a row keeps resolving as the record grows, and two
+// fields of one server on one day never share one.
+func TestAnchorsAreDeterministic(t *testing.T) {
+	a, err := Build(fixtureRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := Build(fixtureRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for i := range a.Findings {
+		if a.Findings[i].Anchor != b.Findings[i].Anchor {
+			t.Errorf("anchor changed between two builds of the same record: %s vs %s", a.Findings[i].Anchor, b.Findings[i].Anchor)
+		}
+		if seen[a.Findings[i].Anchor] {
+			t.Errorf("duplicate anchor %s", a.Findings[i].Anchor)
+		}
+		seen[a.Findings[i].Anchor] = true
+		if !regexp.MustCompile(`^f-[a-z0-9-]+-\d{4}-\d{2}-\d{2}-[0-9a-f]{8}$`).MatchString(a.Findings[i].Anchor) {
+			t.Errorf("anchor %q is not of the form f-<server>-<date>-<8 hex>", a.Findings[i].Anchor)
+		}
+	}
+	// Same field, same day, different tool: different anchor.
+	if anchorFor(rowKey{"loud", "2026-08-26", "a", "output.y"}) == anchorFor(rowKey{"loud", "2026-08-26", "b", "output.y"}) {
+		t.Error("two rows with different keys share an anchor")
+	}
+}
+
+// TestRowsNameTheirSnapshots: every row carries the two snapshot keys it was
+// classified between — the full observation key when a day held several,
+// else the date — and the published path of each.
+func TestRowsNameTheirSnapshots(t *testing.T) {
+	p, err := Build(flapRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range p.Findings {
+		if f.Key == "" || f.PrevKey == "" || f.Snapshot == "" || f.PrevSnapshot == "" {
+			t.Errorf("row %s is missing its snapshot keys: %+v", f.Anchor, f)
+		}
+		if f.Snapshot != "snapshots/"+f.Server+"/"+f.Key+".json" {
+			t.Errorf("row %s snapshot path = %s", f.Anchor, f.Snapshot)
+		}
+		if f.Tool == "flip" && (f.PrevKey != "2026-08-26" || f.Key != "2026-08-27T164100Z") {
+			t.Errorf("flap row keys = %s -> %s, want 2026-08-26 -> 2026-08-27T164100Z", f.PrevKey, f.Key)
+		}
+	}
+}
+
+// TestExportsArePublished: the multi-file emit. Beside the page: the record and
+// the rollup verbatim, the rendered rows and tables as JSON, every run record,
+// and both snapshots behind every rendered finding — nothing more from
+// snapshots/, because the repository is private until launch.
+func TestExportsArePublished(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	snapshotFixture(t, root)
+	// An extra snapshot no finding references must NOT be published.
+	write(t, filepath.Join(root, "snapshots", "loud", "2026-08-24.json"), `{"server":"loud","date":"2026-08-24","tools":[]}`)
+
+	out := filepath.Join(t.TempDir(), "site")
+	p, err := WriteFile(root, filepath.Join(out, "index.html"), true, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteExports(root, out, p); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{
+		"index.html", "changes.jsonl", "findings.json", "summary.json", "servers.json", "rules.json",
+		"status/2026-08-25.json", "status/2026-08-26.json", "status/2026-08-27.json",
+		"snapshots/loud/2026-08-25.json", "snapshots/loud/2026-08-26.json", "snapshots/loud/2026-08-27.json",
+		"snapshots/quiet/2026-08-26.json", "snapshots/quiet/2026-08-27.json",
+	} {
+		if _, err := os.Stat(filepath.Join(out, want)); err != nil {
+			t.Errorf("export missing: %s", want)
+		}
+	}
+	for _, unwanted := range []string{"snapshots/loud/2026-08-24.json", "snapshots/quiet/2026-08-25.json", "snapshots/fresh/2026-08-27.json", "status/README.txt"} {
+		if _, err := os.Stat(filepath.Join(out, unwanted)); err == nil {
+			t.Errorf("published a file no finding references: %s", unwanted)
+		}
+	}
+	// Verbatim means byte-identical.
+	for _, name := range []string{"changes.jsonl", "summary.json"} {
+		a, _ := os.ReadFile(filepath.Join(root, "data", name))
+		b, _ := os.ReadFile(filepath.Join(out, name))
+		if !bytes.Equal(a, b) {
+			t.Errorf("%s is not a verbatim copy", name)
+		}
+	}
+
+	// findings.json is the rendered row set, with raw fragments and anchors.
+	var fj struct {
+		RowsTotal      int    `json:"rows_total"`
+		ComparisonDays int    `json:"comparison_days"`
+		SignalDays     int    `json:"signal_days"`
+		Pct            string `json:"days_changed_pct"`
+		Rows           []struct {
+			Anchor, Server, Rule, Tool, Snapshot, Severity, URL string
+			Key                                                 string `json:"snapshot_key"`
+			PrevKey                                             string `json:"prev_snapshot_key"`
+			Before                                              any
+			Credentialed                                        bool
+		} `json:"rows"`
+	}
+	b, _ := os.ReadFile(filepath.Join(out, "findings.json"))
+	if err := json.Unmarshal(b, &fj); err != nil {
+		t.Fatalf("findings.json: %v", err)
+	}
+	if fj.RowsTotal != 3 || len(fj.Rows) != 3 || fj.ComparisonDays != 6 || fj.SignalDays != 3 || fj.Pct != "50" {
+		t.Errorf("findings.json header = %+v", fj)
+	}
+	for _, r := range fj.Rows {
+		if r.Anchor == "" || r.Key == "" || r.PrevKey == "" || r.Snapshot == "" || !strings.HasPrefix(r.URL, "https://drift.flanj.io/#f-") {
+			t.Errorf("findings.json row lacks anchor/keys/url: %+v", r)
+		}
+		if r.Rule == "output-property-type-changed" {
+			if m, ok := r.Before.(map[string]any); !ok || m["type"] != "number" {
+				t.Errorf("findings.json carries the fragment as %v, want raw JSON", r.Before)
+			}
+		}
+		if r.Rule == "description-changed" {
+			if _, ok := r.Before.(string); !ok {
+				t.Errorf("a wording row's before is %T, want the description string", r.Before)
+			}
+		}
+	}
+
+	// servers.json: every reported server, with the probe on anonymous rows.
+	var sj []struct {
+		Server, URL, Probe string
+		Credentialed       bool
+		ComparisonDays     int `json:"comparison_days"`
+	}
+	b, _ = os.ReadFile(filepath.Join(out, "servers.json"))
+	if err := json.Unmarshal(b, &sj); err != nil {
+		t.Fatalf("servers.json: %v", err)
+	}
+	if len(sj) != 3 {
+		t.Errorf("servers.json has %d rows, want 3", len(sj))
+	}
+	for _, r := range sj {
+		if r.Credentialed || !strings.Contains(r.Probe, "curl -sS 'https://"+r.Server+".example/mcp'") || !strings.Contains(r.Probe, `"method":"tools/list"`) {
+			t.Errorf("servers.json row %s: credentialed=%v probe=%q", r.Server, r.Credentialed, r.Probe)
+		}
+	}
+
+	// rules.json: the whole vocabulary, with counts from the rendered rows.
+	var rj []struct {
+		Rule, Class, Severity, Trigger, Consequence string
+		Reported                                    bool
+		Count                                       int
+	}
+	b, _ = os.ReadFile(filepath.Join(out, "rules.json"))
+	if err := json.Unmarshal(b, &rj); err != nil {
+		t.Fatalf("rules.json: %v", err)
+	}
+	if len(rj) != len(AllRules()) || len(rj) < 17 {
+		t.Errorf("rules.json has %d rules, want the classifier's %d", len(rj), len(AllRules()))
+	}
+	counts := map[string]int{}
+	for _, r := range rj {
+		if r.Consequence == "" || r.Trigger == "" || r.Class == "" || r.Severity == "" {
+			t.Errorf("rule %s is missing a sentence: %+v", r.Rule, r)
+		}
+		counts[r.Rule] = r.Count
+		if r.Rule == "output-optional-property-added" && r.Reported {
+			t.Error("an additive rule is marked as reported")
+		}
+	}
+	if counts["operation-removed"] != 1 || counts["output-property-type-changed"] != 1 || counts["description-changed"] != 1 || counts["operation-added"] != 0 {
+		t.Errorf("rules.json counts = %v", counts)
+	}
+}
+
+// A snapshot referenced by a rendered finding that is not on disk is
+// corruption of a record that derives from disk, and must not be papered
+// over with a page that links to a 404.
+func TestExportsRefuseMissingSnapshot(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	snapshotFixture(t, root)
+	if err := os.Remove(filepath.Join(root, "snapshots", "quiet", "2026-08-27.json")); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteExports(root, t.TempDir(), p); err == nil || !strings.Contains(err.Error(), "snapshot behind a rendered finding") {
+		t.Errorf("err = %v, want a refusal naming the missing snapshot", err)
+	}
+}
+
+// TestJSONLDDistribution: the structured data lists the published files, so
+// the Dataset is downloadable in the sense schema.org means it.
+func TestJSONLDDistribution(t *testing.T) {
+	p, err := Build(fixtureRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ld, err := p.JSONLD()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Distribution []struct {
+			Type, Name, ContentURL, EncodingFormat string `json:",omitempty"`
+		} `json:"distribution"`
+	}
+	if err := json.Unmarshal([]byte(ld), &doc); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, d := range doc.Distribution {
+		got[d.Name] = d.ContentURL
+	}
+	for _, want := range []string{"changes.jsonl", "findings.json", "summary.json", "servers.json", "rules.json", "status/", "snapshots/"} {
+		if got[want] != "https://drift.flanj.io/"+want {
+			t.Errorf("distribution missing %s (got %v)", want, got)
+		}
+	}
+}
+
+// TestCredentialedRowsAreMarked: nine servers answer only with a credential
+// attached; every row from one says so, in the table and in the feed, and the
+// probe is offered only where it would answer.
+func TestCredentialedRowsAreMarked(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	patchSummary(t, root, func(sum map[string]any) {
+		for _, srv := range sum["servers"].([]any) {
+			row := srv.(map[string]any)
+			if row["server"] == "loud" {
+				row["authed"] = true
+			}
+		}
+	})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range p.Servers {
+		if s.Server == "loud" && (!s.Authed || s.Probe != "") {
+			t.Errorf("loud: authed=%v probe=%q, want credentialed with no probe", s.Authed, s.Probe)
+		}
+		if s.Server == "quiet" && (s.Authed || s.Probe == "") {
+			t.Errorf("quiet: authed=%v probe=%q, want anonymous with a probe", s.Authed, s.Probe)
+		}
+	}
+	for _, f := range p.Findings {
+		if (f.Server == "loud") != f.Authed {
+			t.Errorf("finding %s from %s: Authed=%v", f.Anchor, f.Server, f.Authed)
+		}
+	}
+	out := renderPage(t, p)
+	for _, want := range []string{
+		`data-q="loud" data-tier="long-tail" data-auth="1"`,
+		`data-q="quiet" data-tier="vendor" data-auth="0"`,
+		`<span class="chip is-cred">credentialed</span>`,
+		`<span class="tier">anonymous</span>`,
+		`<span class="endpoint" title="https://quiet.example/mcp">https://quiet.example/mcp</span>`,
+		`<details class="probe"><summary>probe</summary><pre>curl -sS &#39;https://quiet.example/mcp&#39;`,
+		`| jq &#39;.result.tools[].name&#39;</pre></details>`,
+		`<span class="chip is-cred" title="This server answers tools/list only with a credential attached`,
+		`id="s-anon"`, `id="f-anon"`,
+		`id="f-count" aria-live="polite"`, `id="s-count" aria-live="polite"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing %q", want)
+		}
+	}
+	if strings.Count(out, `<details class="probe">`) != 2 {
+		t.Errorf("probe rendered %d times, want 2 (the anonymous rows only)", strings.Count(out, `<details class="probe">`))
+	}
+}
+
+// TestHashSyncAndProvenance: views and anchors are in the URL, and the footer
+// tells the truth about where the evidence lives.
+func TestHashSyncAndProvenance(t *testing.T) {
+	out := renderFixture(t, true, false)
+	for _, want := range []string{
+		"history.replaceState(null, '', '#' + views[i])",
+		"window.addEventListener('hashchange', showHash)",
+		"if (h.indexOf('#f-') !== 0) return;",
+		`<a href="https://github.com/flanj-io/collector">flanj-io/collector</a>`,
+		"pinned at <code>v0.0.0-test</code>",
+		`<a href="changes.jsonl" title="`,
+		`<a href="findings.json" title="`,
+		"is private until launch",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing %q", want)
+		}
+	}
+	if strings.Contains(out, "kept per server per day under <code>snapshots/</code>") {
+		t.Error("the footer still points readers at a private directory as if it were published")
 	}
 }

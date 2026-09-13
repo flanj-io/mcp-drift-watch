@@ -273,10 +273,21 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 		`{&#34;type&#34;:&#34;string&#34;}`,
 		`class="finding s-breaking"`,
 		`class="finding s-warning"`,
-		`<span class="chip s-breaking">breaking</span>`,
-		`<span class="chip s-warning">warning</span>`,
+		`<span class="chip s-breaking"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>breaking<svg`,
+		`<span class="chip s-warning"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>warning<svg`,
 		"<del>updates</del>",
 		"<ins>edits</ins>",
+		// Rows are grouped into one event per server per day.
+		`<details class="event has-breaking" id="e-loud-2026-08-27"`,
+		`<details class="event has-breaking" id="e-loud-2026-08-26"`,
+		`<details class="event has-warning" id="e-quiet-2026-08-27"`,
+		// The rule's consequence sits beside its id, in words.
+		`<span class="f-rule">output-property-type-changed</span>`,
+		`<span class="f-why">Consumer code that parsed the old type breaks on the new one, silently if it does not validate.</span>`,
+		// The framed diff reads their contract · T1 ≠ their contract · T2, with the location.
+		`<div class="k">their contract &middot; 2026-08-25</div>`,
+		`<div class="k">their contract &middot; 2026-08-26</div>`,
+		`<div class="k">location</div><div class="v">output.y</div>`,
 		// Every row is addressable and names the two contracts it was
 		// classified between, as links to the published copies.
 		`id="f-loud-2026-08-26-`,
@@ -284,12 +295,14 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 		`<a href="snapshots/loud/2026-08-25.json">2026-08-25</a>`,
 		`<a href="snapshots/loud/2026-08-26.json">2026-08-26</a>`,
 		`<a href="snapshots/quiet/2026-08-27.json">2026-08-27</a>`,
-		"66.67% of reported findings come from one server",
-		"3 of 6 (50%)",
+		// The honesty block names the one server on one day, not a mean.
+		"<strong>One server on one day</strong> &mdash; loud on 2026-08-27 &mdash; is 1 of the 3 rows",
+		// The headline states the fraction the rate divides.
+		"50% of comparison days carried a breaking or wording change &mdash; 3 of 6.",
+		"3 of 6 server-days with a previous observation",
 		// Calendar age is shown as its own number, not implied by a sum.
 		"<span>watching since 2026-08-25</span>",
 		"3 of 3 days observed",
-		"of 6 comparison days changed",
 		"<strong>3 additive changes</strong>",
 		"1 of 4</strong> watched servers refuse",
 	} {
@@ -348,22 +361,31 @@ func writeSeedList(t *testing.T, root string, tiers map[string]string) {
 	}
 	sort.Strings(names)
 	for _, n := range names {
+		// Operator is the capitalised name; kind is docs for "quiet" and api
+		// otherwise, so the fixture exercises both the operator column and
+		// the kind counts without a second helper.
+		kind := "api"
+		if n == "quiet" {
+			kind = "docs"
+		}
 		fmt.Fprintf(&b, "  - name: %s\n    url: https://%s.example/mcp\n    transport: streamable-http\n"+
-			"    auth: none\n    first_seen: \"2026-08-27\"\n    tier: %s\n    status: reachable\n", n, n, tiers[n])
+			"    auth: none\n    first_seen: \"2026-08-27\"\n    tier: %s\n    operator: \"%s Inc\"\n    kind: %s\n    status: reachable\n",
+			n, n, tiers[n], strings.ToUpper(n[:1])+n[1:], kind)
 	}
 	write(t, filepath.Join(root, "servers.yaml"), b.String())
 }
 
-// TestTiersOrderTheTable: a reader judges the dataset by whether the names at
-// the top of the table mean anything, so recognisable operators sort first
-// regardless of how noisy the long tail is.
-func TestTiersOrderTheTable(t *testing.T) {
+// TestMethodStatesTheSplitRateOnce: the tier's one honest use is the
+// ecosystem-vs-vendor sentence in the method section — the headline statistic
+// computed per tier. It is stated there, once; the table carries no tier
+// column and does not rank servers by how well known they are.
+func TestMethodStatesTheSplitRateOnce(t *testing.T) {
 	root := fixtureRoot(t)
-	// "loud" owns every finding but is long-tail; "quiet" and "fresh" are vendors.
+	// "loud" owns two of the three signal days but is long-tail; "quiet" and
+	// "fresh" are vendors, and quiet owns the third.
 	writeSeedList(t, root, map[string]string{
 		"loud": "long-tail", "quiet": "vendor", "fresh": "vendor",
 	})
-
 	p, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -371,20 +393,37 @@ func TestTiersOrderTheTable(t *testing.T) {
 	if p.VendorServers != 2 || p.LongTailServers != 1 {
 		t.Errorf("tier counts = %d vendor / %d long-tail, want 2/1", p.VendorServers, p.LongTailServers)
 	}
-	if p.Servers[0].Tier != "vendor" || p.Servers[len(p.Servers)-1].Server != "loud" {
-		var got []string
-		for _, s := range p.Servers {
-			got = append(got, s.Server+":"+s.Tier)
-		}
-		t.Errorf("vendor tier did not sort first: %v", got)
+	v, l := p.Split.Vendor, p.Split.LongTail
+	if v.Servers != 2 || v.SignalDays != 1 || v.ComparisonDays != 3 || v.Pct != "33.33%" {
+		t.Errorf("vendor split = %+v, want 2 servers, 1 of 3 (33.33%%)", v)
+	}
+	if l.Servers != 1 || l.SignalDays != 2 || l.ComparisonDays != 3 || l.Pct != "66.67%" {
+		t.Errorf("long-tail split = %+v, want 1 server, 2 of 3 (66.67%%)", l)
 	}
 
-	var buf bytes.Buffer
-	if err := Render(&buf, p, false); err != nil {
-		t.Fatal(err)
+	out := renderPage(t, p)
+	for _, want := range []string{
+		"<b>33.33%</b> over the 2 recognisable operators (1 of 3 comparison days)",
+		"<b>66.67%</b> over the 1 long-tail servers (2 of 3)",
+		"a claim about the ecosystem, not about the operators a reader recognises",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("method section missing %q", want)
+		}
 	}
-	if !strings.Contains(buf.String(), `class="tier t-vendor">vendor<`) {
-		t.Error("tier not rendered in the table")
+	// Once: the split appears in the method section and nowhere else, and
+	// nothing else on the page ranks or labels a server by tier.
+	if n := strings.Count(out, "recognisable operators ("); n != 1 {
+		t.Errorf("split rate stated %d times, want exactly once", n)
+	}
+	for _, unwanted := range []string{"Operator tier", `class="tier t-vendor"`, `class="tier t-longtail"`, `data-tier="`, ">long-tail<", ">vendor<"} {
+		if strings.Contains(out, unwanted) {
+			t.Errorf("page still carries the tier as a column or badge: %q", unwanted)
+		}
+	}
+	// The table is ordered by events, not by tier: loud (2 events) first.
+	if p.Servers[0].Server != "loud" || p.Servers[0].Events != 2 {
+		t.Errorf("servers[0] = %s with %d events, want loud with 2", p.Servers[0].Server, p.Servers[0].Events)
 	}
 }
 
@@ -399,39 +438,52 @@ func TestBuildRejectsBrokenSeedList(t *testing.T) {
 	}
 }
 
-// TestPageHasTabsAndPagination: servers open by default and findings are
-// paginated from day one, because the feed only ever grows.
-func TestPageHasTabsAndPagination(t *testing.T) {
+// TestEventsListAndServersSection: the flat feed is gone. Findings are grouped
+// into change events — one native <details> per server per day, paginated
+// over events — and the servers table is a section of its own; both are
+// reachable from the section nav and by hash.
+func TestEventsListAndServersSection(t *testing.T) {
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
 	p, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.FindingsPerPage <= 0 {
-		t.Fatalf("page size = %d", p.FindingsPerPage)
+	if p.EventsPerPage <= 0 || p.EventsTotal != 3 {
+		t.Fatalf("events = %d per page, %d total", p.EventsPerPage, p.EventsTotal)
 	}
-	var buf bytes.Buffer
-	if err := Render(&buf, p, false); err != nil {
-		t.Fatal(err)
-	}
-	out := buf.String()
-
+	out := renderPage(t, p)
 	for _, want := range []string{
-		`id="panel-servers" role="tabpanel"`,
-		`id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden`,
-		`aria-controls="panel-servers" aria-selected="true"`,
-		`aria-controls="panel-findings" aria-selected="false"`,
-		`id="feed" data-page-size="25"`,
-		`id="pager"`,
+		`<section id="events" aria-labelledby="h-events">`,
+		`<div class="events" id="eventlist" data-page-size="20">`,
+		`<details class="event has-breaking" id="e-loud-2026-08-27"`,
+		`id="e-pager"`, `id="e-prev"`, `id="e-next"`, `id="e-pageinfo"`,
+		`<section id="servers" aria-labelledby="h-servers">`,
+		`<tbody id="srows" data-page-size="25">`,
+		`id="s-pager"`,
+		`<a class="tab" href="#events">Change events<span class="count">3</span></a>`,
+		`<a class="tab" href="#servers">Servers<span class="count">3</span></a>`,
+		"3 change events across 3 servers.",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("page missing %q", want)
 		}
 	}
-	// The servers panel must not be the hidden one.
-	if strings.Contains(out, `id="panel-servers" role="tabpanel" aria-labelledby="tab-servers" hidden`) {
-		t.Error("servers panel is hidden; it is the default view")
+	// Events are newest first, and every finding row sits inside its event.
+	if p.Events[0].Date != "2026-08-27" || p.Events[len(p.Events)-1].Date != "2026-08-26" {
+		t.Errorf("events not newest-first: %s .. %s", p.Events[0].Date, p.Events[len(p.Events)-1].Date)
+	}
+	rows := 0
+	for _, e := range p.Events {
+		rows += len(e.Rows)
+	}
+	if rows != p.FindingsTotal {
+		t.Errorf("events hold %d rows, page has %d", rows, p.FindingsTotal)
+	}
+	for _, stale := range []string{`role="tablist"`, `id="panel-findings"`, `id="feed"`, `id="q-findings"`} {
+		if strings.Contains(out, stale) {
+			t.Errorf("page still carries the old tab structure: %q", stale)
+		}
 	}
 }
 
@@ -656,21 +708,32 @@ func TestDocumentOutline(t *testing.T) {
 	if n := strings.Count(out, "<h1>"); n != 1 {
 		t.Errorf("page has %d h1 elements, want exactly 1", n)
 	}
-	if strings.Contains(out, "<h3") {
-		t.Error("page uses h3 without an intervening h2 level")
+	if h3, h2 := strings.Index(out, "<h3"), strings.Index(out, "<h2"); h3 >= 0 && h3 < h2 {
+		t.Error("page uses h3 before any h2 level")
 	}
+	// Every section is introduced by a visible h2 — the sections ARE the
+	// page now, and a reader navigates by them.
 	for _, want := range []string{
-		`<h2 class="vh" id="h-glance">The dataset at a glance</h2>`,
-		`<h2 id="h-trust">How far to trust these numbers</h2>`,
-		`<h2 class="vh" id="h-data">Servers and findings</h2>`,
+		`<h2 id="h-lead">`,
+		`<h2 id="h-headline">`,
+		`<h2 id="h-events">`,
+		`<h2 id="h-servers">`,
+		`<h2 id="h-coverage">`,
+		`<h2 id="h-reach">`,
+		`<h2 id="h-protocol">`,
+		`<h2 id="h-method">`,
 		`<h2 id="h-add">Add a server to the watch</h2>`,
+		`<h3 id="h-trust">How far to trust these numbers</h3>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("document outline missing %q", want)
 		}
 	}
+	if strings.Contains(out, `<h2 class="vh"`) {
+		t.Error("a section heading is visually hidden; the design shows every section label")
+	}
 	// Landmarks: a crawler and a keyboard user both navigate by these.
-	for _, want := range []string{`<header class="topbar">`, `<main class="wrap">`, `<footer class="sitefoot">`} {
+	for _, want := range []string{`<header class="topbar">`, `<main class="wrap" id="top">`, `<footer class="sitefoot">`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("page missing landmark %q", want)
 		}
@@ -682,63 +745,58 @@ func TestDocumentOutline(t *testing.T) {
 // not exist scrolls nowhere and fails silently, so both halves are pinned.
 func TestJumpToCapture(t *testing.T) {
 	out := renderFixture(t, true, true)
-	if !strings.Contains(out, `<a class="btn" href="#add-server">Add a server to the watch`) {
-		t.Error("header is missing the jump link to the capture")
+	if !strings.Contains(out, `<a class="tab" href="#add-server">Add a server</a>`) {
+		t.Error("the section nav is missing the jump link to the capture")
 	}
 	if !strings.Contains(out, `class="capture" id="add-server"`) {
 		t.Error("the capture section is missing the id the jump link targets")
 	}
 }
 
-// TestFilterControls: both tabs carry a search box and facet buttons, and every
-// row carries the metadata those controls filter on. The controls are inert
-// without JS — the rows all render — but a row missing data-q would silently
+// TestFilterControls: both lists carry a search box and facets, and every row
+// carries the metadata those controls filter on. The controls are inert
+// without JS — every row renders — but a row missing data-q would silently
 // vanish from every search, which is worse than having no search at all.
 func TestFilterControls(t *testing.T) {
 	out := renderFixture(t, true, true)
 
 	for _, want := range []string{
-		// findings tab
-		`<input type="search" id="q-findings"`,
+		// events: text, severity, rule, anonymous-only, live count
+		`<input type="search" id="q-events"`,
 		`class="chipf" data-sev="breaking"`,
 		`class="chipf" data-sev="warning"`,
-		`id="f-count"`,
-		`id="f-nomatch"`,
-		// servers tab
+		`<select id="rule-filter" class="filter-select"><option value="">Every rule</option><option value="description-changed">description-changed</option><option value="operation-removed">operation-removed</option>`,
+		`id="e-anon"`,
+		`id="e-count" aria-live="polite"`,
+		`id="e-nomatch"`,
+		// servers: text, kind, with-events, anonymous-only, live count
 		`<input type="search" id="q-servers"`,
-		`class="chipf" data-tier="vendor"`,
-		`class="chipf" data-tier="long-tail"`,
+		`class="chipf" data-kind="docs"`,
+		`class="chipf" data-kind="api"`,
 		`id="s-changed"`,
-		`id="s-count"`,
+		`id="s-anon"`,
+		`id="s-count" aria-live="polite"`,
 		`id="s-nomatch"`,
-		// the servers table is paginated in its own right
-		`<tbody id="srows" data-page-size="25">`,
-		`id="s-pager"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("page missing filter control %q", want)
 		}
 	}
-
-	// Every finding row is searchable and severity-facetable.
+	// Every finding row is searchable and facetable by severity and rule.
 	findings := strings.Count(out, `<article class="finding s-`)
-	if got := strings.Count(out, `data-sev="`) - 2; got < findings { // -2 for the two facet buttons
-		t.Errorf("%d finding rows but only %d carry data-sev", findings, got)
+	if got := strings.Count(out, ` data-rule="`); got < findings {
+		t.Errorf("%d finding rows but only %d carry data-rule", findings, got)
 	}
-	// The fixture's description finding must be findable by tool name and rule.
-	if !strings.Contains(out, `data-q="quiet save_document description-changed description"`) {
-		t.Error("finding rows do not carry a searchable haystack of server/tool/rule/path")
+	if !strings.Contains(out, `data-q="quiet Quiet Inc save_document description-changed description"`) {
+		t.Error("finding rows do not carry a searchable haystack of server/operator/tool/rule/path")
 	}
-	// Server rows carry tier and a has-findings flag.
-	if !strings.Contains(out, `data-q="loud" data-tier="long-tail" data-auth="0" data-changed="1"`) {
-		t.Error("server rows do not carry name/tier/changed metadata")
+	// Server rows carry name+operator, kind, access and a has-events flag.
+	if !strings.Contains(out, `data-q="loud Loud Inc" data-kind="api" data-auth="0" data-changed="1"`) {
+		t.Error("server rows do not carry name/kind/access/changed metadata")
 	}
-	// data-changed mirrors the Breaking/Wording columns the row actually shows,
-	// which come from the summary's per-server counts — so "With findings"
-	// filters to exactly the rows a reader can see a non-zero number on.
-	if !strings.Contains(out, `data-q="quiet" data-tier="vendor" data-auth="0" data-changed="0"`) ||
-		!strings.Contains(out, `data-q="fresh" data-tier="vendor" data-auth="0" data-changed="0"`) {
-		t.Error("a server whose displayed severity columns are zero must be flagged unchanged")
+	if !strings.Contains(out, `data-q="quiet Quiet Inc" data-kind="docs" data-auth="0" data-changed="1"`) ||
+		!strings.Contains(out, `data-q="fresh Fresh Inc" data-kind="api" data-auth="0" data-changed="0"`) {
+		t.Error("a server with no events must be flagged unchanged, and one with events changed")
 	}
 }
 
@@ -835,8 +893,8 @@ func TestFlapCollapsesToOneRow(t *testing.T) {
 	if strings.Contains(out, "classifier lines") {
 		t.Error("two observations of one line each must not be reported as extra classifier lines")
 	}
-	if !strings.Contains(out, `folded in that way`) {
-		t.Error("the page does not state that comparisons were folded")
+	if !strings.Contains(out, `folded into the rows above rather than counted again`) {
+		t.Error("the page does not state that observations were folded")
 	}
 }
 
@@ -1156,11 +1214,10 @@ func TestDenominatorIsTheOnePrinted(t *testing.T) {
 	}
 	out := renderPage(t, p)
 	for _, want := range []string{
-		"<strong>3 of 5 (60%)</strong>",
-		"of 5 comparison days changed",
+		"60% of comparison days carried a breaking or wording change &mdash; 3 of 5.",
+		"3 of 5 server-days with a previous observation",
 		"<span>5 comparison days</span>",
-		"holds 5 of them",
-		"(6 observation pairs",
+		"(6 observation pairs sit behind the 5 days.)",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("page missing %q", want)
@@ -1231,7 +1288,7 @@ func TestServersTableShowsComparisonDays(t *testing.T) {
 		t.Errorf("quiet = %d comparison days, want the pair count 3 as fallback", quiet.ComparisonDays)
 	}
 	out := renderPage(t, p)
-	if !strings.Contains(out, "Comparison<br>days") {
+	if !strings.Contains(out, `<button type="button" class="sort-btn">Comparison days</button>`) {
 		t.Error("the column is not labelled as days")
 	}
 	if !regexp.MustCompile(`<td class="num">4</td>\s*<td class="num">3</td>`).MatchString(out) {
@@ -1382,7 +1439,7 @@ func TestCalendarCoverageNamesTheMissedDay(t *testing.T) {
 	if !strings.Contains(out, "4 of 5 days observed (2026-08-26 missed)") {
 		t.Error("the meta strip does not name the missed day")
 	}
-	if !strings.Contains(out, "only 5 calendar days old") {
+	if !strings.Contains(out, "<strong>5 calendar days old</strong>, 4 of them observed") {
 		t.Error("the caveat does not state the span as the watch's age")
 	}
 
@@ -1747,16 +1804,16 @@ func TestCredentialedRowsAreMarked(t *testing.T) {
 	}
 	out := renderPage(t, p)
 	for _, want := range []string{
-		`data-q="loud" data-tier="long-tail" data-auth="1"`,
-		`data-q="quiet" data-tier="vendor" data-auth="0"`,
+		`data-q="loud Loud Inc" data-kind="api" data-auth="1"`,
+		`data-q="quiet Quiet Inc" data-kind="docs" data-auth="0"`,
 		`<span class="chip is-cred">credentialed</span>`,
 		`<span class="tier">anonymous</span>`,
 		`<span class="endpoint" title="https://quiet.example/mcp">https://quiet.example/mcp</span>`,
 		`<details class="probe"><summary>probe</summary><pre>curl -sS &#39;https://quiet.example/mcp&#39;`,
 		`| jq &#39;.result.tools[].name&#39;</pre></details>`,
 		`<span class="chip is-cred" title="This server answers tools/list only with a credential attached`,
-		`id="s-anon"`, `id="f-anon"`,
-		`id="f-count" aria-live="polite"`, `id="s-count" aria-live="polite"`,
+		`id="s-anon"`, `id="e-anon"`,
+		`id="e-count" aria-live="polite"`, `id="s-count" aria-live="polite"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("page missing %q", want)
@@ -1772,9 +1829,9 @@ func TestCredentialedRowsAreMarked(t *testing.T) {
 func TestHashSyncAndProvenance(t *testing.T) {
 	out := renderFixture(t, true, false)
 	for _, want := range []string{
-		"history.replaceState(null, '', '#' + views[i])",
 		"window.addEventListener('hashchange', showHash)",
-		"if (h.indexOf('#f-') !== 0) return;",
+		"lists.eventlist.reveal(event); event.open = true; current('events');",
+		"var sections = ['lead', 'headline', 'events', 'servers', 'coverage', 'reachability', 'protocol', 'method', 'add-server'];",
 		`<a href="https://github.com/flanj-io/collector">flanj-io/collector</a>`,
 		"pinned at <code>v0.0.0-test</code>",
 		`<a href="changes.jsonl" title="`,
@@ -1787,5 +1844,368 @@ func TestHashSyncAndProvenance(t *testing.T) {
 	}
 	if strings.Contains(out, "kept per server per day under <code>snapshots/</code>") {
 		t.Error("the footer still points readers at a private directory as if it were published")
+	}
+}
+
+// leadRoot builds a record whose largest event is a Neon-shaped release:
+// several removed camelCase inputs with snake_case twins (one required, one
+// optional), a wording change, and the two snapshot headers behind it.
+func leadRoot(t *testing.T) string {
+	t.Helper()
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	appendChanges(t, root,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"input-property-removed","tool":"compare","field_path":"input.branchId","before":{"type":"string","description":"The branch"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"input-required-property-added","tool":"compare","field_path":"input.branch_id","after":{"type":"string","pattern":"^br-"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"input-property-removed","tool":"compare","field_path":"input.databaseName","before":{"type":"string"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"NON_BREAKING","rule":"input-optional-property-added","tool":"compare","field_path":"input.database_name","after":{"type":"string"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"input-property-removed","tool":"compare","field_path":"input.limit","before":{"type":"integer"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"NON_BREAKING","rule":"input-optional-property-added","tool":"compare","field_path":"input.Limit","after":{"type":"string"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"operation-removed","tool":"old_tool"}`,
+	)
+	write(t, filepath.Join(root, "snapshots", "quiet", "2026-08-26.json"),
+		`{"server":"quiet","date":"2026-08-26","protocolVersion":"2025-11-25","serverInfo":{"name":"quiet","version":"1.0.0"},"toolCount":35,"tools":[]}`)
+	write(t, filepath.Join(root, "snapshots", "quiet", "2026-08-27.json"),
+		`{"server":"quiet","date":"2026-08-27","protocolVersion":"2025-11-25","serverInfo":{"name":"quiet","version":"1.0.0"},"toolCount":101,"tools":[]}`)
+	return root
+}
+
+// TestLeadIsTheLargestEvent: the lead is chosen by the data — the event with
+// the most rows — and reads the two snapshot headers behind it: tool counts,
+// serverInfo.version, protocol revision. Renames are read across the day's
+// lines: a removed camelCase input paired with a same-typed snake_case twin,
+// required (a rendered row) or optional (an additive line), never a twin of
+// another type. Both classified lines keep their rule ids.
+func TestLeadIsTheLargestEvent(t *testing.T) {
+	p, err := Build(leadRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Lead == nil {
+		t.Fatal("no lead event")
+	}
+	e := p.Lead
+	if e.Server != "quiet" || e.Date != "2026-08-27" || len(e.Rows) != 6 || e.Breaking != 5 || e.Wording != 1 {
+		t.Fatalf("lead = %s %s, %d rows (%d breaking, %d wording)", e.Server, e.Date, len(e.Rows), e.Breaking, e.Wording)
+	}
+	if !e.HasHeaders || e.ToolsBefore != 35 || e.ToolsAfter != 101 || e.VersionBefore != "1.0.0" || e.VersionAfter != "1.0.0" || e.ProtocolAfter != "2025-11-25" {
+		t.Errorf("lead headers = %+v", e)
+	}
+	if len(e.Renames) != 2 {
+		t.Fatalf("renames = %+v, want branchId->branch_id (required) and databaseName->database_name (optional); the integer->string pair must not pair", e.Renames)
+	}
+	byFrom := map[string]Rename{}
+	for _, r := range e.Renames {
+		byFrom[r.From] = r
+	}
+	if r := byFrom["branchId"]; r.To != "branch_id" || !r.Required || r.ToAnchor == "" || r.FromAnchor == "" {
+		t.Errorf("branchId rename = %+v", r)
+	}
+	if r := byFrom["databaseName"]; r.To != "database_name" || r.Required || r.ToAnchor != "" {
+		t.Errorf("databaseName rename = %+v, want an optional twin with no anchor (it is an additive line)", r)
+	}
+	for _, f := range e.Rows {
+		switch f.FieldPath {
+		case "input.branchId":
+			if f.Twin != "input.branch_id" || f.TwinKind != "added" || f.Rule != "input-property-removed" {
+				t.Errorf("removal row = %+v", f)
+			}
+		case "input.branch_id":
+			if f.Twin != "input.branchId" || f.TwinKind != "removed" || f.Rule != "input-required-property-added" {
+				t.Errorf("addition row = %+v", f)
+			}
+		case "input.limit":
+			if f.Twin != "" {
+				t.Errorf("integer limit paired with a string Limit: %+v", f)
+			}
+		}
+	}
+
+	out := renderPage(t, p)
+	for _, want := range []string{
+		`<section id="lead" aria-labelledby="h-lead">`,
+		"Quiet Inc on 2026-08-27: 6 breaking or wording changes across 3 tools, overnight, with no version bump.",
+		`<span class="v"><span class="was">35</span> &rarr; 101</span><span class="k">tools listed</span>`,
+		`<span class="k">serverInfo.version &middot; unchanged</span>`,
+		`<span class="k">parameters renamed</span>`,
+		`<a class="was" href="#`, `>branchId</a> <span class="arrow">&rarr;</span> <a class="now" href="#`, `>branch_id</a> <span class="t">required</span>`,
+		`>databaseName</a> <span class="arrow">&rarr;</span> <span class="now">database_name</span> <span class="t">optional</span>`,
+		"a property with the same type was added on this tool the same day as <code>input.branch_id</code>",
+		"the pairing is only a reading of them",
+		`<a href="#e-quiet-2026-08-27">e-quiet-2026-08-27</a>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("lead section missing %q", want)
+		}
+	}
+}
+
+// TestCrossDayFlapIsMarked: the fold key is date-scoped, so a field that
+// oscillates across days is a row per day; the later row is marked as having
+// returned to the earlier shape, with a link to the earlier row.
+func TestCrossDayFlapIsMarked(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	appendChanges(t, root,
+		// output.y: number -> string on the 26th (fixture), string -> number on the 27th: a flap.
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"BREAKING","rule":"output-property-type-changed","tool":"a","field_path":"output.y","before":{"type":"string"},"after":{"type":"number"}}`,
+		// output.z: object -> string on the 27th, nothing earlier: not a flap.
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"BREAKING","rule":"output-property-type-changed","tool":"a","field_path":"output.z","before":{"type":"object"},"after":{"type":"string"}}`,
+	)
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back, first, other *Finding
+	for i := range p.Findings {
+		f := &p.Findings[i]
+		switch {
+		case f.FieldPath == "output.y" && f.Date == "2026-08-27":
+			back = f
+		case f.FieldPath == "output.y" && f.Date == "2026-08-26":
+			first = f
+		case f.FieldPath == "output.z":
+			other = f
+		}
+	}
+	if back == nil || first == nil || other == nil {
+		t.Fatal("rows missing")
+	}
+	if back.Flap == nil || back.Flap.Date != "2026-08-25" || back.Flap.Anchor != first.Anchor {
+		t.Errorf("the returning row is not marked: %+v", back.Flap)
+	}
+	if first.Flap != nil || other.Flap != nil {
+		t.Error("a first change, or an unrelated one, must not be marked as a flap")
+	}
+	out := renderPage(t, p)
+	if !strings.Contains(out, `returned to the 2026-08-25 shape &mdash; <a href="#`+first.Anchor+`">the earlier change</a>`) {
+		t.Error("the flap marker is not rendered with its link")
+	}
+	if strings.Count(out, `class="chip is-flap"`) != 1 {
+		t.Errorf("flap chip rendered %d times, want 1", strings.Count(out, `class="chip is-flap"`))
+	}
+}
+
+// TestFragmentsAreDepthLimited: a row shows a fragment shallow enough to stay
+// a row — nesting collapsed, long strings shortened — and offers the full
+// fragment on disclosure; a small fragment is shown whole with no disclosure.
+func TestFragmentsAreDepthLimited(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	appendChanges(t, root,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"BREAKING","rule":"input-property-removed","tool":"deep","field_path":"input.cfg","before":{"type":"object","description":"A very long description that goes on and on well past the point where a row can show it in full without wrapping badly","properties":{"a":{"type":"object","properties":{"b":{"type":"string"}}}}}}`,
+	)
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var deep, small *Finding
+	for i := range p.Findings {
+		switch p.Findings[i].Tool {
+		case "deep":
+			deep = &p.Findings[i]
+		case "a":
+			small = &p.Findings[i]
+		}
+	}
+	if deep == nil || small == nil {
+		t.Fatal("rows missing")
+	}
+	if !deep.Truncated || !strings.Contains(deep.BeforeShort, `"a":{…}`) || strings.Contains(deep.BeforeShort, `"b"`) {
+		t.Errorf("deep fragment not depth-limited: %q", deep.BeforeShort)
+	}
+	if !strings.Contains(deep.BeforeShort, "…\"") && !strings.Contains(deep.BeforeShort, "…") {
+		t.Errorf("long string not shortened: %q", deep.BeforeShort)
+	}
+	if small.Truncated || small.BeforeShort != `{"type":"number"}` {
+		t.Errorf("small fragment altered: %q truncated=%v", small.BeforeShort, small.Truncated)
+	}
+	out := renderPage(t, p)
+	if strings.Count(out, `<details class="full"><summary>full fragment</summary>`) != 1 {
+		t.Errorf("full-fragment disclosure rendered %d times, want 1", strings.Count(out, `<details class="full">`))
+	}
+	if !strings.Contains(out, `<pre class="was">{&#34;description&#34;:&#34;A very long description`) {
+		t.Error("the full fragment is not offered on disclosure")
+	}
+	// The path wraps by segment.
+	if !strings.Contains(out, `<span class="f-path"><span class="seg">input</span><span class="seg">cfg</span></span>`) {
+		t.Error("the field path is not segmented for wrapping")
+	}
+}
+
+// TestCopyJSONCarriesTheRecordLine: every row offers its classifier line(s)
+// exactly as recorded, so what a reader copies is what changes.jsonl holds.
+func TestCopyJSONCarriesTheRecordLine(t *testing.T) {
+	p, err := Build(fixtureRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range p.Findings {
+		if !strings.HasPrefix(f.JSONLines, `{"date":"`+f.Date+`"`) || !strings.Contains(f.JSONLines, `"rule":"`+f.Rule+`"`) {
+			t.Errorf("row %s JSONLines = %q", f.Anchor, f.JSONLines)
+		}
+	}
+	out := renderPage(t, p)
+	if !strings.Contains(out, `<button type="button" class="copy" data-copy="{&#34;date&#34;:&#34;2026-08-27&#34;,&#34;prev_date&#34;:&#34;2026-08-26&#34;,&#34;server&#34;:&#34;loud&#34;,&#34;class&#34;:&#34;BREAKING&#34;,&#34;rule&#34;:&#34;operation-removed&#34;`) {
+		t.Error("the copy button does not carry the record line")
+	}
+	if strings.Count(out, `class="copy"`) != p.FindingsTotal {
+		t.Errorf("%d copy buttons for %d rows", strings.Count(out, `class="copy"`), p.FindingsTotal)
+	}
+}
+
+// TestServersTableColumns: the rebuilt table — operator, kind, access, tools,
+// days, comparison days, events, breaking, wording, outputSchema as n / N,
+// the negotiated revision — sortable, served in events-descending order, with
+// the endpoint and probe on anonymous rows and no tier anywhere.
+func TestServersTableColumns(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	patchSummary(t, root, func(sum map[string]any) {
+		for _, srv := range sum["servers"].([]any) {
+			row := srv.(map[string]any)
+			if row["server"] == "loud" {
+				row["tool_count"] = 4
+				row["schema_census"] = map[string]any{"tools": 4, "with_output_schema": 3}
+			}
+		}
+	})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loud := p.Servers[0]
+	if loud.Server != "loud" || loud.Events != 2 || loud.RowsBreaking != 2 || loud.RowsWording != 0 || loud.Tools != 4 || loud.CoverageN != 3 || loud.CoverageD != 4 {
+		t.Errorf("loud row = %+v", loud)
+	}
+	out := renderPage(t, p)
+	for _, want := range []string{
+		`<th scope="col" data-key="operator" data-type="text"><button type="button" class="sort-btn">Operator</button></th>`,
+		`<th scope="col" data-key="kind" data-type="text"><button type="button" class="sort-btn">Kind</button></th>`,
+		`data-key="auth"`, `data-key="tools"`, `data-key="days"`, `data-key="cdays"`,
+		`<th scope="col" class="num" data-key="events" data-type="num" aria-sort="descending">`,
+		`data-key="breaking"`, `data-key="wording"`, `data-key="coverage"`,
+		`data-key="protocol" data-type="text" title="The revision a session negotiated — a floor, not a ceiling`,
+		`<td class="name"><a href="https://loud.example/mcp" title="https://loud.example/mcp">loud</a><span class="endpoint"`,
+		`<td>Loud Inc</td>`,
+		`<td><span class="chip is-kind">api</span></td>`,
+		`<td><span class="chip is-kind">docs</span></td>`,
+		`<td class="num">3 / 4</td>`,
+		`data-server="loud" data-operator="Loud Inc" data-tools="4" data-days="4" data-cdays="3" data-events="2" data-breaking="2" data-wording="0" data-coverage="3" data-protocol="2025-11-25"`,
+		`<tr class="has-hot" data-q="loud Loud Inc"`,
+		"The MCP revision is the one a session negotiated: a floor, not a ceiling.",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("servers table missing %q", want)
+		}
+	}
+	if strings.Contains(out, "Operator tier") || strings.Contains(out, `data-tier=`) {
+		t.Error("the tier column survived")
+	}
+}
+
+// TestCensusSections: the three published numbers are visible sections, each
+// beside its denominator, with the unknowns shown rather than dropped.
+func TestCensusSections(t *testing.T) {
+	root := censusRoot(t, map[string]any{
+		"schema_census": map[string]any{
+			"tools": 200, "with_output_schema": 50, "with_non_trivial_input_schema": 180,
+			"output_schema_composed": 7, "output_schema_non_object_root": 3, "coverage_disagreements": 0,
+		},
+		"census_servers": 20,
+		"tiers": map[string]any{
+			"ok": 14, "discover_only": 0, "auth_required": 4, "unsupported": 1, "unreachable": 1, "unknown": 0,
+			"discover_attempted": 6, "discover_answered": 0,
+		},
+		"versions": map[string]any{
+			"by_version": map[string]int{"2025-11-25": 8, "2026-07-28": 5, "2025-06-18": 4},
+			"servers":    17, "unknown": 3, "declared": 0,
+		},
+	})
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Tiers.Total != 20 || p.Tiers.OK != 14 || p.Tiers.DiscoverAttempted != 6 || p.VersionsUnknown != 3 || p.Coverage.NonTrivialInput != 180 {
+		t.Errorf("census = tiers %+v, unknown versions %d, non-trivial input %d", p.Tiers, p.VersionsUnknown, p.Coverage.NonTrivialInput)
+	}
+	out := renderPage(t, p)
+	for _, want := range []string{
+		`<section id="coverage" aria-labelledby="h-coverage">`,
+		"25% of published MCP tools declare an outputSchema &mdash; 50 of 200, across 20 servers.",
+		`<span class="stat-num">7</span><span class="stat-label">compose</span>`,
+		`<span class="stat-num">3</span><span class="stat-label">non-object root</span>`,
+		`<span class="stat-num">180</span><span class="stat-label">non-trivial inputSchema</span>`,
+		`<section id="reachability" aria-labelledby="h-reach">`,
+		"14 of 20 watched servers answered tools/list; 4 refused without credentials; 1 did not answer at all.",
+		"Refused is not dead.",
+		`<div class="dist-seg t-ok" style="width:70%" title="ok: 14"></div>`,
+		"Attempted, unauthenticated, on <b>6</b> servers that did not answer <code>tools/list</code>; answered by <b>0</b>. The yield is zero:",
+		`<section id="protocol" aria-labelledby="h-protocol">`,
+		"over 20 servers.",
+		"<b>floor, not a ceiling</b>",
+		`title="2025-11-25: 8"`,
+		`<span><i class="swatch unknown"></i>no evidence <b>3</b> (15%)</span>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("census sections missing %q", want)
+		}
+	}
+}
+
+// TestKindsAndOperatorsInTheMethod: the method section counts the sample by
+// kind and says why documentation servers are over-represented.
+func TestKindsAndOperatorsInTheMethod(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Kinds) != 2 || p.Kinds[0].Kind != "docs" || p.Kinds[0].Servers != 1 || p.Kinds[1].Kind != "api" || p.Kinds[1].Servers != 2 {
+		t.Errorf("kinds = %+v", p.Kinds)
+	}
+	out := renderPage(t, p)
+	for _, want := range []string{
+		`<section id="method" aria-labelledby="h-method">`,
+		"<b>1</b> are documentation servers, <b>2</b> are product APIs",
+		"Documentation servers are over-represented because they are what answers anonymously.",
+		"answering <code>initialize</code> + <code>tools/list</code> with <b>no credentials</b>",
+		"<b>without looking at outputSchema</b>",
+		`<span class="e-server">Loud Inc<small>loud</small></span>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("method section missing %q", want)
+		}
+	}
+}
+
+// TestSeverityWithoutHue: forced-colours and print rules exist, so severity
+// survives where colour does not; the chip label carries it everywhere.
+func TestSeverityWithoutHue(t *testing.T) {
+	out := renderFixture(t, true, false)
+	for _, want := range []string{
+		"@media (forced-colors: active)",
+		".chip, .tier, .chipf, .tbtn, .btn, .copy { border: 2px solid; }",
+		".chip.s-warning, .chip.is-unstable, .chip.is-flap { border-style: dashed; }",
+		"@media print",
+		".chip.s-breaking::before { content: '■ '; }",
+		"window.addEventListener('beforeprint'",
+		// The Blueprint idiom: grid ground, bolted eyebrows, the symbol they use.
+		`<symbol id="hxbolt" viewBox="0 0 24 24">`,
+		"background-size: var(--grid-size) var(--grid-size);",
+		`<span>Fig. 01 &mdash; daily contract watch`,
+		`<span>02 / the largest change event in the window`,
+		"box-shadow: var(--shadow-lift);",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing %q", want)
+		}
+	}
+	// The pre-launch banner sits below the h1, not above it.
+	h1, banner := strings.Index(out, "<h1>"), strings.Index(out, `<p class="private">`)
+	if banner >= 0 && banner < h1 {
+		t.Error("the pre-launch banner is above the h1")
 	}
 }

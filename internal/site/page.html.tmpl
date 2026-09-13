@@ -20,13 +20,17 @@
 {{.TokensCSS}}
 </style>
 <style>
-  /* Page styles. Every value below resolves through a token above; the only
-     literals here are layout geometry that is specific to this one page. */
-
+  /* Page styles, Blueprint cut. Every value resolves through a token above;
+     the literals are layout geometry specific to this page. */
   * { box-sizing: border-box; }
-
+  html { scroll-behavior: smooth; }
   body {
-    background: var(--ground);
+    background-color: var(--ground);
+    background-image:
+      linear-gradient(var(--grid-line) var(--border-w-hair), transparent var(--border-w-hair)),
+      linear-gradient(90deg, var(--grid-line) var(--border-w-hair), transparent var(--border-w-hair));
+    background-size: var(--grid-size) var(--grid-size);
+    background-position: center top;
     color: var(--ink);
     font-family: var(--f-sans);
     font-size: var(--text-base);
@@ -34,17 +38,19 @@
     margin: 0;
     -webkit-font-smoothing: antialiased;
   }
-
   a { color: var(--accent-ink); text-decoration: none; }
   a:hover { color: var(--accent); text-decoration: underline; }
-  a:focus-visible, button:focus-visible {
+  a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
   }
-
-  /* Visually hidden, still read by assistive tech and by crawlers. Used for the
-     section headings that keep the document outline intact without adding
-     visual furniture the design does not have. */
+  code {
+    font-family: var(--f-mono);
+    font-size: 0.9em;
+    background: var(--surface-sunk);
+    padding: 1px 5px;
+    border: var(--border-w-hair) solid var(--rule);
+  }
   .vh {
     position: absolute;
     width: 1px; height: 1px;
@@ -52,127 +58,231 @@
     clip-path: inset(50%);
     overflow: hidden; white-space: nowrap;
   }
+  .hx { width: 16px; height: 16px; flex: none; overflow: visible; }
+  .hx.sm { width: 9px; height: 9px; }
 
   /* ---- top bar ---- */
-  .topbar { border-bottom: var(--border-w) solid var(--rule); background: var(--surface); }
+  .topbar {
+    position: sticky; top: 0; z-index: 5;
+    border-bottom: var(--border-w) solid var(--rule);
+    background: color-mix(in srgb, var(--ground) 92%, transparent);
+    backdrop-filter: blur(8px);
+  }
   .topbar-in {
     max-width: var(--wrap-max);
     margin: 0 auto;
     padding: 0 var(--pad-page);
-    height: 56px;
+    height: 60px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
+    gap: var(--space-4);
   }
-  .lockup { display: flex; align-items: center; gap: 9px; color: var(--ink); }
-  .lockup b {
-    font-weight: var(--weight-semibold);
-    font-size: 17px;
-    letter-spacing: var(--tracking-heading);
-  }
-  .host { font-family: var(--f-mono); font-size: 12px; color: var(--ink-faint); }
-  .tbtn {
-    appearance: none;
-    background: var(--surface);
-    border: var(--border-w) solid var(--rule);
-    color: var(--ink);
+  .lockup { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+  .lockup b { font-family: var(--f-display); font-weight: var(--weight-bold); font-size: 21px; letter-spacing: -0.01em; }
+  .host {
     font-family: var(--f-mono);
     font-size: var(--text-xs);
-    padding: 4px 10px;
-    cursor: pointer;
-    transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--ink-faint);
   }
-  .tbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .tbtn, .btn, .pager button, .copy, .sort-btn, .lift {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    background: var(--surface);
+    border: var(--border-w) solid var(--ink);
+    color: var(--ink);
+    font-family: var(--f-sans);
+    font-weight: var(--weight-semibold);
+    font-size: var(--text-sm);
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: transform var(--dur) var(--ease-lift), box-shadow var(--dur) var(--ease-lift);
+  }
+  .tbtn:hover, .btn:hover, .pager button:hover:not(:disabled), .copy:hover, .lift:hover {
+    transform: var(--lift);
+    box-shadow: var(--shadow-lift);
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .btn.primary { background: var(--ink); color: var(--ground); }
+  .btn.primary:hover { color: var(--ground); box-shadow: var(--shadow-lift-soft); }
 
+  /* ---- layout ---- */
   .wrap {
     max-width: var(--wrap-max);
     margin: 0 auto;
-    padding: 44px var(--pad-page) var(--space-10);
+    padding: var(--space-9) var(--pad-page) var(--space-11);
     display: flex;
     flex-direction: column;
-    gap: var(--gap-section);
+    gap: 0;
   }
-
+  section { padding: var(--space-9) 0; border-top: var(--border-w) solid var(--rule); display: flex; flex-direction: column; gap: 18px; scroll-margin-top: 72px; }
+  .masthead { padding-bottom: var(--space-9); display: flex; flex-direction: column; gap: 0; }
   .eyebrow {
+    display: flex; align-items: center; gap: 10px;
     font-family: var(--f-mono);
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-eyebrow);
     text-transform: uppercase;
-    color: var(--accent-ink);
+    color: var(--ink-faint);
     margin: 0;
   }
-
   h1 {
-    font-family: var(--f-serif);
+    font-family: var(--f-display);
     font-weight: var(--weight-semibold);
     font-size: var(--text-display);
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-display);
     text-wrap: balance;
-    margin: 10px 0 0;
+    margin: 16px 0 0;
   }
-
-  .lede { color: var(--ink-soft); max-width: 63ch; margin: var(--space-3) 0 0; }
-
-  .meta {
-    font-family: var(--f-mono);
-    font-size: 12px;
-    color: var(--ink-faint);
-    margin: 18px 0 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
-  }
-
   h2 {
-    font-family: var(--f-serif);
-    font-size: var(--text-xl);
+    font-family: var(--f-display);
+    font-size: var(--text-2xl);
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-heading);
+    line-height: var(--leading-snug);
+    margin: 6px 0 0;
+    text-wrap: balance;
+    max-width: 30ch;
+  }
+  h3 {
+    font-family: var(--f-mono);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--ink-faint);
     margin: 0;
   }
-
-  .section-note {
-    color: var(--ink-soft);
-    font-size: var(--text-md);
-    margin: 6px 0 0;
-    max-width: var(--measure);
-  }
-  .sev-breaking-text { color: var(--sev-breaking); }
-  .sev-warning-text { color: var(--sev-warning); }
-
-  /* ---- primary call to action ---- */
-  .cta { margin: 22px 0 0; }
-  .btn {
-    display: inline-block;
-    background: var(--accent);
-    color: var(--accent-contrast);
-    border: var(--border-w) solid var(--accent);
+  .lede { color: var(--ink-soft); max-width: 63ch; margin: 18px 0 0; font-size: 17px; }
+  .lede b { color: var(--ink); font-weight: var(--weight-semibold); }
+  .meta {
     font-family: var(--f-mono);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    margin: 22px 0 0;
+    display: flex; flex-wrap: wrap; gap: 6px 22px;
+  }
+  .private {
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    align-self: flex-start;
+    margin: 14px 0 0;
+    font-family: var(--f-mono);
+    font-size: var(--text-xs);
     font-weight: var(--weight-semibold);
-    letter-spacing: 0.04em;
-    padding: 9px var(--space-4);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sev-breaking);
+    border: var(--border-w) solid var(--sev-breaking);
+    padding: var(--space-1) 9px;
+  }
+  .note { color: var(--ink-soft); font-size: 15px; margin: 0; max-width: var(--measure); }
+  .note b, .note strong { color: var(--ink); font-weight: var(--weight-semibold); }
+  .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+
+  /* ---- section nav: the mono tab strip ---- */
+  .tabs { display: flex; flex-wrap: wrap; border-bottom: var(--border-w) solid var(--rule); margin-top: 26px; }
+  .tab {
+    position: relative;
+    color: var(--ink-faint);
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    font-weight: var(--weight-medium);
+    padding: 12px 14px;
+    margin-bottom: calc(-1 * var(--border-w));
+    border-bottom: var(--border-w) solid transparent;
     text-decoration: none;
   }
-  .btn:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--accent-contrast); text-decoration: none; }
-  /* The capture is a jump target; keep its heading clear of the viewport edge. */
-  .capture { scroll-margin-top: var(--space-6); }
-  .capture:target { outline: var(--border-w-stripe) solid var(--accent); outline-offset: 0; }
-
-  /* ---- filter + search controls ----
-     Progressive: with JS off every row stays visible and these controls are
-     simply inert, which is the same bargain the tabs and pager already make. */
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    margin-bottom: var(--space-4);
+  .tab:hover { color: var(--ink); text-decoration: none; }
+  .tab[aria-current="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+  .tab[aria-current="true"]::before { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--accent); }
+  .tab .count {
+    font-size: 10px; padding: 1px 6px; margin-left: 8px;
+    border: var(--border-w-hair) solid var(--rule); color: var(--ink-faint);
+    font-weight: var(--weight-semibold);
   }
-  .filter-input {
+
+  /* ---- chips ---- */
+  .chip {
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    padding: 4px 7px;
+    white-space: nowrap;
+    border: var(--border-w-hair) solid currentColor;
+    line-height: 1;
+    background: var(--surface);
+  }
+  .chip.s-breaking { color: var(--sev-breaking); }
+  .chip.s-warning { color: var(--sev-warning); }
+  .chip.s-info { color: var(--sev-info); }
+  .chip.is-unstable, .chip.is-flap { color: var(--sev-breaking); border-style: dashed; }
+  .chip.is-cred { color: var(--ink-soft); border-color: var(--rule); }
+  .chip.is-kind { color: var(--ink-faint); border-color: var(--rule); }
+  .chip.is-ok { color: var(--ok); }
+  .chip .hx { color: currentColor; }
+
+  /* ---- lead event ---- */
+  .lead {
+    background: var(--surface);
+    border: var(--border-w) solid var(--rule);
+    border-left: var(--border-w-stripe-lg) solid var(--sev-breaking);
+    padding: 22px 26px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .lead h2 { margin: 0; max-width: 40ch; }
+  .facts { display: flex; flex-wrap: wrap; gap: var(--border-w); background: var(--rule); border: var(--border-w) solid var(--rule); }
+  .fact { background: var(--surface); padding: 12px 16px; flex: 1 1 150px; display: flex; flex-direction: column; gap: 4px; }
+  .fact .v { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-num); line-height: 1.1; }
+  .fact .v.was { color: var(--ink-faint); }
+  .fact .k { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+  .rulecounts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--f-mono); font-size: var(--text-sm); color: var(--ink-soft); }
+  .rulecounts b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .renames { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2px; font-family: var(--f-mono); font-size: var(--text-sm); }
+  .renames div { background: var(--surface-sunk); padding: 6px 10px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .renames .t { color: var(--ink-faint); font-size: 11px; }
+  .renames .was { color: var(--sev-breaking); }
+  .renames .now { color: var(--ok); }
+  details.more > summary { cursor: pointer; font-family: var(--f-mono); font-size: var(--text-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+  details.more > summary:hover { color: var(--accent); }
+
+  /* ---- headline ---- */
+  .headline { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 22px; align-items: start; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--border-w); background: var(--rule); border: var(--border-w) solid var(--rule); }
+  .stat { background: var(--surface); padding: 20px 22px; display: flex; flex-direction: column; gap: 6px; }
+  .stat-num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: var(--text-3xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-num); line-height: 1.1; }
+  .stat-label { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+  .stat-sub { font-size: 13px; color: var(--ink-soft); }
+  .stat.is-key .stat-num { color: var(--accent); }
+  .stat-num.is-breaking { color: var(--sev-breaking); }
+  .stat-num.is-warning { color: var(--sev-warning); }
+  .caveat {
+    background: var(--accent-wash);
+    border: var(--border-w) solid var(--rule);
+    border-left: var(--border-w-stripe-lg) solid var(--accent);
+    padding: 18px 22px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .caveat h3 { color: var(--ink); }
+  .caveat p { margin: 0; font-size: 14.5px; color: var(--ink); }
+  .caveat strong { font-weight: var(--weight-semibold); }
+
+  /* ---- controls ---- */
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  .filter-input, .filter-select {
     appearance: none;
     background: var(--surface);
     border: var(--border-w) solid var(--rule);
@@ -180,12 +290,10 @@
     font-family: var(--f-mono);
     font-size: var(--text-sm);
     padding: 7px 10px;
-    min-width: 15rem;
-    flex: 1 1 15rem;
-    max-width: 26rem;
   }
+  .filter-input { min-width: 15rem; flex: 1 1 15rem; max-width: 26rem; }
   .filter-input::placeholder { color: var(--ink-faint); }
-  .filter-input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-color: var(--accent); }
+  .filter-select { padding-right: 28px; }
   .chips { display: flex; flex-wrap: wrap; gap: 2px; }
   .chipf {
     appearance: none;
@@ -202,732 +310,597 @@
   }
   .chipf:hover { color: var(--ink); border-color: var(--ink-faint); }
   .chipf[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-ink); }
-  .count-out {
-    font-family: var(--f-mono);
-    font-size: 12px;
-    color: var(--ink-faint);
-    margin-left: auto;
-    font-variant-numeric: tabular-nums;
-  }
-  .no-match {
-    font-size: var(--text-md);
-    color: var(--ink-soft);
-    padding: var(--space-6) 0;
-    margin: 0;
-  }
-  /* `hidden` alone loses to display:table-row. */
-  tr[hidden] { display: none; }
+  .count-out { font-family: var(--f-mono); font-size: var(--text-xs); color: var(--ink-faint); margin-left: auto; font-variant-numeric: tabular-nums; }
+  .no-match { font-size: var(--text-md); color: var(--ink-soft); padding: var(--space-6) 0; margin: 0; }
+  .pager { display: flex; align-items: center; gap: 14px; padding-top: 6px; font-family: var(--f-mono); font-size: var(--text-xs); color: var(--ink-faint); }
+  .pager button:disabled { opacity: .4; cursor: default; border-color: var(--rule); transform: none; box-shadow: none; }
 
-  section { display: flex; flex-direction: column; gap: 18px; }
+  /* ---- change events ---- */
+  .events { display: flex; flex-direction: column; gap: 10px; }
+  .event { background: var(--surface); border: var(--border-w) solid var(--rule); }
+  .event[hidden] { display: none; }
+  .event > summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    padding: 12px 16px;
+    border-left: var(--border-w-stripe) solid var(--rule);
+  }
+  .event > summary::-webkit-details-marker { display: none; }
+  .event.has-breaking > summary { border-left-color: var(--sev-breaking); }
+  .event.has-warning:not(.has-breaking) > summary { border-left-color: var(--sev-warning); }
+  .event > summary::before { content: '›'; font-family: var(--f-mono); color: var(--ink-faint); font-size: 18px; line-height: 1; transition: transform var(--dur) var(--ease); }
+  .event[open] > summary::before { transform: rotate(90deg); }
+  .event[open] > summary { border-bottom: var(--border-w-hair) solid var(--rule-soft); }
+  .e-date { font-family: var(--f-mono); font-size: var(--text-sm); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .e-server { font-weight: var(--weight-semibold); font-size: 15px; }
+  .e-server small { font-weight: var(--weight-regular); color: var(--ink-faint); font-family: var(--f-mono); font-size: 12px; margin-left: 6px; }
+  .e-counts { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .e-tools { font-family: var(--f-mono); font-size: var(--text-xs); color: var(--ink-faint); }
+  .e-body { padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .e-line { font-family: var(--f-mono); font-size: var(--text-xs); color: var(--ink-faint); display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 0; }
+  .e-line a { color: var(--ink-soft); }
 
-  /* ---- stat readout ---- */
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
-    gap: var(--border-w);
-    background: var(--rule);
-    border: var(--border-w) solid var(--rule);
-  }
-  .stat {
-    background: var(--surface);
-    padding: 18px var(--space-5);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-  .stat-num {
-    font-family: var(--f-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-num);
-    line-height: var(--leading-tight);
-  }
-  .stat-label { font-size: 12px; color: var(--ink-faint); letter-spacing: 0.02em; }
-  .stat.is-key .stat-num { color: var(--accent); }
-  .stat-num.is-breaking { color: var(--sev-breaking); }
-  .stat-num.is-warning { color: var(--sev-warning); }
-
-  /* ---- honesty callout ---- */
-  .caveat {
-    background: var(--sev-warning-wash);
-    border: var(--border-w) solid var(--sev-warning-edge);
-    padding: 18px var(--space-5);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-  .caveat h2 {
-    font-family: var(--f-mono);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    margin: 0;
-    color: var(--ink);
-  }
-  .caveat p { margin: 0; font-size: var(--text-md); color: var(--ink-soft); max-width: 78ch; }
-  .caveat strong { color: var(--ink); font-weight: var(--weight-semibold); }
-
-  /* ---- rule distribution ---- */
-  .dist { display: flex; flex-direction: column; gap: 10px; }
-  .dist-bar {
-    display: flex;
-    height: 12px;
-    overflow: hidden;
-    border: var(--border-w) solid var(--rule);
-  }
-  .dist-seg { height: 100%; }
-  .dist-seg.s-breaking { background: var(--sev-breaking); }
-  .dist-seg.s-warning { background: var(--sev-warning-edge); }
-  .dist-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 22px;
-    font-family: var(--f-mono);
-    font-size: 12px;
-    color: var(--ink-soft);
-  }
-  .dist-legend span { display: flex; align-items: center; gap: 7px; }
-  .swatch { width: 9px; height: 9px; flex: none; }
-  .swatch.s-breaking { background: var(--sev-breaking); }
-  .swatch.s-warning { background: var(--sev-warning-edge); }
-  .dist-legend b { color: var(--ink); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
-
-  /* ---- findings feed ---- */
-  .feed { border-top: var(--border-w) solid var(--rule); }
-  .finding {
-    border-bottom: var(--border-w) solid var(--rule-soft);
-    display: grid;
-    grid-template-columns: 128px 1fr;
-    gap: var(--space-1) 22px;
-    background: var(--surface);
-    border-left: var(--border-w-stripe) solid transparent;
-    padding: var(--space-4) 18px var(--space-4) 15px;
-  }
-  /* Severity is carried by the stripe as well as the chip, so what is serious
-     reads at a glance and does not depend on colour alone. */
-  .finding.s-breaking { border-left-color: var(--sev-breaking); background: var(--sev-breaking-wash); }
-  .finding.s-warning { border-left-color: var(--sev-warning-edge); background: var(--sev-warning-wash); }
-  .f-when {
-    font-family: var(--f-mono);
-    font-size: 12px;
-    color: var(--ink-faint);
-    font-variant-numeric: tabular-nums;
-    line-height: 1.7;
-  }
-  .f-main { min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-  .f-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
-  .chip {
-    font-family: var(--f-mono);
-    font-size: 10px;
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    padding: 3px 7px;
-    white-space: nowrap;
-  }
-  .chip.s-breaking { background: var(--sev-breaking); color: var(--sev-breaking-contrast); }
-  .chip.s-warning { background: var(--sev-warning); color: var(--sev-warning-contrast); }
-  .f-server { font-weight: var(--weight-semibold); font-size: 15px; }
-  .f-rule { font-family: var(--f-mono); font-size: 12px; color: var(--ink-faint); }
-  .f-path {
-    font-family: var(--f-mono);
-    font-size: var(--text-sm);
-    color: var(--ink-soft);
-    overflow-x: auto;
-    white-space: nowrap;
-    padding-bottom: 2px;
-  }
-  .f-path b { color: var(--ink); font-weight: var(--weight-medium); }
-  .f-diff {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    font-family: var(--f-mono);
-    font-size: var(--text-sm);
-  }
-  .frag {
-    background: var(--surface);
-    border: var(--border-w) solid var(--rule);
-    padding: 2px 7px;
-    max-width: 100%;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
+  /* ---- findings ---- */
+  .finding { border: var(--border-w-hair) solid var(--rule); background: var(--surface); scroll-margin-top: 80px; }
+  .finding[hidden] { display: none; }
+  .finding:target { outline: var(--border-w) solid var(--accent); outline-offset: -2px; }
+  .f-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-bottom: var(--border-w-hair) solid var(--rule-soft); }
+  .f-rule { font-family: var(--f-mono); font-size: 12px; color: var(--ink); }
+  .f-why { font-size: 13px; color: var(--ink-soft); flex: 1 1 24ch; }
+  .f-anchor { font-family: var(--f-mono); font-size: 12px; color: var(--ink-faint); margin-left: auto; text-decoration: none; padding: 0 4px; }
+  .f-anchor:hover { color: var(--accent); }
+  .f-tool { padding: 8px 14px 0; font-family: var(--f-mono); font-size: 12.5px; color: var(--ink); display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; }
+  .f-tool b { font-weight: var(--weight-semibold); }
+  .f-path { color: var(--ink-soft); word-break: break-word; }
+  .f-path .seg::after { content: '.'; color: var(--ink-faint); }
+  .f-path .seg:last-child::after { content: ''; }
+  .f-diff { display: grid; grid-template-columns: 1fr auto 1fr; margin: 8px 14px 0; border: var(--border-w-hair) solid var(--rule-soft); }
+  .f-diff.loc { grid-template-columns: 1fr auto 1fr minmax(120px, 0.8fr); }
+  .f-diff > div { padding: 10px 12px; border-right: var(--border-w-hair) solid var(--rule-soft); min-width: 0; }
+  .f-diff > div:last-child { border-right: 0; }
+  .f-diff .k { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+  .f-diff .v { margin-top: 4px; font-family: var(--f-mono); font-size: 12.5px; word-break: break-word; color: var(--ink); }
+  .f-diff .v.was { color: var(--sev-breaking); }
+  .f-diff .v.now { color: var(--ok); }
+  .f-diff .v.empty { color: var(--ink-faint); font-style: italic; }
+  .neq { display: flex; align-items: center; font-size: 20px; color: var(--ink-faint); padding: 0 12px !important; }
+  .f-seq { margin: 8px 14px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--f-mono); font-size: var(--text-sm); }
+  .frag { background: var(--surface-sunk); border: var(--border-w-hair) solid var(--rule); padding: 2px 7px; max-width: 100%; overflow-x: auto; white-space: nowrap; }
   .frag.was { color: var(--sev-breaking-ink); }
-  .frag.now { color: var(--ink); }
+  .frag.now { color: var(--ok-ink); }
   .frag.mid { color: var(--ink-soft); border-style: dashed; }
   .arrow { color: var(--ink-faint); }
-  /* A flap is still `breaking` — the severity vocabulary is product-fixed and
-     has no fourth tier — so the distinction rides on a marker, not a colour. */
-  .chip.is-unstable {
-    background: transparent;
-    color: var(--sev-breaking);
-    border: var(--border-w) solid var(--sev-breaking);
-  }
-  .f-obs {
-    font-family: var(--f-mono);
-    font-size: 11px;
-    color: var(--ink-faint);
-    letter-spacing: 0.04em;
-  }
-  /* Every row is addressable: the anchor is the row's id, the # is the
-     affordance, and :target frames the row a link landed on. */
-  .f-anchor {
-    font-family: var(--f-mono);
-    font-size: 12px;
-    color: var(--ink-faint);
-    margin-left: auto;
-    text-decoration: none;
-    padding: 0 4px;
-  }
-  .f-anchor:hover, .f-anchor:focus-visible { color: var(--accent); }
-  .finding { scroll-margin-top: var(--space-6); }
-  .finding:target { outline: var(--border-w) solid var(--accent); outline-offset: -2px; }
-  .f-keys {
-    font-family: var(--f-mono);
-    font-size: 11px;
-    color: var(--ink-faint);
-    letter-spacing: 0.02em;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-  }
+  details.full { margin: 6px 14px 0; }
+  details.full > summary { cursor: pointer; font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+  details.full > summary:hover { color: var(--accent); }
+  details.full pre { margin: 6px 0 0; font-family: var(--f-mono); font-size: 11.5px; white-space: pre-wrap; word-break: break-all; background: var(--surface-sunk); border: var(--border-w-hair) solid var(--rule); padding: 8px 10px; max-height: 24em; overflow: auto; }
+  details.full pre.was { color: var(--sev-breaking-ink); }
+  details.full pre.now { color: var(--ok-ink); }
+  .worddiff { margin: 8px 14px 0; padding: 10px 14px; border: var(--border-w-hair) solid var(--rule-soft); font-size: 14px; line-height: var(--leading-loose); color: var(--ink-soft); max-width: 82ch; max-height: 21em; overflow-y: auto; overscroll-behavior: contain; }
+  .worddiff del { background: var(--sev-breaking-wash); color: var(--sev-breaking-ink); text-decoration: line-through; text-decoration-thickness: 1px; padding: 1px 3px; }
+  .worddiff ins { background: var(--accent-wash); color: var(--accent-ink); text-decoration: none; box-shadow: inset 0 -2px 0 var(--accent); padding: 1px 3px; font-weight: var(--weight-medium); }
+  .worddiff .gap { color: var(--ink-faint); font-family: var(--f-mono); padding: 0 var(--space-1); user-select: none; }
+  .f-marks { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px 0; font-family: var(--f-mono); font-size: 11px; color: var(--ink-faint); align-items: center; }
+  .f-marks a { color: var(--ink-soft); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 2px; }
+  .f-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 14px 10px; font-family: var(--f-mono); font-size: 11px; color: var(--ink-faint); }
   .f-keys a { color: var(--ink-soft); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 2px; }
   .f-keys a:hover { color: var(--accent); }
-  /* A credentialed row is reproducible only with a token: marked, never hidden. */
-  .chip.is-cred {
-    background: transparent;
-    color: var(--ink-soft);
-    border: var(--border-w-hair) solid var(--rule);
-  }
-  .endpoint {
-    display: block;
-    font-family: var(--f-mono);
-    font-size: 11px;
-    color: var(--ink-faint);
-    font-weight: var(--weight-regular);
-    max-width: 34ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .probe { margin-top: 4px; font-family: var(--f-mono); font-size: 11px; color: var(--ink-faint); }
-  .probe summary { cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; }
-  .probe summary:hover { color: var(--accent); }
-  .probe pre {
-    margin: 6px 0 0;
-    padding: 8px 10px;
-    background: var(--surface-sunk);
-    border: var(--border-w-hair) solid var(--rule);
-    color: var(--ink);
-    font-size: 11.5px;
-    white-space: pre-wrap;
-    word-break: break-all;
-    max-width: 60ch;
-    user-select: all;
-  }
-  td.name { white-space: normal; min-width: 18ch; }
-
-  /* ---- description word diff ---- */
-  /* A wholesale rewrite of a long description diffs as one enormous strikethrough
-     block — real, and worth keeping in full, but it would otherwise push every
-     other finding off the page. Bounded and scrollable: nothing is dropped. */
-  .worddiff {
-    font-size: 13.5px;
-    line-height: var(--leading-loose);
-    color: var(--ink-soft);
-    background: var(--surface);
-    border: var(--border-w) solid var(--rule);
-    padding: var(--space-3) var(--space-3);
-    max-width: 82ch;
-    max-height: 21em;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .worddiff del {
-    background: var(--sev-breaking-wash);
-    color: var(--sev-breaking-ink);
-    text-decoration: line-through;
-    text-decoration-thickness: 1px;
-    padding: 1px 3px;
-  }
-  .worddiff ins {
-    background: var(--sev-warning-wash);
-    color: var(--sev-warning-ink);
-    text-decoration: none;
-    box-shadow: inset 0 -2px 0 var(--sev-warning-edge);
-    padding: 1px 3px;
-    font-weight: var(--weight-medium);
-  }
-  .worddiff .gap {
-    color: var(--ink-faint);
-    font-family: var(--f-mono);
-    padding: 0 var(--space-1);
-    user-select: none;
-  }
+  .copy { margin-left: auto; font-size: 11px; padding: 3px 8px; font-family: var(--f-mono); font-weight: var(--weight-medium); border-width: var(--border-w-hair); }
+  .copy[data-done="1"] { color: var(--ok); border-color: var(--ok); }
 
   /* ---- tables ---- */
-  .table-scroll { overflow-x: auto; border: var(--border-w) solid var(--rule); }
-  table { border-collapse: collapse; width: 100%; font-size: var(--text-md); background: var(--surface); }
-  th, td { padding: 10px var(--space-3); text-align: left; border-bottom: var(--border-w) solid var(--rule-soft); white-space: nowrap; }
-  thead th {
-    font-family: var(--f-mono);
-    font-size: 10.5px;
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--ink-faint);
-    background: var(--surface-sunk);
-    border-bottom: var(--border-w) solid var(--rule);
-  }
+  .table-scroll { overflow-x: auto; border: var(--border-w) solid var(--rule); background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; background: var(--surface); }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: var(--border-w-hair) solid var(--rule-soft); white-space: nowrap; vertical-align: top; }
+  thead th { font-family: var(--f-mono); font-size: 10.5px; font-weight: var(--weight-medium); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--ink-faint); background: var(--surface-sunk); border-bottom: var(--border-w) solid var(--rule); vertical-align: bottom; }
+  thead th.num, td.num { text-align: right; }
+  td.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+  .sort-btn { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; gap: 4px; }
+  .sort-btn:hover { color: var(--ink); transform: none; box-shadow: none; }
+  th[aria-sort="descending"] .sort-btn::after { content: ' ↓'; color: var(--accent); }
+  th[aria-sort="ascending"] .sort-btn::after { content: ' ↑'; color: var(--accent); }
+  tbody tr:hover { background: var(--surface-sunk); }
   tbody tr:last-child td { border-bottom: none; }
-  td.num { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
-  td.name { font-weight: var(--weight-medium); }
+  tr[hidden] { display: none; }
+  tr.has-hot td:first-child { box-shadow: inset 4px 0 0 var(--sev-breaking); }
+  td.name { font-weight: var(--weight-semibold); white-space: normal; min-width: 16ch; }
+  td.name a { color: var(--ink); }
+  td.name a:hover { color: var(--accent); }
   td.zero { color: var(--ink-faint); }
   td.hot { color: var(--sev-breaking); font-weight: var(--weight-semibold); }
   td.warn { color: var(--sev-warning); font-weight: var(--weight-semibold); }
+  td.mono, .mono { font-family: var(--f-mono); font-size: 12px; color: var(--ink-soft); }
+  .endpoint { display: block; font-family: var(--f-mono); font-size: 11px; color: var(--ink-faint); font-weight: var(--weight-regular); max-width: 30ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .probe { margin-top: 4px; font-family: var(--f-mono); font-size: 11px; color: var(--ink-faint); }
+  .probe summary { cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; }
+  .probe summary:hover { color: var(--accent); }
+  .probe pre { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-sunk); border: var(--border-w-hair) solid var(--rule); color: var(--ink); font-size: 11.5px; white-space: pre-wrap; word-break: break-all; max-width: 60ch; user-select: all; }
+  .tier { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border: var(--border-w-hair) solid var(--rule); color: var(--ink-faint); white-space: nowrap; }
 
-  /* ---- tabs ---- */
-  .tabs {
-    display: flex;
-    gap: 2px;
-    border-bottom: var(--border-w) solid var(--rule);
-    margin-bottom: 22px;
-  }
-  .tab {
-    appearance: none;
-    background: transparent;
-    border: var(--border-w) solid transparent;
-    border-bottom: none;
-    color: var(--ink-faint);
-    font-family: var(--f-sans);
-    font-size: var(--text-md);
-    font-weight: var(--weight-medium);
-    padding: 10px var(--space-4);
-    cursor: pointer;
-    margin-bottom: calc(-1 * var(--border-w));
-  }
-  .tab:hover { color: var(--ink); }
-  .tab:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
-  .tab[aria-selected="true"] {
-    background: var(--surface);
-    border-color: var(--rule);
-    border-bottom: var(--border-w) solid var(--surface);
-    color: var(--ink);
-  }
-  .tab .count {
-    font-family: var(--f-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 12px;
-    color: var(--ink-faint);
-    margin-left: 6px;
-  }
-  [role="tabpanel"][hidden] { display: none; }
+  /* ---- distribution bars ---- */
+  .dist { display: flex; flex-direction: column; gap: 10px; }
+  .dist-bar { display: flex; height: 14px; overflow: hidden; border: var(--border-w) solid var(--rule); background: var(--surface); }
+  .dist-seg { height: 100%; border-right: var(--border-w-hair) solid var(--surface); }
+  .dist-seg:last-child { border-right: 0; }
+  .dist-seg.s-breaking { background: var(--sev-breaking); }
+  .dist-seg.s-warning { background: var(--sev-warning); }
+  .dist-seg.s-info { background: var(--sev-info); }
+  .dist-seg.v0 { background: var(--accent); }
+  .dist-seg.v1 { background: var(--accent-bolt); }
+  .dist-seg.v2 { background: var(--ink-soft); }
+  .dist-seg.v3 { background: var(--ink-faint); }
+  .dist-seg.v4 { background: var(--rule); }
+  .dist-seg.v5 { background: var(--steel); }
+  .dist-seg.unknown { background: repeating-linear-gradient(45deg, var(--surface-sunk) 0 4px, var(--rule) 4px 6px); }
+  .dist-seg.t-ok { background: var(--ok); }
+  .dist-seg.t-discover { background: var(--ok-bolt); }
+  .dist-seg.t-auth { background: var(--sev-warning); }
+  .dist-seg.t-unsupported { background: var(--sev-info); }
+  .dist-seg.t-unreachable { background: var(--sev-breaking); }
+  .dist-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-family: var(--f-mono); font-size: 12px; color: var(--ink-soft); }
+  .dist-legend span { display: flex; align-items: center; gap: 7px; }
+  .dist-legend b { color: var(--ink); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+  .swatch { width: 10px; height: 10px; flex: none; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+  .swatch.s-breaking { background: var(--sev-breaking); }
+  .swatch.s-warning { background: var(--sev-warning); }
+  .swatch.s-info { background: var(--sev-info); }
+  .swatch.v0 { background: var(--accent); } .swatch.v1 { background: var(--accent-bolt); } .swatch.v2 { background: var(--ink-soft); } .swatch.v3 { background: var(--ink-faint); } .swatch.v4 { background: var(--rule); } .swatch.v5 { background: var(--steel); }
+  .swatch.unknown { background: var(--surface-sunk); border: 1px solid var(--rule); clip-path: none; }
+  .swatch.t-ok { background: var(--ok); } .swatch.t-discover { background: var(--ok-bolt); } .swatch.t-auth { background: var(--sev-warning); } .swatch.t-unsupported { background: var(--sev-info); } .swatch.t-unreachable { background: var(--sev-breaking); }
 
-  .tier {
-    font-family: var(--f-mono);
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 2px 6px;
-    border: var(--border-w) solid var(--rule);
-    color: var(--ink-faint);
-  }
-  .tier.t-vendor { color: var(--accent-ink); border-color: var(--accent); }
-  .tier.t-longtail { color: var(--ink-faint); border-color: var(--rule); }
-  /* info is the store's third tier; it never reaches the feed (additive
-     changes are excluded by design) but the class must resolve if it does. */
-  .chip.s-info { background: var(--sev-info); color: var(--sev-info-contrast); }
-  .dist-seg.s-info, .swatch.s-info { background: var(--sev-info); }
-  .finding.s-info { border-left-color: var(--sev-info); background: var(--sev-info-wash); }
-
-  /* ---- pagination ---- */
-  .pager {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding-top: 18px;
-    font-family: var(--f-mono);
-    font-size: 12px;
-    color: var(--ink-faint);
-  }
-  .pager button {
-    appearance: none;
-    background: var(--surface);
-    border: var(--border-w) solid var(--rule);
-    color: var(--ink);
-    font-family: var(--f-mono);
-    font-size: 12px;
-    padding: 6px var(--space-3);
-    cursor: pointer;
-  }
-  .pager button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-  .pager button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-  .pager button:disabled { opacity: 0.4; cursor: default; }
-  .finding[hidden] { display: none; }
+  /* ---- census sections ---- */
+  .census { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 22px; align-items: start; }
+  .census .stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .census .stat-num { font-size: var(--text-2xl); }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 14px; margin: 0; }
+  .kv dt { font-family: var(--f-mono); font-size: 12px; color: var(--ink-faint); }
+  .kv dd { margin: 0; color: var(--ink-soft); }
+  .kv dd b { color: var(--ink); font-variant-numeric: tabular-nums; font-family: var(--f-mono); }
+  .method { display: flex; flex-direction: column; gap: 14px; max-width: var(--measure); }
+  .method p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+  .method ul { margin: 0; padding-left: 20px; color: var(--ink-soft); font-size: 15px; }
+  .method b { color: var(--ink); }
 
   /* ---- add-a-server capture ---- */
-  .capture {
-    border: var(--border-w) solid var(--rule);
-    background: var(--surface);
-    padding: 18px var(--space-5);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-  .capture h2 {
-    font-family: var(--f-mono);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    margin: 0;
-    color: var(--ink);
-  }
+  .capture { border: var(--border-w) solid var(--rule); background: var(--surface); padding: 18px 22px; display: flex; flex-direction: column; gap: var(--space-2); scroll-margin-top: 80px; }
+  .capture:target { outline: var(--border-w-stripe) solid var(--accent); outline-offset: 0; }
+  .capture h2 { font-family: var(--f-mono); font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; margin: 0; color: var(--ink); }
   .capture p { margin: 0; font-size: var(--text-md); color: var(--ink-soft); max-width: 78ch; }
   .capture strong { color: var(--ink); font-weight: var(--weight-semibold); }
 
   /* ---- footer ---- */
   .sitefoot { border-top: var(--border-w) solid var(--rule); background: var(--surface); }
-  .footin {
-    max-width: var(--wrap-max);
-    margin: 0 auto;
-    padding: 22px var(--pad-page) var(--space-10);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    font-size: 13.5px;
-    color: var(--ink-soft);
-  }
-  .footin p { margin: 0; max-width: 78ch; }
-  .crosslink { display: flex; align-items: center; gap: 9px; font-size: 13.5px; }
-  code {
-    font-family: var(--f-mono);
-    font-size: 0.92em;
-    background: var(--surface-sunk);
-    padding: 1px 5px;
-    border: var(--border-w) solid var(--rule);
-  }
-  .private {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-family: var(--f-mono);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--sev-breaking);
-    border: var(--border-w) solid var(--sev-breaking);
-    padding: var(--space-1) 9px;
-    align-self: flex-start;
+  .footin { max-width: var(--wrap-max); margin: 0 auto; padding: 26px var(--pad-page) var(--space-10); display: flex; flex-direction: column; gap: 12px; font-size: 14px; color: var(--ink-soft); }
+  .footin p { margin: 0; max-width: 82ch; }
+  .footin strong { color: var(--ink); }
+  .crosslink { display: flex; justify-content: space-between; align-items: center; gap: 9px; flex-wrap: wrap; font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); padding-top: 12px; }
+  .crosslink a { color: var(--ink); }
+
+  @media (max-width: 860px) {
+    .headline, .census { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 620px) {
-    .finding { grid-template-columns: 1fr; gap: var(--space-2); }
-    .wrap { padding: 36px 18px var(--space-9); gap: 38px; }
+    .wrap { padding: 36px 18px 64px; }
+    .stats { grid-template-columns: 1fr; }
+    .f-diff, .f-diff.loc { grid-template-columns: 1fr; }
+    .neq { display: none; }
     .footin { padding: 22px 18px var(--space-9); }
+    .topbar-in { padding: 0 18px; }
+    .e-counts { margin-left: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
     * { transition: none !important; animation: none !important; }
+  }
+  /* Severity without hue: under forced colours every chip keeps its outline
+     and its label, stripes stay as borders, and bar segments are told apart
+     by fill and border rather than by colour. */
+  @media (forced-colors: active) {
+    .chip, .tier, .chipf, .tbtn, .btn, .copy { border: 2px solid; }
+    .chip.s-warning, .chip.is-unstable, .chip.is-flap { border-style: dashed; }
+    .event > summary, .lead, .caveat { border-left-width: 6px; border-left-style: solid; }
+    .dist-seg { border: 1px solid CanvasText; background: Canvas; forced-color-adjust: none; }
+    .dist-seg.s-breaking, .dist-seg.t-unreachable, .dist-seg.v0 { background: CanvasText; }
+    .dist-seg.s-warning, .dist-seg.t-auth, .dist-seg.v1 { background: repeating-linear-gradient(45deg, Canvas 0 3px, CanvasText 3px 5px); }
+    .f-diff .v.was::before { content: 'was '; }
+    .f-diff .v.now::before { content: 'now '; }
+  }
+  @media print {
+    body { background: #fff; color: #000; }
+    .topbar, .controls, .pager, .tbtn, .copy, .f-anchor, .tabs, .btn { display: none !important; }
+    section { break-inside: auto; }
+    .event, .finding, .lead, .caveat, .stat { break-inside: avoid; }
+    .event > summary::before { content: ''; }
+    .chip.s-breaking::before { content: '■ '; }
+    .chip.s-warning::before { content: '▲ '; }
+    details > summary { list-style: none; }
+    .worddiff, details.full pre { max-height: none; overflow: visible; }
+    a[href^="http"]::after { content: ' (' attr(href) ')'; font-size: 10px; color: #444; }
   }
 </style>
 {{end}}
 
+{{define "finding"}}
+<article class="finding s-{{.Severity}}" id="{{.Anchor}}" data-sev="{{.Severity}}" data-rule="{{.Rule}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-q="{{.Server}} {{.Operator}} {{.Tool}} {{.Rule}} {{.FieldPath}}">
+  <div class="f-head">
+    <span class="chip s-{{.Severity}}"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Severity}}<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>
+    <span class="f-rule">{{.Rule}}</span>
+    {{if .Consequence}}<span class="f-why">{{.Consequence}}</span>{{end}}
+    {{if .Authed}}<span class="chip is-cred" title="This server answers tools/list only with a credential attached, so this finding cannot be reproduced anonymously.">credentialed</span>{{end}}
+    <a class="f-anchor" href="#{{.Anchor}}" aria-label="Link to this finding">#</a>
+  </div>
+  <div class="f-tool"><b>{{.Tool}}</b>{{if .Segments}} <span class="f-path">{{range .Segments}}<span class="seg">{{.}}</span>{{end}}</span>{{end}}</div>
+  {{if .DescDiff}}
+  <div class="worddiff">{{range .DescDiff}}{{if eq .Op "eq"}}{{.Text}} {{else if eq .Op "del"}}<del>{{.Text}}</del> {{else if eq .Op "ins"}}<ins>{{.Text}}</ins> {{else}}<span class="gap">[&hellip;]</span> {{end}}{{end}}</div>
+  {{else}}
+  <div class="f-diff{{if .FieldPath}} loc{{end}}">
+    <div><div class="k">their contract &middot; {{.PrevKey}}</div><div class="v was{{if not .BeforeShort}} empty{{end}}">{{if .BeforeShort}}{{.BeforeShort}}{{else}}absent{{end}}</div></div>
+    <div class="neq" aria-hidden="true">&ne;</div>
+    <div><div class="k">their contract &middot; {{.Key}}</div><div class="v now{{if not .AfterShort}} empty{{end}}">{{if .AfterShort}}{{.AfterShort}}{{else}}absent{{end}}</div></div>
+    {{if .FieldPath}}<div><div class="k">location</div><div class="v">{{.FieldPath}}</div></div>{{end}}
+  </div>
+  {{if .Truncated}}<details class="full"><summary>full fragment</summary>{{if .Before}}<pre class="was">{{.Before}}</pre>{{end}}{{if .After}}<pre class="now">{{.After}}</pre>{{end}}</details>{{end}}
+  {{if .Sequence}}{{$f := .}}
+  <div class="f-seq">{{range $i, $v := $f.Sequence}}{{if $i}}<span class="arrow">&rarr;</span>{{end}}<span class="frag {{if eq $i 0}}was{{else if isLast $i $f.Sequence}}now{{else}}mid{{end}}">{{$v}}</span>{{end}}</div>
+  {{end}}
+  {{end}}
+  {{if or (gt .Observations 1) (gt .Lines 1) .Unstable .Flap .Twin}}
+  <div class="f-marks">
+    {{if .Unstable}}<span class="chip is-unstable" title="The surface changed and changed back within the day: callers broke intermittently, depending on which response they got.">unstable</span>{{end}}
+    {{if .Flap}}<span class="chip is-flap" title="This value is one the field already had: the surface oscillated rather than moved.">flap</span> <span>returned to the {{.Flap.Date}} shape &mdash; <a href="#{{.Flap.Anchor}}">the earlier change</a></span>{{end}}
+    {{if gt .Observations 1}}<span>{{.Observations}} observations on {{.Date}}{{if .LatestTime}}, latest {{.LatestTime}} UTC{{end}}</span>{{else if gt .Lines 1}}<span>{{.Lines}} classifier lines on one observation, shown as one row</span>{{end}}
+    {{if .Twin}}<span>a property with the same type was {{.TwinKind}} on this tool the same day as <code>{{.Twin}}</code></span>{{end}}
+  </div>
+  {{end}}
+  <div class="f-keys">
+    <span>as served:</span>
+    <a href="{{$.Base}}{{.PrevSnapshot}}">{{.PrevKey}}</a>
+    <span class="arrow">&rarr;</span>
+    <a href="{{$.Base}}{{.Snapshot}}">{{.Key}}</a>
+    <button type="button" class="copy" data-copy="{{.JSONLines}}" aria-label="Copy this finding's JSON line{{if gt .Lines 1}}s{{end}} from changes.jsonl">copy JSON</button>
+  </div>
+</article>
+{{end}}
+
 {{define "body"}}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="hxbolt" viewBox="0 0 24 24"><polygon points="22,12 17,20.7 7,20.7 2,12 7,3.3 17,3.3" style="fill:var(--l,var(--accent-bolt));stroke:var(--ink)" stroke-width="1.5"></polygon><polygon points="16.5,12 14.25,15.9 9.75,15.9 7.5,12 9.75,8.1 14.25,8.1" style="fill:currentColor;stroke:var(--ink)" stroke-width="1.5"></polygon></symbol></svg>
 <header class="topbar">
   <div class="topbar-in">
-    <span class="lockup">
-      <svg width="27" height="27" viewBox="0 0 512 512" fill="none" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="tbSt" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#cdd5dd"></stop><stop offset="0.55" stop-color="#76828d"></stop><stop offset="1" stop-color="#48545f"></stop>
-          </linearGradient>
-          <linearGradient id="tbCu" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#e0b077"></stop><stop offset="0.55" stop-color="#a86b2d"></stop><stop offset="1" stop-color="#7d4e1f"></stop>
-          </linearGradient>
-        </defs>
-        <path d="M15 376.5H106M106 376.5V346.5H166.5M106 376.5V407H166.5M166.5 346.5V407M166.5 346.5V286H106V226H166.5V165.5M166.5 407V435.5H227V256.25V77H166.5V105.5M15 136H106M106 136V165.5H166.5M106 136V105.5H166.5M166.5 165.5V105.5M498 136H407M407 136V165.5H346.5M407 136V105.5H346.5M346.5 165.5V105.5M346.5 165.5V226H407V286H346.5V346.5M346.5 105.5V77H286V136M498 376.5H407M407 376.5V346.5H346.5M407 376.5V407H346.5M346.5 346.5V407M346.5 407V435.5H286V376.5M286 136H227M286 136V376.5M286 376.5H227" stroke="url(#tbSt)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
-        <path d="M198.5 407.5V256M317 41H198.5V256M198.5 256H133" stroke="url(#tbCu)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"></path>
-        <path d="M316.5 104.5V256M198 471H316.5V256M316.5 256H382" stroke="url(#tbCu)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"></path>
+    <a class="lockup" href="#top" aria-label="Flanj — top of page">
+      <svg width="34" height="34" viewBox="0 0 512 512" fill="none" aria-hidden="true" focusable="false">
+        <defs><linearGradient id="tbCu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0b077"></stop><stop offset="0.55" stop-color="#a86b2d"></stop><stop offset="1" stop-color="#7d4e1f"></stop></linearGradient></defs>
+        <path d="M15 376.5H106M106 376.5V346.5H166.5M106 376.5V407H166.5M166.5 346.5V407M166.5 346.5V286H106V226H166.5V165.5M166.5 407V435.5H227V256.25V77H166.5V105.5M15 136H106M106 136V165.5H166.5M106 136V105.5H166.5M166.5 165.5V105.5M498 136H407M407 136V165.5H346.5M407 136V105.5H346.5M346.5 165.5V105.5M346.5 165.5V226H407V286H346.5V346.5M346.5 105.5V77H286V136M498 376.5H407M407 376.5V346.5H346.5M407 376.5V407H346.5M346.5 346.5V407M346.5 407V435.5H286V376.5M286 136H227M286 136V376.5M286 376.5H227" style="stroke:var(--logo-steel)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M198.5 407.5V256M317 41H198.5V256M198.5 256H133M316.5 104.5V256M198 471H316.5V256M316.5 256H382" style="stroke:var(--logo-outline)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M198.5 407.5V256M317 41H198.5V256M198.5 256H133M316.5 104.5V256M198 471H316.5V256M316.5 256H382" stroke="url(#tbCu)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"></path>
       </svg>
       <b>Flanj</b>
-    </span>
-    <span class="host">drift.flanj.io</span>
+    </a>
+    <span class="host">drift.flanj.io &middot; daily contract watch</span>
     <button class="tbtn" id="themeflip" type="button" aria-label="Switch to dark theme" aria-pressed="false">dark</button>
   </div>
 </header>
 
-<main class="wrap">
-  <header>
-    {{if not .Public}}<span class="private">Preview &middot; not yet announced, excluded from search</span>{{end}}
-    <p class="eyebrow"{{if not .Public}} style="margin-top:16px"{{end}}>Integration reliability &middot; contract watch</p>
-    <h1>Flanj — Daily MCP Contract Drift Watch</h1>
+<main class="wrap" id="top">
+  <header class="masthead">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>Fig. 01 &mdash; daily contract watch &middot; integration reliability</span></p>
+    <h1>Flanj &mdash; Daily MCP Contract Drift Watch</h1>
+    {{if not .Public}}<p class="private">Preview &middot; not yet announced, excluded from search</p>{{end}}
     <p class="lede">
-      Every day, this watch calls <code>initialize</code> + <code>tools/list</code> against
-      {{.Candidates.Total}} remote MCP servers and stores the tool contracts exactly as served.
-      Each day&rsquo;s surface is diffed against the previous one. Reported here are the changes
-      that can break or mislead an agent already in production &mdash;
-      <b>breaking</b> changes and <b>wording</b> changes.
-    </p>
-    <p class="lede">
-      The rate below is measured per <b>comparison day</b>: one server, on one day, diffed
-      against its previous observation. Across {{.Reported.Servers}} reporting servers the record
-      holds {{.Reported.ComparisonDays}} of them{{if ne .Reported.ComparisonPairs .Reported.ComparisonDays}}
-      ({{.Reported.ComparisonPairs}} observation pairs &mdash; a day re-observed later the same day
-      is compared again but counted once){{end}}.
+      Every day this watch calls <code>tools/list</code> against {{.Candidates.Total}} remote MCP servers,
+      keeps the tool contracts exactly as served, and reports the day-over-day changes that can break
+      or mislead an agent already in production &mdash; <b>breaking</b> changes and <b>wording</b> changes.
     </p>
     <p class="meta">
       <span>watching since {{.FirstDate}}</span>
       <span>as of {{.AsOfDate}}</span>
       <span>{{.DaysObserved}} of {{.DaysSpan}} days observed{{if .MissedDates}} ({{range $i, $d := .MissedDates}}{{if $i}}, {{end}}{{$d}}{{end}} missed){{end}}</span>
-      <span>{{.SnapshotDays}} server-days stored</span>
+      <span>{{.Reported.Servers}} servers reporting</span>
       <span>{{.Reported.ComparisonDays}} comparison days</span>
+      <span>{{.SnapshotDays}} server-days stored</span>
       <span>classifier {{.ClassifierModule}}@{{.ClassifierVersion}}</span>
     </p>
-    <p class="cta"><a class="btn" href="#add-server">Add a server to the watch &rarr;</a></p>
+    <nav class="tabs" aria-label="Sections">
+      {{if .Lead}}<a class="tab" href="#lead">Largest event</a>{{end}}
+      <a class="tab" href="#headline">The number</a>
+      <a class="tab" href="#events">Change events<span class="count">{{.EventsTotal}}</span></a>
+      <a class="tab" href="#servers">Servers<span class="count">{{.Reported.Servers}}</span></a>
+      <a class="tab" href="#coverage">outputSchema</a>
+      <a class="tab" href="#reachability">Reachability</a>
+      <a class="tab" href="#protocol">Protocol</a>
+      <a class="tab" href="#method">Method</a>
+      <a class="tab" href="#add-server">Add a server</a>
+    </nav>
   </header>
 
-  <section aria-labelledby="h-glance">
-    <h2 class="vh" id="h-glance">The dataset at a glance</h2>
-    <div class="stats">
-      <div class="stat">
-        <span class="stat-num">{{.Candidates.Total}}</span>
-        <span class="stat-label">servers watched</span>
+  {{if .Lead}}{{with .Lead}}
+  <section id="lead" aria-labelledby="h-lead">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>02 / the largest change event in the window &mdash; chosen by the data</span></p>
+    <div class="lead">
+      <h2 id="h-lead">{{.Operator}} on {{.Date}}: {{len .Rows}} breaking or wording changes across {{.Tools}} tool{{if ne .Tools 1}}s{{end}}, overnight, with no version bump.</h2>
+      <div class="facts">
+        {{if .HasHeaders}}
+        <div class="fact"><span class="v"><span class="was">{{.ToolsBefore}}</span> &rarr; {{.ToolsAfter}}</span><span class="k">tools listed</span></div>
+        <div class="fact"><span class="v">{{if eq .VersionBefore .VersionAfter}}{{if .VersionAfter}}{{.VersionAfter}}{{else}}&mdash;{{end}}{{else}}<span class="was">{{.VersionBefore}}</span> &rarr; {{.VersionAfter}}{{end}}</span><span class="k">serverInfo.version{{if eq .VersionBefore .VersionAfter}} &middot; unchanged{{end}}</span></div>
+        <div class="fact"><span class="v">{{if eq .ProtocolBefore .ProtocolAfter}}{{.ProtocolAfter}}{{else}}<span class="was">{{.ProtocolBefore}}</span> &rarr; {{.ProtocolAfter}}{{end}}</span><span class="k">protocol revision</span></div>
+        {{end}}
+        <div class="fact"><span class="v" style="color:var(--sev-breaking)">{{.Breaking}}</span><span class="k">breaking rows</span></div>
+        <div class="fact"><span class="v" style="color:var(--sev-warning)">{{.Wording}}</span><span class="k">wording rows</span></div>
+        {{if .Renames}}<div class="fact"><span class="v">{{len .Renames}}</span><span class="k">parameters renamed</span></div>{{end}}
       </div>
-      <div class="stat">
-        <span class="stat-num">{{.Reported.Servers}}</span>
-        <span class="stat-label">reporting data</span>
+      <div class="rulecounts">{{range .RuleCounts}}<span title="{{.Consequence}}"><b>{{.Count}}</b> {{.Rule}}</span>{{end}}</div>
+      {{if .Renames}}
+      <p class="note">A removed input property and a same-typed property added to the same tool the same day under a normalised name, read side by side. The classifier recorded each as its own line &mdash; a removal, and a required or optional addition &mdash; and every line keeps its rule id and class; the pairing is only a reading of them. An optional twin is an additive line, stored and counted but not otherwise shown.</p>
+      <div class="renames">
+        {{range $i, $r := .Renames}}{{if lt $i 12}}<div><span class="t">{{$r.Tool}}</span> <a class="was" href="#{{$r.FromAnchor}}">{{$r.From}}</a> <span class="arrow">&rarr;</span> {{if $r.ToAnchor}}<a class="now" href="#{{$r.ToAnchor}}">{{$r.To}}</a>{{else}}<span class="now">{{$r.To}}</span>{{end}} <span class="t">{{if $r.Required}}required{{else}}optional{{end}}</span></div>{{end}}{{end}}
       </div>
-      <div class="stat">
-        <span class="stat-num">{{.DaysObserved}}</span>
-        <span class="stat-label">days observed</span>
+      {{if gt (len .Renames) 12}}
+      <details class="more"><summary>all {{len .Renames}} pairs</summary>
+        <div class="renames" style="margin-top:8px">
+          {{range $i, $r := .Renames}}{{if ge $i 12}}<div><span class="t">{{$r.Tool}}</span> <a class="was" href="#{{$r.FromAnchor}}">{{$r.From}}</a> <span class="arrow">&rarr;</span> {{if $r.ToAnchor}}<a class="now" href="#{{$r.ToAnchor}}">{{$r.To}}</a>{{else}}<span class="now">{{$r.To}}</span>{{end}} <span class="t">{{if $r.Required}}required{{else}}optional{{end}}</span></div>{{end}}{{end}}
+        </div>
+      </details>
+      {{end}}
+      {{end}}
+      <p class="note">{{if .Authed}}This server answers only with a credential attached: the rows are marked as such. {{end}}Every row of this event, with the two contracts as served: <a href="#{{.Anchor}}">{{.Anchor}}</a>.</p>
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  <section id="headline" aria-labelledby="h-headline">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>03 / the number</span></p>
+    {{if .NoRateYet}}
+    <h2 id="h-headline">No drift rate is computable yet.</h2>
+    <p class="note">No server has been observed on two days, so there is no denominator. Zeros below mean &ldquo;no history&rdquo;, not &ldquo;no drift&rdquo;.</p>
+    {{else}}
+    <h2 id="h-headline">{{.PairsChangedPct}}% of comparison days carried a breaking or wording change &mdash; {{.SignalDays}} of {{.Reported.ComparisonDays}}.</h2>
+    <p class="note">A comparison day is one server, on one day, diffed against its previous observation. The count is per server per day, so one release that touches a hundred fields counts once, and observing a server twice in a day cannot move the number.{{if ne .Reported.ComparisonPairs .Reported.ComparisonDays}} ({{.Reported.ComparisonPairs}} observation pairs sit behind the {{.Reported.ComparisonDays}} days.){{end}}</p>
+    {{end}}
+    <div class="headline">
+      <div class="stats">
+        <div class="stat is-key">
+          <span class="stat-num">{{.PairsChangedPct}}%</span>
+          <span class="stat-label">of comparison days changed</span>
+          <span class="stat-sub">{{.SignalDays}} of {{.Reported.ComparisonDays}} server-days with a previous observation</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num is-breaking">{{.Breaking}}</span>
+          <span class="stat-label">breaking</span>
+          <span class="stat-sub">rows that can break a caller already in production</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num is-warning">{{.Wording}}</span>
+          <span class="stat-label">wording</span>
+          <span class="stat-sub">rows that reword what an agent steers on</span>
+        </div>
       </div>
-      <div class="stat is-key">
-        <span class="stat-num">{{.PairsChangedPct}}%</span>
-        <span class="stat-label">of {{.Reported.ComparisonDays}} comparison days changed</span>
-      </div>
-      <div class="stat">
-        <span class="stat-num is-breaking">{{.Breaking}}</span>
-        <span class="stat-label">breaking</span>
-      </div>
-      <div class="stat">
-        <span class="stat-num is-warning">{{.Wording}}</span>
-        <span class="stat-label">wording</span>
-      </div>
+      <aside class="caveat" aria-labelledby="h-trust">
+        <h3 id="h-trust">How far to trust these numbers</h3>
+        {{if .Lead}}<p><strong>One server on one day</strong> &mdash; {{.Lead.Operator}} on {{.Lead.Date}} &mdash; is {{len .Lead.Rows}} of the {{.FindingsTotal}} rows on this page. The rate counts that day once, which is why it is a share of days and not a mean.</p>{{end}}
+        {{if gt .Additive 0}}<p>A further <strong>{{.Additive}} additive changes</strong> (new tools, new optional fields) are classified and stored but not reported: a hub expanding its tool list is expected behaviour, and it swamps everything that is not.{{if gt .AdditiveFolded 0}} {{.AdditiveFolded}} of them {{if eq .AdditiveFolded 1}}is{{else}}are{{end}} visible anyway, as the return leg of a row that changed and changed back.{{end}}</p>{{end}}
+        <p>The watch is <strong>{{.DaysSpan}} calendar days old</strong>, {{.DaysObserved}} of them observed; most servers joined in two batches and have few comparison days yet. Treat this as a working measurement, not a published finding.</p>
+        {{if gt .CredentialedRows 0}}<p><strong>{{.CredentialedRows}} of {{.FindingsTotal}} rows</strong> come from the {{.CredentialedServers}} servers the watch reaches only with a credential attached. They are marked, and cannot be reproduced anonymously.</p>{{end}}
+        {{if gt .ComparisonsCollapsed 0}}<p>{{.ComparisonsCollapsed}} further observation{{if ne .ComparisonsCollapsed 1}}s{{end}} of an already-changed field on the same day {{if eq .ComparisonsCollapsed 1}}is{{else}}are{{end}} folded into the rows above rather than counted again.</p>{{end}}
+      </aside>
     </div>
   </section>
 
-  {{if or .Concentration.Server .NoRateYet}}
-  <section aria-labelledby="h-trust">
-    <div class="caveat">
-      <h2 id="h-trust">How far to trust these numbers</h2>
-      {{if .NoRateYet}}
-      <p>
-        No drift rate is computable yet &mdash; no server has yet been observed on two
-        consecutive days, so there is no denominator. Zeros below mean
-        &ldquo;no history&rdquo;, not &ldquo;no drift&rdquo;.
-      </p>
-      {{else}}
-      <p>
-        <strong>{{.Concentration.Pct}}% of reported findings come from one server
-        ({{.Concentration.Server}}).</strong> A mean &ldquo;changes per comparison&rdquo; would
-        describe that server, not the ecosystem. The honest headline is the share of server-days
-        that carried a breaking or wording change at all &mdash;
-        <strong>{{.SignalDays}} of {{.Reported.ComparisonDays}} ({{.PairsChangedPct}}%)</strong>
-        &mdash; which is the number shown above.
-      </p>
-      {{end}}
-      {{if gt .Additive 0}}
-      <p>
-        A further <strong>{{.Additive}} additive changes</strong> (new tools, new
-        optional fields) were classified and stored but are not reported: a hub expanding its
-        tool list is expected behaviour, and it swamps everything that is not.{{if gt .AdditiveFolded 0}}
-        {{.AdditiveFolded}} of them {{if eq .AdditiveFolded 1}}is{{else}}are{{end}} visible anyway, as the
-        return leg of a row below that changed and changed back.{{end}}
-      </p>
-      {{end}}
-      <p>
-        The watch is only {{.DaysSpan}} calendar days old and most servers joined recently,
-        so they have few or no consecutive-day observations yet. Treat everything here as a working
-        measurement, not a published finding.
-      </p>
+  <section id="events" aria-labelledby="h-events">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>04 / change events &mdash; one row per server per day</span></p>
+    <h2 id="h-events">{{.EventsTotal}} change event{{if ne .EventsTotal 1}}s{{end}} across {{.Reported.Servers}} servers.</h2>
+    <p class="note">Each event opens into its findings: the classifier&rsquo;s rule id and what it means for a caller, the tool and field, the fragment as served before and after, and the two snapshot keys behind it. Every count on this page is over these rows.{{if .FindingsCapped}} Only the newest {{.FindingsShown}} of {{.FindingsTotal}} rows are rendered here; the full record is <code>changes.jsonl</code>.{{end}}</p>
+    {{if .Rules}}
+    <div class="dist">
+      <div class="dist-bar">
+        {{range .Rules}}<div class="dist-seg s-{{severity .Class}}" style="width:{{.Pct}}%" title="{{.Rule}}: {{.Count}}"></div>{{end}}
+      </div>
+      <div class="dist-legend">
+        {{range .Rules}}<span title="{{.Consequence}}"><i class="swatch s-{{severity .Class}}"></i>{{.Rule}} <b>{{.Count}}</b></span>{{end}}
+      </div>
     </div>
+    {{end}}
+    {{if .Events}}
+    <div class="controls">
+      <label class="vh" for="q-events">Filter events by server, operator, tool, field path or rule</label>
+      <input type="search" id="q-events" class="filter-input" placeholder="Filter by server, tool, field or rule&hellip;" autocomplete="off" spellcheck="false">
+      <div class="chips" role="group" aria-label="Filter by severity">
+        <button type="button" class="chipf" data-sev="" aria-pressed="true">All</button>
+        <button type="button" class="chipf" data-sev="breaking" aria-pressed="false">Breaking only</button>
+        <button type="button" class="chipf" data-sev="warning" aria-pressed="false">Wording</button>
+      </div>
+      <label class="vh" for="rule-filter">Filter by rule</label>
+      <select id="rule-filter" class="filter-select"><option value="">Every rule</option>{{range .RuleOptions}}<option value="{{.}}">{{.}}</option>{{end}}</select>
+      <button type="button" class="chipf" id="e-anon" aria-pressed="false" title="Only servers that answer tools/list with no credential: every row from them can be reproduced with the probe on the servers table.">Anonymous only</button>
+      <span class="count-out" id="e-count" aria-live="polite"></span>
+    </div>
+    <div class="events" id="eventlist" data-page-size="{{.EventsPerPage}}">
+      {{range .Events}}{{$e := .}}
+      <details class="event{{if gt .Breaking 0}} has-breaking{{end}}{{if gt .Wording 0}} has-warning{{end}}" id="{{.Anchor}}" data-auth="{{if .Authed}}1{{else}}0{{end}}">
+        <summary>
+          <span class="e-date">{{.PrevDate}} &rarr; {{.Date}}</span>
+          <span class="e-server">{{.Operator}}<small>{{.Server}}</small></span>
+          {{if .Kind}}<span class="chip is-kind">{{.Kind}}</span>{{end}}
+          {{if .Authed}}<span class="chip is-cred">credentialed</span>{{end}}
+          <span class="e-counts">
+            {{if gt .Breaking 0}}<span class="chip s-breaking"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Breaking}} breaking<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
+            {{if gt .Wording 0}}<span class="chip s-warning"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Wording}} wording<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
+            <span class="e-tools">{{.Tools}} tool{{if ne .Tools 1}}s{{end}}</span>
+          </span>
+        </summary>
+        <div class="e-body">
+          <div class="e-line">{{range .RuleCounts}}<span><b>{{.Count}}</b> {{.Rule}}</span>{{end}}<span>as served: <a href="{{$.Base}}snapshots/{{.Server}}/{{.PrevKey}}.json">{{.PrevKey}}</a> &rarr; <a href="{{$.Base}}snapshots/{{.Server}}/{{.Key}}.json">{{.Key}}</a></span></div>
+          {{range .Rows}}{{template "finding" (finding . $)}}{{end}}
+        </div>
+      </details>
+      {{end}}
+    </div>
+    <p class="no-match" id="e-nomatch" hidden>No event matches that filter.</p>
+    <div class="pager" id="e-pager" hidden>
+      <button type="button" id="e-prev">&larr; Newer</button>
+      <span id="e-pageinfo"></span>
+      <button type="button" id="e-next">Older &rarr;</button>
+    </div>
+    {{else}}
+    <p class="note">No breaking or wording changes recorded yet.</p>
+    {{end}}
   </section>
-  {{end}}
 
-  <section aria-labelledby="h-data">
-    <h2 class="vh" id="h-data">Servers and findings</h2>
-    <div class="tabs" role="tablist" aria-label="Dataset views">
-      <button class="tab" id="tab-servers" role="tab" aria-controls="panel-servers" aria-selected="true">
-        Servers reporting data<span class="count">{{.Reported.Servers}}</span>
-      </button>
-      <button class="tab" id="tab-findings" role="tab" aria-controls="panel-findings" aria-selected="false" tabindex="-1">
-        Findings<span class="count">{{.FindingsTotal}}</span>
-      </button>
+  <section id="servers" aria-labelledby="h-servers">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>05 / servers reporting data</span></p>
+    <h2 id="h-servers">{{.Reported.Servers}} servers reachable in the latest run and observed at least once.</h2>
+    <p class="note">A server with no observations cannot contribute to a rate, so it is not listed. Events, breaking and wording count the rows above; additive changes are stored but not counted here. Comparison days count days, not observations. An anonymous server answers <code>tools/list</code> with no credential, and its row carries the probe: the same call the watch makes, minus <code>initialize</code> &mdash; a server that answers it with &ldquo;session required&rdquo; insists on <code>initialize</code> first and is alive. The MCP revision is the one a session negotiated: a floor, not a ceiling.</p>
+    {{if .Servers}}
+    <div class="controls">
+      <label class="vh" for="q-servers">Filter servers by name or operator</label>
+      <input type="search" id="q-servers" class="filter-input" placeholder="Filter by server or operator&hellip;" autocomplete="off" spellcheck="false">
+      <div class="chips" role="group" aria-label="Filter by kind">
+        <button type="button" class="chipf" data-kind="" aria-pressed="true">All kinds</button>
+        <button type="button" class="chipf" data-kind="docs" aria-pressed="false">Docs</button>
+        <button type="button" class="chipf" data-kind="api" aria-pressed="false">API</button>
+        <button type="button" class="chipf" data-kind="hub" aria-pressed="false">Hub</button>
+        <button type="button" class="chipf" data-kind="data" aria-pressed="false">Data</button>
+      </div>
+      <button type="button" class="chipf" id="s-changed" aria-pressed="false">With events</button>
+      <button type="button" class="chipf" id="s-anon" aria-pressed="false" title="Servers that answer tools/list with no credential.">Anonymous only</button>
+      <span class="count-out" id="s-count" aria-live="polite"></span>
     </div>
-
-    <div id="panel-servers" role="tabpanel" aria-labelledby="tab-servers">
-      {{if .Servers}}
-      <p class="section-note" style="margin-bottom:16px">
-        Servers reachable in the latest run and observed at least once &mdash; {{.VendorServers}}
-        whose operator is a recognisable name, {{.LongTailServers}} long-tail. A server with no
-        observations cannot contribute to a rate, so it is not listed. Additive changes are stored
-        but not counted in these columns. Comparison days count days, not observations: a server
-        observed twice in one day is compared twice but the day counts once. An anonymous server
-        answers <code>tools/list</code> with no credential, and its row carries the probe: the same
-        call the watch makes, minus <code>initialize</code>. A server that answers it with
-        &ldquo;session required&rdquo; insists on <code>initialize</code> first and is alive.
-      </p>
-      <div class="controls">
-        <label class="vh" for="q-servers">Filter servers by name</label>
-        <input type="search" id="q-servers" class="filter-input" placeholder="Filter by server name&hellip;" autocomplete="off" spellcheck="false">
-        <div class="chips" role="group" aria-label="Filter by operator tier">
-          <button type="button" class="chipf" data-tier="" aria-pressed="true">All</button>
-          <button type="button" class="chipf" data-tier="vendor" aria-pressed="false">Vendor</button>
-          <button type="button" class="chipf" data-tier="long-tail" aria-pressed="false">Long-tail</button>
-        </div>
-        <button type="button" class="chipf" id="s-changed" aria-pressed="false">With findings</button>
-        <button type="button" class="chipf" id="s-anon" aria-pressed="false" title="Servers that answer tools/list with no credential: every row from them can be reproduced with the probe command.">Anonymous only</button>
-        <span class="count-out" id="s-count" aria-live="polite"></span>
-      </div>
-      <div class="table-scroll">
-        <table>
-          <caption class="vh">Servers reporting data, with days observed and changes by severity</caption>
-          <thead>
-            <tr>
-              <th scope="col">Server</th>
-              <th scope="col" title="Is the operator a name a reader recognises? A rate measured over long-tail servers is a claim about the ecosystem, not about vendors.">Operator tier</th>
-              <th scope="col" title="Anonymous: answers tools/list with no credential, so every finding from it can be reproduced with the probe. Credentialed: the watch attaches a token; a reader cannot.">Access</th>
-              <th scope="col" style="text-align:right">Days</th>
-              <th scope="col" style="text-align:right" title="Days on which this server had a previous observation to compare against. A day re-observed later the same day is compared again but counted once.">Comparison<br>days</th>
-              <th scope="col" style="text-align:right">Breaking</th>
-              <th scope="col" style="text-align:right">Wording</th>
-              <th scope="col" style="text-align:right">outputSchema</th>
-              <th scope="col">Protocol</th>
-            </tr>
-          </thead>
-          <tbody id="srows" data-page-size="{{.ServersPerPage}}">
-            {{range .Servers}}
-            <tr data-q="{{.Server}}" data-tier="{{.Tier}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-changed="{{if or (gt .Breaking 0) (gt .Description 0)}}1{{else}}0{{end}}">
-              <td class="name">{{.Server}}<span class="endpoint" title="{{.URL}}">{{.URL}}</span>{{if .Probe}}<details class="probe"><summary>probe</summary><pre>{{.Probe}}</pre></details>{{end}}</td>
-              <td><span class="tier t-{{if eq .Tier "vendor"}}vendor{{else}}longtail{{end}}">{{if .Tier}}{{.Tier}}{{else}}&mdash;{{end}}</span></td>
-              <td>{{if .Authed}}<span class="chip is-cred">credentialed</span>{{else}}<span class="tier">anonymous</span>{{end}}</td>
-              <td class="num">{{.DaysObserved}}</td>
-              <td class="num{{if eq .ComparisonDays 0}} zero{{end}}">{{.ComparisonDays}}</td>
-              <td class="num{{if gt .Breaking 0}} hot{{else}} zero{{end}}">{{.Breaking}}</td>
-              <td class="num{{if gt .Description 0}} warn{{else}} zero{{end}}">{{.Description}}</td>
-              <td class="num">{{.Coverage}}</td>
-              <td class="f-rule">{{if .ProtocolVersion}}{{.ProtocolVersion}}{{else}}&mdash;{{end}}</td>
-            </tr>
-            {{end}}
-          </tbody>
-        </table>
-      </div>
-      <p class="no-match" id="s-nomatch" hidden>No server matches that filter.</p>
-      <div class="pager" id="s-pager" hidden>
-        <button type="button" id="s-prev">&larr; Previous</button>
-        <span id="s-pageinfo"></span>
-        <button type="button" id="s-next">Next &rarr;</button>
-      </div>
-      {{else}}
-      <p class="section-note">No server is currently both reachable and observed at least once.</p>
-      {{end}}
+    <div class="table-scroll">
+      <table id="servertable">
+        <caption class="vh">Servers reporting data: operator, kind, access, tools, days observed, comparison days, change events, breaking and wording rows, outputSchema coverage and negotiated MCP revision</caption>
+        <thead>
+          <tr>
+            <th scope="col" data-key="server" data-type="text"><button type="button" class="sort-btn">Server</button></th>
+            <th scope="col" data-key="operator" data-type="text"><button type="button" class="sort-btn">Operator</button></th>
+            <th scope="col" data-key="kind" data-type="text"><button type="button" class="sort-btn">Kind</button></th>
+            <th scope="col" data-key="auth" data-type="text" title="Anonymous: answers tools/list with no credential. Credentialed: the watch attaches a token; a reader cannot."><button type="button" class="sort-btn">Access</button></th>
+            <th scope="col" class="num" data-key="tools" data-type="num"><button type="button" class="sort-btn">Tools</button></th>
+            <th scope="col" class="num" data-key="days" data-type="num"><button type="button" class="sort-btn">Days</button></th>
+            <th scope="col" class="num" data-key="cdays" data-type="num" title="Days on which this server had a previous observation to compare against."><button type="button" class="sort-btn">Comparison days</button></th>
+            <th scope="col" class="num" data-key="events" data-type="num" aria-sort="descending"><button type="button" class="sort-btn">Events</button></th>
+            <th scope="col" class="num" data-key="breaking" data-type="num"><button type="button" class="sort-btn">Breaking</button></th>
+            <th scope="col" class="num" data-key="wording" data-type="num"><button type="button" class="sort-btn">Wording</button></th>
+            <th scope="col" class="num" data-key="coverage" data-type="num" title="Tools in the latest snapshot that declare an outputSchema, of all its tools. {} is not counted."><button type="button" class="sort-btn">outputSchema</button></th>
+            <th scope="col" data-key="protocol" data-type="text" title="The revision a session negotiated — a floor, not a ceiling: the server may support a newer one than this client settled on."><button type="button" class="sort-btn">MCP revision</button></th>
+          </tr>
+        </thead>
+        <tbody id="srows" data-page-size="{{.ServersPerPage}}">
+          {{range .Servers}}
+          <tr{{if gt .RowsBreaking 0}} class="has-hot"{{end}} data-q="{{.Server}} {{.Operator}}" data-kind="{{.Kind}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-changed="{{if gt .Events 0}}1{{else}}0{{end}}"
+              data-server="{{.Server}}" data-operator="{{.Operator}}" data-tools="{{.Tools}}" data-days="{{.DaysObserved}}" data-cdays="{{.ComparisonDays}}" data-events="{{.Events}}" data-breaking="{{.RowsBreaking}}" data-wording="{{.RowsWording}}" data-coverage="{{if gt .CoverageD 0}}{{.CoverageN}}{{else}}-1{{end}}" data-protocol="{{.ProtocolVersion}}">
+            <td class="name"><a href="{{.URL}}" title="{{.URL}}">{{.Server}}</a><span class="endpoint" title="{{.URL}}">{{.URL}}</span>{{if .Probe}}<details class="probe"><summary>probe</summary><pre>{{.Probe}}</pre></details>{{end}}</td>
+            <td>{{if .Operator}}{{.Operator}}{{else}}&mdash;{{end}}</td>
+            <td>{{if .Kind}}<span class="chip is-kind">{{.Kind}}</span>{{else}}&mdash;{{end}}</td>
+            <td>{{if .Authed}}<span class="chip is-cred">credentialed</span>{{else}}<span class="tier">anonymous</span>{{end}}</td>
+            <td class="num{{if eq .Tools 0}} zero{{end}}">{{.Tools}}</td>
+            <td class="num">{{.DaysObserved}}</td>
+            <td class="num{{if eq .ComparisonDays 0}} zero{{end}}">{{.ComparisonDays}}</td>
+            <td class="num{{if eq .Events 0}} zero{{end}}">{{.Events}}</td>
+            <td class="num{{if gt .RowsBreaking 0}} hot{{else}} zero{{end}}">{{.RowsBreaking}}</td>
+            <td class="num{{if gt .RowsWording 0}} warn{{else}} zero{{end}}">{{.RowsWording}}</td>
+            <td class="num{{if eq .CoverageN 0}} zero{{end}}">{{if gt .CoverageD 0}}{{.CoverageN}} / {{.CoverageD}}{{else}}&mdash;{{end}}</td>
+            <td class="mono">{{if .ProtocolVersion}}{{.ProtocolVersion}}{{else}}&mdash;{{end}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
     </div>
+    <p class="no-match" id="s-nomatch" hidden>No server matches that filter.</p>
+    <div class="pager" id="s-pager" hidden>
+      <button type="button" id="s-prev">&larr; Previous</button>
+      <span id="s-pageinfo"></span>
+      <button type="button" id="s-next">Next &rarr;</button>
+    </div>
+    {{else}}
+    <p class="note">No server is currently both reachable and observed at least once.</p>
+    {{end}}
+  </section>
 
-    <div id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden>
-      {{if .Rules}}
-      <p class="section-note" style="margin-bottom:14px">
-        Every finding carries a stable rule id from the classifier, and the same severity the
-        collector records in its local store: <b class="sev-breaking-text">breaking</b>
-        for a change that can break a caller, <b class="sev-warning-text">warning</b> for
-        a change to the wording an agent steers on. Wording changes show the exact edit.
-        Every count on this page is over these rows.
-        {{if gt .ComparisonsCollapsed 0}}
-        Where a day held several observations of the same field, they are shown as one row with the
-        sequence &mdash; {{.ComparisonsCollapsed}} further observation{{if ne .ComparisonsCollapsed 1}}s{{end}}
-        folded in that way, and a row marked <b>unstable</b> ended the day where it started.
-        {{end}}
-        {{if .FindingsCapped}}
-        Only the newest {{.FindingsShown}} of {{.FindingsTotal}} rows are rendered here; the full
-        record is <code>data/changes.jsonl</code>.
-        {{end}}
-      </p>
-      <div class="dist" style="margin-bottom:24px">
-        <div class="dist-bar">
-          {{range .Rules}}<div class="dist-seg s-{{severity .Class}}" style="width:{{.Pct}}%" title="{{.Rule}}: {{.Count}}"></div>{{end}}
-        </div>
-        <div class="dist-legend">
-          {{range .Rules}}<span><i class="swatch s-{{severity .Class}}"></i>{{.Rule}} <b>{{.Count}}</b></span>{{end}}
-        </div>
+  <section id="coverage" aria-labelledby="h-coverage">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>06 / outputSchema coverage</span></p>
+    {{if gt .Coverage.Tools 0}}
+    <h2 id="h-coverage">{{.Coverage.Pct}} of published MCP tools declare an outputSchema &mdash; {{.Coverage.WithOutputSchema}} of {{.Coverage.Tools}}, across {{.Coverage.Servers}} servers.</h2>
+    <div class="census">
+      <div>
+        <p class="note">Counted over each server&rsquo;s latest snapshot, from the schema as published. An <code>outputSchema</code> of <code>{}</code> is not counted: it constrains nothing. The number is recomputed from the stored tools every run and cross-checked against the percentage each snapshot stores; a disagreement is stated, never resolved by picking one.{{if .Coverage.SmallDenominator}} <b>Small denominator: {{.Coverage.Servers}} servers.</b> Read this as an indication, not a population estimate.{{end}}{{if gt .Coverage.Disagreements 0}} <b>{{.Coverage.Disagreements}} server{{if ne .Coverage.Disagreements 1}}s{{end}} disagree</b> between the recomputed coverage and the stored figure: the headline above is not trustworthy until that is resolved.{{end}}</p>
       </div>
-      {{end}}
+      <div class="stats">
+        <div class="stat is-key"><span class="stat-num">{{.Coverage.Pct}}</span><span class="stat-label">declare an outputSchema</span><span class="stat-sub">{{.Coverage.WithOutputSchema}} of {{.Coverage.Tools}} tools</span></div>
+        <div class="stat"><span class="stat-num">{{.Coverage.Composed}}</span><span class="stat-label">compose</span><span class="stat-sub">oneOf / allOf / conditionals / $ref &mdash; legal since revision 2026-07-28</span></div>
+        <div class="stat"><span class="stat-num">{{.Coverage.NonObjectRoot}}</span><span class="stat-label">non-object root</span><span class="stat-sub">also newly legal; counted only where a root type is declared</span></div>
+        <div class="stat"><span class="stat-num">{{.Coverage.NonTrivialInput}}</span><span class="stat-label">non-trivial inputSchema</span><span class="stat-sub">of {{.Coverage.Tools}} tools</span></div>
+      </div>
+    </div>
+    {{else}}
+    <h2 id="h-coverage">No coverage number yet.</h2>
+    <p class="note">No snapshot in the corpus declares any tool, so there is no denominator.</p>
+    {{end}}
+  </section>
 
-      {{if .Findings}}
-      <div class="controls">
-        <label class="vh" for="q-findings">Filter findings by server, tool, field path or rule</label>
-        <input type="search" id="q-findings" class="filter-input" placeholder="Filter by server, tool, field or rule&hellip;" autocomplete="off" spellcheck="false">
-        <div class="chips" role="group" aria-label="Filter by severity">
-          <button type="button" class="chipf" data-sev="" aria-pressed="true">All</button>
-          <button type="button" class="chipf" data-sev="breaking" aria-pressed="false">Breaking</button>
-          <button type="button" class="chipf" data-sev="warning" aria-pressed="false">Wording</button>
-        </div>
-        <button type="button" class="chipf" id="f-anon" aria-pressed="false" title="Only findings from servers that answer tools/list anonymously.">Anonymous only</button>
-        <span class="count-out" id="f-count" aria-live="polite"></span>
+  <section id="reachability" aria-labelledby="h-reach">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>07 / reachability &mdash; the latest run</span></p>
+    {{if gt .Tiers.Total 0}}
+    <h2 id="h-reach">{{.Tiers.OK}} of {{.Tiers.Total}} watched servers answered tools/list; {{.Tiers.AuthRequired}} refused without credentials; {{.Tiers.Unreachable}} did not answer at all.</h2>
+    <p class="note">Refused is not dead. &ldquo;{{.Tiers.OK}} of {{.Tiers.Total}} worked&rdquo; and &ldquo;{{.Tiers.OK}} worked, {{.Tiers.AuthRequired}} require credentials, {{.Tiers.Unreachable}} are unreachable&rdquo; are different findings, and only the second is publishable. Only the <code>ok</code> tier yields a snapshot, so only it can contribute a comparison.</p>
+    <div class="dist">
+      <div class="dist-bar">
+        {{if gt .Tiers.OK 0}}<div class="dist-seg t-ok" style="width:{{pct .Tiers.OK .Tiers.Total}}%" title="ok: {{.Tiers.OK}}"></div>{{end}}
+        {{if gt .Tiers.DiscoverOnly 0}}<div class="dist-seg t-discover" style="width:{{pct .Tiers.DiscoverOnly .Tiers.Total}}%" title="discover_only: {{.Tiers.DiscoverOnly}}"></div>{{end}}
+        {{if gt .Tiers.AuthRequired 0}}<div class="dist-seg t-auth" style="width:{{pct .Tiers.AuthRequired .Tiers.Total}}%" title="auth_required: {{.Tiers.AuthRequired}}"></div>{{end}}
+        {{if gt .Tiers.Unsupported 0}}<div class="dist-seg t-unsupported" style="width:{{pct .Tiers.Unsupported .Tiers.Total}}%" title="unsupported: {{.Tiers.Unsupported}}"></div>{{end}}
+        {{if gt .Tiers.Unreachable 0}}<div class="dist-seg t-unreachable" style="width:{{pct .Tiers.Unreachable .Tiers.Total}}%" title="unreachable: {{.Tiers.Unreachable}}"></div>{{end}}
+        {{if gt .Tiers.Unknown 0}}<div class="dist-seg unknown" style="width:{{pct .Tiers.Unknown .Tiers.Total}}%" title="unknown: {{.Tiers.Unknown}}"></div>{{end}}
       </div>
-      <div class="feed" id="feed" data-page-size="{{.FindingsPerPage}}">
-        {{range .Findings}}{{$f := .}}
-        <article class="finding s-{{.Severity}}" id="{{.Anchor}}" data-sev="{{.Severity}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-q="{{.Server}} {{.Tool}} {{.Rule}} {{.FieldPath}}">
-          <div class="f-when">{{.PrevDate}}<br>&rarr; {{.Date}}</div>
-          <div class="f-main">
-            <div class="f-head">
-              <span class="chip s-{{.Severity}}">{{.Severity}}</span>
-              {{if .Unstable}}<span class="chip is-unstable" title="The surface changed and changed back within the day: callers broke intermittently, depending on which response they got.">unstable</span>{{end}}
-              {{if .Authed}}<span class="chip is-cred" title="This server answers tools/list only with a credential attached, so this finding cannot be reproduced anonymously.">credentialed</span>{{end}}
-              <span class="f-server">{{.Server}}</span>
-              <span class="f-rule"{{if .Consequence}} title="{{.Consequence}}"{{end}}>{{.Rule}}</span>
-              <a class="f-anchor" href="#{{.Anchor}}" aria-label="Link to this finding">#</a>
-            </div>
-            <div class="f-path"><b>{{.Tool}}</b>{{if .FieldPath}} &middot; {{.FieldPath}}{{end}}</div>
-            {{if gt .Observations 1}}
-            <div class="f-obs">{{.Observations}} observations on {{.Date}}{{if .LatestTime}}, latest {{.LatestTime}} UTC{{end}}{{if gt .Lines .Observations}} &middot; {{.Lines}} classifier lines{{end}}</div>
-            {{else if gt .Lines 1}}
-            <div class="f-obs">{{.Lines}} classifier lines on one observation, shown as one row</div>
-            {{end}}
-            {{if .DescDiff}}
-            <div class="worddiff">{{range .DescDiff}}{{if eq .Op "eq"}}{{.Text}} {{else if eq .Op "del"}}<del>{{.Text}}</del> {{else if eq .Op "ins"}}<ins>{{.Text}}</ins> {{else}}<span class="gap">[&hellip;]</span> {{end}}{{end}}</div>
-            {{else if .Sequence}}
-            <div class="f-diff">
-              {{range $i, $v := $f.Sequence}}{{if $i}}<span class="arrow">&rarr;</span>{{end}}<span class="frag {{if eq $i 0}}was{{else if isLast $i $f.Sequence}}now{{else}}mid{{end}}">{{$v}}</span>{{end}}
-            </div>
-            {{else if or .Before .After}}
-            <div class="f-diff">
-              {{if .Before}}<span class="frag was">{{.Before}}</span>{{end}}
-              {{if and .Before .After}}<span class="arrow">&rarr;</span>{{end}}
-              {{if .After}}<span class="frag now">{{.After}}</span>{{end}}
-            </div>
-            {{end}}
-            <div class="f-keys">
-              <span>as served:</span>
-              <a href="{{$.Base}}{{.PrevSnapshot}}">{{.PrevKey}}</a>
-              <span class="arrow">&rarr;</span>
-              <a href="{{$.Base}}{{.Snapshot}}">{{.Key}}</a>
-            </div>
-          </div>
-        </article>
-        {{end}}
+      <div class="dist-legend">
+        <span><i class="swatch t-ok"></i>ok <b>{{.Tiers.OK}}</b> &mdash; tools/list returned a catalog</span>
+        <span><i class="swatch t-discover"></i>discover_only <b>{{.Tiers.DiscoverOnly}}</b> &mdash; refused tools/list, answered server/discover</span>
+        <span><i class="swatch t-auth"></i>auth_required <b>{{.Tiers.AuthRequired}}</b> &mdash; 401 / 403 / auth challenge</span>
+        <span><i class="swatch t-unsupported"></i>unsupported <b>{{.Tiers.Unsupported}}</b> &mdash; rejected the method or the revision</span>
+        <span><i class="swatch t-unreachable"></i>unreachable <b>{{.Tiers.Unreachable}}</b> &mdash; DNS / TLS / timeout / 5xx</span>
+        {{if gt .Tiers.Unknown 0}}<span><i class="swatch unknown"></i>unknown <b>{{.Tiers.Unknown}}</b></span>{{end}}
       </div>
-      <p class="no-match" id="f-nomatch" hidden>No finding matches that filter.</p>
-      <div class="pager" id="pager" hidden>
-        <button type="button" id="prev">&larr; Newer</button>
-        <span id="pageinfo"></span>
-        <button type="button" id="next">Older &rarr;</button>
+    </div>
+    <dl class="kv">
+      <dt>server/discover</dt>
+      <dd>{{if gt .Tiers.DiscoverAttempted 0}}Attempted, unauthenticated, on <b>{{.Tiers.DiscoverAttempted}}</b> servers that did not answer <code>tools/list</code>; answered by <b>{{.Tiers.DiscoverAnswered}}</b>.{{if eq .Tiers.DiscoverAnswered 0}} The yield is zero: every gated server refuses the stateless discovery call at the HTTP layer too, so it does not widen the surveyable corpus. &ldquo;Mandatory for servers&rdquo; under revision 2026-07-28 is not &ldquo;reachable without credentials&rdquo;.{{end}}{{else}}Not attempted in this run.{{end}}</dd>
+      <dt>credentials</dt>
+      <dd><b>{{.Candidates.SnapshottingWithCredentials}}</b> of the {{.Candidates.AuthRequired}} servers that refuse an anonymous <code>tools/list</code> are snapshotted anyway, with a credential attached; their rows are marked throughout.</dd>
+    </dl>
+    {{else}}
+    <h2 id="h-reach">No reachability record yet.</h2>
+    {{end}}
+  </section>
+
+  <section id="protocol" aria-labelledby="h-protocol">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>08 / protocol-revision census</span></p>
+    {{if .Versions}}
+    <h2 id="h-protocol">Which MCP revision the field actually runs, over {{versionsTotal .}} servers.</h2>
+    <p class="note">A version taken from a negotiated session is a <b>floor, not a ceiling</b>: the server may support a newer revision than the one this client settled on. None of these servers declared a supported-version list, so every figure here is a floor. Servers that evidenced no revision at all are shown, not dropped.</p>
+    {{$tot := versionsTotal .}}
+    <div class="dist">
+      <div class="dist-bar">
+        {{range $i, $v := .Versions}}<div class="dist-seg v{{$i}}" style="width:{{pct $v.Servers $tot}}%" title="{{$v.Version}}: {{$v.Servers}}"></div>{{end}}
+        {{if gt .VersionsUnknown 0}}<div class="dist-seg unknown" style="width:{{pct .VersionsUnknown $tot}}%" title="no evidence: {{.VersionsUnknown}}"></div>{{end}}
       </div>
-      {{else}}
-      <p class="section-note">No breaking or wording changes recorded yet.</p>
-      {{end}}
+      <div class="dist-legend">
+        {{range $i, $v := .Versions}}<span><i class="swatch v{{$i}}"></i>{{$v.Version}} <b>{{$v.Servers}}</b> ({{pct $v.Servers $tot}}%)</span>{{end}}
+        {{if gt .VersionsUnknown 0}}<span><i class="swatch unknown"></i>no evidence <b>{{.VersionsUnknown}}</b> ({{pct .VersionsUnknown $tot}}%)</span>{{end}}
+      </div>
+    </div>
+    {{else}}
+    <h2 id="h-protocol">No version evidence yet.</h2>
+    {{end}}
+  </section>
+
+  <section id="method" aria-labelledby="h-method">
+    <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>09 / method, and who is in the sample</span></p>
+    <h2 id="h-method">What answers an anonymous tools/list is who gets watched.</h2>
+    <div class="method">
+      <p><b>The filter.</b> Servers enter the watch by answering <code>initialize</code> + <code>tools/list</code> with <b>no credentials</b>. That is a filter on auth posture, not on importance, and what survives it skews toward small operators and documentation servers: of the {{.Reported.Servers}} reporting today, {{range $i, $k := .Kinds}}{{if $i}}, {{end}}<b>{{$k.Servers}}</b> {{if $k.Kind}}are {{$k.Label}}{{else}}are {{$k.Label}}{{end}}{{end}}. Documentation servers are over-represented because they are what answers anonymously. A handful of operators are watched with a credential the vendor documents for machine access; their rows are marked.</p>
+      <p><b>Curation.</b> Reachability gets a candidate reviewed, not watched. Entries are dropped on review for: no tools (a contract with no tools cannot drift); no identifiable operator behind the domain; content-farm publishing (one of dozens of near-identical registry entries from one account); an anonymous operator with a large tool surface, which would dominate the findings the way a hub does without a name anyone can check. Promotions from the registry are chosen by recency, one per registrable domain, and <b>without looking at outputSchema</b>, so the coverage number stays unbiased. Reachability is confirmed from a real Actions run, not a laptop: two servers that answered a residential IP returned 403 to the runner and were dropped the same day.</p>
+      <p><b>Ecosystem, not vendors.</b> A rate measured over the long tail is a claim about the ecosystem, not about the operators a reader recognises. Computed separately, the headline is <b>{{.Split.Vendor.Pct}}</b> over the {{.Split.Vendor.Servers}} recognisable operators ({{.Split.Vendor.SignalDays}} of {{.Split.Vendor.ComparisonDays}} comparison days) and <b>{{.Split.LongTail.Pct}}</b> over the {{.Split.LongTail.Servers}} long-tail servers ({{.Split.LongTail.SignalDays}} of {{.Split.LongTail.ComparisonDays}}). Both are collected because sample size is the scarce thing; the split is stated here, once, and nothing else on the page ranks a server by how well known it is.</p>
+      <p><b>What is reported.</b> Only <code>BREAKING</code> and <code>DESCRIPTION</code> classes reach the page; <code>NON_BREAKING</code> (a new tool, a new optional field) is stored and counted but not shown. Severity is the collector&rsquo;s own: <b>breaking</b> for a change that can break a caller, <b>warning</b> &mdash; called wording here &mdash; for a change to the description an agent steers on. The classifier is the collector&rsquo;s public <code>contract/diff</code> package, unmodified; nothing on this page re-interprets a rule, and every rule id is explained beside its rows.</p>
+      <p><b>Units.</b> Snapshots are per server per day (a second observation the same day gets its own key). A comparison is one observation against the previous one; the record keeps every comparison and the page folds several observations of one field on one day into one row, saying so. The rate is a share of comparison <b>days</b>: a day observed twice cannot count twice, and a release that touches a hundred fields counts once.</p>
     </div>
   </section>
 
@@ -973,14 +946,10 @@
       is private until launch.
     </p>
     <div class="crosslink">
-      <svg width="19" height="19" viewBox="0 0 512 512" fill="none" aria-hidden="true" focusable="false">
-        <path d="M227 136H286M227 376.5H286" stroke="currentColor" stroke-width="18"></path>
-        <path d="M198.5 407.5V256M317 41H198.5V256M198.5 256H133" stroke="currentColor" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"></path>
-        <path d="M316.5 104.5V256M198 471H316.5V256M316.5 256H382" stroke="currentColor" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"></path>
-      </svg>
-      <span>A <b>Flanj</b> dataset. Flanj is an <b>integration reliability</b> platform for the
-      boundary between two organisations&rsquo; APIs &mdash; the classifier doing the work on this
-      page is the product.{{if .Public}} <a href="https://flanj.io">flanj.io</a>{{end}}</span>
+      <span>A <b>Flanj</b> dataset &mdash; Flanj is an <b>integration reliability</b> platform for the
+      boundary between two organisations&rsquo; APIs; the classifier doing the work on this page is
+      the product.{{if .Public}} <a href="https://flanj.io">flanj.io</a>{{end}}</span>
+      <span>Sheet 1 of 1</span>
     </div>
   </div>
 </footer>
@@ -994,7 +963,6 @@
     // consulted, so the page renders as published unless the reader asks.
     var theme = 'light';
     try { if (localStorage.getItem('flanj.theme') === 'dark') theme = 'dark'; } catch (e) {}
-
     function apply() {
       document.documentElement.setAttribute('data-flanj-theme', theme);
       var next = theme === 'dark' ? 'light' : 'dark';
@@ -1010,55 +978,35 @@
     });
   }
 
-  var tabs = [document.getElementById('tab-servers'), document.getElementById('tab-findings')];
-  var panels = [document.getElementById('panel-servers'), document.getElementById('panel-findings')];
+  var lists = {};
 
-  var views = ['servers', 'findings'];
-  function select(i, keepHash) {
-    tabs.forEach(function (t, n) {
-      var on = n === i;
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-      t.tabIndex = on ? 0 : -1;
-      panels[n].hidden = !on;
-    });
-    // The view is part of the URL, so a tab can be linked and the back
-    // button is not fooled: replaceState, never pushState, per click.
-    if (!keepHash && history.replaceState) history.replaceState(null, '', '#' + views[i]);
-  }
-  tabs.forEach(function (t, i) {
-    t.addEventListener('click', function () { select(i); });
-    t.addEventListener('keydown', function (e) {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      var next = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
-      select(next);
-      tabs[next].focus();
-    });
-  });
-
-  // One controller for both tabs: filter first, then paginate what survived.
-  // Paginating the unfiltered list and then hiding non-matches would leave
-  // pages that render empty, which reads as a broken pager.
+  // One controller for every list: filter first, then paginate what survived.
+  // rowMatch, when given, is applied to the items INSIDE each row (the
+  // findings inside an event) so a filter narrows an open event to the rows
+  // that match, and an event with no matching row is hidden.
   function mountList(cfg) {
     var box = document.getElementById(cfg.box);
     if (!box) return;
     var rows = Array.prototype.slice.call(box.querySelectorAll(cfg.row));
     if (!rows.length) return;
-
     var size = parseInt(box.dataset.pageSize, 10) || 25;
-    var pager = document.getElementById(cfg.pager);
-    var info = document.getElementById(cfg.info);
-    var prev = document.getElementById(cfg.prev);
-    var next = document.getElementById(cfg.next);
-    var count = document.getElementById(cfg.count);
-    var none = document.getElementById(cfg.none);
-    var input = document.getElementById(cfg.input);
-
+    var pager = document.getElementById(cfg.pager), info = document.getElementById(cfg.info);
+    var prev = document.getElementById(cfg.prev), next = document.getElementById(cfg.next);
+    var count = document.getElementById(cfg.count), none = document.getElementById(cfg.none);
+    var input = document.getElementById(cfg.input), sel = cfg.select ? document.getElementById(cfg.select) : null;
     var q = '', page = 0, shown = rows, facet = cfg.facet || {};
-    var lists = (window.__lists = window.__lists || {});
 
+    function textOf(el) { return (el.getAttribute('data-q') || '').toLowerCase(); }
     function matches(r) {
-      if (q && (r.getAttribute('data-q') || '').toLowerCase().indexOf(q) < 0) return false;
-      return cfg.match ? cfg.match(r, facet) : true;
+      if (cfg.match && !cfg.match(r, facet)) return false;
+      if (!cfg.inner) return !q || textOf(r).indexOf(q) >= 0;
+      var inner = Array.prototype.slice.call(r.querySelectorAll(cfg.inner)), any = false;
+      inner.forEach(function (it) {
+        var ok = (!q || textOf(it).indexOf(q) >= 0) && (!cfg.innerMatch || cfg.innerMatch(it, facet));
+        it.hidden = !ok;
+        if (ok) any = true;
+      });
+      return any;
     }
     function draw() {
       var pages = Math.max(1, Math.ceil(shown.length / size));
@@ -1066,32 +1014,18 @@
       if (page < 0) page = 0;
       rows.forEach(function (r) { r.hidden = true; });
       shown.slice(page * size, (page + 1) * size).forEach(function (r) { r.hidden = false; });
-
       if (none) none.hidden = shown.length > 0;
-      if (count) {
-        count.textContent = shown.length === rows.length
-          ? rows.length + ' ' + cfg.noun
-          : shown.length + ' of ' + rows.length + ' ' + cfg.noun;
-      }
+      if (count) count.textContent = shown.length === rows.length ? rows.length + ' ' + cfg.noun : shown.length + ' of ' + rows.length + ' ' + cfg.noun;
       if (pager) {
         pager.hidden = pages <= 1;
-        if (info) {
-          info.textContent = shown.length
-            ? (page * size + 1) + '–' + Math.min((page + 1) * size, shown.length) + ' of ' + shown.length
-            : '0 of 0';
-        }
+        if (info) info.textContent = shown.length ? (page * size + 1) + '–' + Math.min((page + 1) * size, shown.length) + ' of ' + shown.length : '0 of 0';
         if (prev) prev.disabled = page === 0;
         if (next) next.disabled = page >= pages - 1;
       }
     }
     function refilter() { shown = rows.filter(matches); page = 0; draw(); }
-
-    if (input) {
-      input.addEventListener('input', function () {
-        q = input.value.trim().toLowerCase();
-        refilter();
-      });
-    }
+    if (input) input.addEventListener('input', function () { q = input.value.trim().toLowerCase(); refilter(); });
+    if (sel) sel.addEventListener('change', function () { facet[cfg.selectKey] = sel.value; refilter(); });
     (cfg.groups || []).forEach(function (g) {
       var btns = Array.prototype.slice.call(document.querySelectorAll(g.sel));
       btns.forEach(function (b) {
@@ -1109,50 +1043,47 @@
         });
       });
     });
-    if (prev) prev.addEventListener('click', function () {
-      if (page > 0) { page--; draw(); box.scrollIntoView({ block: 'start' }); }
-    });
-    if (next) next.addEventListener('click', function () {
-      page++; draw(); box.scrollIntoView({ block: 'start' });
-    });
-
+    if (prev) prev.addEventListener('click', function () { if (page > 0) { page--; draw(); box.scrollIntoView({ block: 'start' }); } });
+    if (next) next.addEventListener('click', function () { page++; draw(); box.scrollIntoView({ block: 'start' }); });
     refilter();
 
-    // reveal turns the page to the one holding a row (clearing any filter
-    // that hides it), so an anchor link lands on a visible row rather than
-    // on one the pager has hidden.
-    lists[cfg.box] = { reveal: function (row) {
-      var i = shown.indexOf(row);
-      if (i < 0) {
-        q = '';
-        if (input) input.value = '';
-        Object.keys(facet).forEach(function (k) { facet[k] = ''; });
-        (cfg.groups || []).forEach(function (g) {
-          Array.prototype.slice.call(document.querySelectorAll(g.sel)).forEach(function (b) {
-            b.setAttribute('aria-pressed', g.toggle ? 'false' : (b.getAttribute(g.attr) === '' ? 'true' : 'false'));
+    lists[cfg.box] = {
+      // reveal turns the page to the one holding a row, clearing any filter
+      // that hides it, so an anchor link lands on a visible row.
+      reveal: function (row) {
+        var i = shown.indexOf(row);
+        if (i < 0) {
+          q = ''; if (input) input.value = ''; if (sel) sel.value = '';
+          Object.keys(facet).forEach(function (k) { facet[k] = ''; });
+          (cfg.groups || []).forEach(function (g) {
+            Array.prototype.slice.call(document.querySelectorAll(g.sel)).forEach(function (b) {
+              b.setAttribute('aria-pressed', g.toggle ? 'false' : (b.getAttribute(g.attr) === '' ? 'true' : 'false'));
+            });
           });
-        });
-        shown = rows.filter(matches);
-        i = shown.indexOf(row);
-      }
-      if (i < 0) return;
-      page = Math.floor(i / size);
-      draw();
-    } };
+          shown = rows.filter(matches);
+          i = shown.indexOf(row);
+        }
+        if (i < 0) return;
+        page = Math.floor(i / size);
+        draw();
+      },
+      resort: function (cmp) { rows.sort(cmp); rows.forEach(function (r) { box.appendChild(r); }); refilter(); }
+    };
   }
 
   mountList({
-    box: 'feed', row: '.finding', noun: 'findings',
-    pager: 'pager', info: 'pageinfo', prev: 'prev', next: 'next',
-    count: 'f-count', none: 'f-nomatch', input: 'q-findings',
-    facet: { sev: '', anon: '' },
+    box: 'eventlist', row: '.event', inner: '.finding', noun: 'events',
+    pager: 'e-pager', info: 'e-pageinfo', prev: 'e-prev', next: 'e-next',
+    count: 'e-count', none: 'e-nomatch', input: 'q-events', select: 'rule-filter', selectKey: 'rule',
+    facet: { sev: '', rule: '', anon: '' },
     groups: [
-      { sel: '#panel-findings .chipf[data-sev]', key: 'sev', attr: 'data-sev' },
-      { sel: '#f-anon', key: 'anon', toggle: true }
+      { sel: '#events .chipf[data-sev]', key: 'sev', attr: 'data-sev' },
+      { sel: '#e-anon', key: 'anon', toggle: true }
     ],
-    match: function (r, f) {
-      if (f.sev && r.getAttribute('data-sev') !== f.sev) return false;
-      if (f.anon === '1' && r.getAttribute('data-auth') !== '0') return false;
+    match: function (r, f) { return !(f.anon === '1' && r.getAttribute('data-auth') !== '0'); },
+    innerMatch: function (it, f) {
+      if (f.sev && it.getAttribute('data-sev') !== f.sev) return false;
+      if (f.rule && it.getAttribute('data-rule') !== f.rule) return false;
       return true;
     }
   });
@@ -1161,37 +1092,83 @@
     box: 'srows', row: 'tr', noun: 'servers',
     pager: 's-pager', info: 's-pageinfo', prev: 's-prev', next: 's-next',
     count: 's-count', none: 's-nomatch', input: 'q-servers',
-    facet: { tier: '', changed: '', anon: '' },
+    facet: { kind: '', changed: '', anon: '' },
     groups: [
-      { sel: '#panel-servers .chipf[data-tier]', key: 'tier', attr: 'data-tier' },
+      { sel: '#servers .chipf[data-kind]', key: 'kind', attr: 'data-kind' },
       { sel: '#s-changed', key: 'changed', toggle: true },
       { sel: '#s-anon', key: 'anon', toggle: true }
     ],
     match: function (r, f) {
-      if (f.tier && r.getAttribute('data-tier') !== f.tier) return false;
+      if (f.kind && r.getAttribute('data-kind') !== f.kind) return false;
       if (f.changed === '1' && r.getAttribute('data-changed') !== '1') return false;
       if (f.anon === '1' && r.getAttribute('data-auth') !== '0') return false;
       return true;
     }
   });
 
-  // Hash sync: #servers / #findings pick the view; #f-… (a finding's anchor)
-  // picks the findings view, turns the pager to the row's page and lets the
-  // browser scroll to it. Runs on load and on every hash change, so a link
-  // into the page works whether or not the view was already open.
+  // Sortable headers on the servers table. The served order is events
+  // descending; a click sorts by that column, a second click flips it.
+  var table = document.getElementById('servertable');
+  if (table && lists.srows) {
+    var ths = Array.prototype.slice.call(table.querySelectorAll('th[data-key]'));
+    ths.forEach(function (th) {
+      th.querySelector('.sort-btn').addEventListener('click', function () {
+        var key = th.getAttribute('data-key'), type = th.getAttribute('data-type');
+        var dir = th.getAttribute('aria-sort') === 'descending' ? 'ascending' : 'descending';
+        if (th.getAttribute('aria-sort') !== 'descending' && th.getAttribute('aria-sort') !== 'ascending') dir = type === 'num' ? 'descending' : 'ascending';
+        ths.forEach(function (o) { o.removeAttribute('aria-sort'); });
+        th.setAttribute('aria-sort', dir);
+        var sign = dir === 'descending' ? -1 : 1;
+        lists.srows.resort(function (a, b) {
+          var av = a.getAttribute('data-' + key) || '', bv = b.getAttribute('data-' + key) || '';
+          if (type === 'num') { av = parseFloat(av); bv = parseFloat(bv); return (av - bv) * sign || a.getAttribute('data-server').localeCompare(b.getAttribute('data-server')); }
+          return av.localeCompare(bv) * sign || a.getAttribute('data-server').localeCompare(b.getAttribute('data-server'));
+        });
+      });
+    });
+  }
+
+  // Copy this JSON line: the row's classifier lines, exactly as recorded.
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('.copy') : null;
+    if (!btn || !navigator.clipboard) return;
+    navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function () {
+      btn.setAttribute('data-done', '1'); btn.textContent = 'copied';
+      setTimeout(function () { btn.removeAttribute('data-done'); btn.textContent = 'copy JSON'; }, 1600);
+    });
+  });
+
+  // Hash sync: a section id marks the current tab; #e-… opens that event on
+  // its page; #f-… opens the event holding the row, turns the pager to it and
+  // lets the browser scroll there. Runs on load and on every hash change.
+  var sections = ['lead', 'headline', 'events', 'servers', 'coverage', 'reachability', 'protocol', 'method', 'add-server'];
+  function current(id) {
+    Array.prototype.slice.call(document.querySelectorAll('.tab')).forEach(function (t) {
+      if (t.getAttribute('href') === '#' + id) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
+    });
+  }
   function showHash() {
-    var h = location.hash || '';
-    if (h === '#findings') { select(1, true); return; }
-    if (h === '#servers') { select(0, true); return; }
-    if (h.indexOf('#f-') !== 0) return;
-    var row = document.getElementById(h.slice(1));
-    if (!row) return;
-    select(1, true);
-    if (window.__lists && window.__lists.feed) window.__lists.feed.reveal(row);
-    row.scrollIntoView({ block: 'start' });
+    var h = (location.hash || '').slice(1);
+    if (!h) return;
+    if (sections.indexOf(h) >= 0) { current(h); return; }
+    var el = document.getElementById(h);
+    if (!el) return;
+    var event = el.classList.contains('event') ? el : (el.closest ? el.closest('.event') : null);
+    if (event && lists.eventlist) { lists.eventlist.reveal(event); event.open = true; current('events'); }
+    el.scrollIntoView({ block: 'start' });
   }
   window.addEventListener('hashchange', showHash);
   showHash();
+
+  // Print every event open; closed details do not print.
+  var wasOpen = [];
+  window.addEventListener('beforeprint', function () {
+    wasOpen = [];
+    Array.prototype.slice.call(document.querySelectorAll('details')).forEach(function (d) { wasOpen.push(d.open); d.open = true; });
+  });
+  window.addEventListener('afterprint', function () {
+    Array.prototype.slice.call(document.querySelectorAll('details')).forEach(function (d, i) { d.open = wasOpen[i]; });
+  });
 })();
 </script>
 {{end}}

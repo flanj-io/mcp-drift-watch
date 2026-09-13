@@ -91,6 +91,10 @@ type summaryFile struct {
 		OutputSchemaCoveragePct *float64       `json:"output_schema_coverage_pct"`
 		ChangesByClass          map[string]int `json:"changes_by_class"`
 		TotalChanges            int            `json:"total_changes"`
+		SchemaCensus            *struct {
+			Tools            int `json:"tools"`
+			WithOutputSchema int `json:"with_output_schema"`
+		} `json:"schema_census"`
 	} `json:"servers"`
 	Totals struct {
 		Servers      int `json:"servers"`
@@ -111,16 +115,29 @@ type summaryFile struct {
 			Dead                        int `json:"dead"`
 			SnapshottingWithCredentials int `json:"snapshotting_with_credentials"`
 		} `json:"candidates"`
+		Tiers struct {
+			OK                int `json:"ok"`
+			DiscoverOnly      int `json:"discover_only"`
+			AuthRequired      int `json:"auth_required"`
+			Unsupported       int `json:"unsupported"`
+			Unreachable       int `json:"unreachable"`
+			Unknown           int `json:"unknown"`
+			DiscoverAttempted int `json:"discover_attempted"`
+			DiscoverAnswered  int `json:"discover_answered"`
+		} `json:"tiers"`
 		SchemaCensus struct {
 			Tools                     int `json:"tools"`
 			WithOutputSchema          int `json:"with_output_schema"`
+			WithNonTrivialInputSchema int `json:"with_non_trivial_input_schema"`
 			OutputSchemaComposed      int `json:"output_schema_composed"`
 			OutputSchemaNonObjectRoot int `json:"output_schema_non_object_root"`
+			CoverageDisagreements     int `json:"coverage_disagreements"`
 		} `json:"schema_census"`
 		CensusServers int `json:"census_servers"`
 		Versions      struct {
 			ByVersion map[string]int `json:"by_version"`
 			Servers   int            `json:"servers"`
+			Unknown   int            `json:"unknown"`
 			Declared  int            `json:"declared"`
 		} `json:"versions"`
 	} `json:"totals"`
@@ -128,6 +145,7 @@ type summaryFile struct {
 
 // changeLine mirrors one data/changes.jsonl record.
 type changeLine struct {
+	raw            string // the line exactly as read, for "copy this JSON line"
 	Date           string `json:"date"`
 	PrevDate       string `json:"prev_date"`
 	ObservedAt     string `json:"observed_at"`
@@ -188,6 +206,25 @@ type Finding struct {
 	// Consequence is the rule's one-sentence consequence for a caller, from
 	// the page's rule table; "" for an id the table does not know.
 	Consequence string
+	// Operator and Kind come from servers.yaml, for the row head.
+	Operator, Kind string
+	// Segments is the field path split for wrapping.
+	Segments []string
+	// BeforeShort / AfterShort are the depth-limited fragments a row shows
+	// inline; Truncated says the full fragment (Before / After) differs.
+	BeforeShort, AfterShort string
+	Truncated               bool
+	// Flap is set when the value returned to a shape the field had on an
+	// earlier day; nil otherwise.
+	Flap *Flap
+	// Twin is the path of the same-typed property that was added (for a
+	// removal) or removed (for an addition) on the same tool and day under a
+	// normalised name — a rename read across two classified rows. TwinKind is
+	// "added" or "removed"; both are "" when there is no twin.
+	Twin, TwinKind string
+	// JSONLines is the row's classifier lines exactly as recorded, newline
+	// separated, for the copy affordance.
+	JSONLines string
 	// LatestTime is the time of day of the last observation in the row, "16:41",
 	// when the day held more than one. Empty otherwise — the date is already on
 	// the row, and repeating it reads as two different dates.
@@ -272,12 +309,22 @@ type ServerRow struct {
 	// Tier is vendor | long-tail, from servers.yaml. A reader judges the table
 	// by whether the names on it mean anything, so it is shown, not implied.
 	Tier string
+	// Operator and Kind come from servers.yaml — the name a reader knows the
+	// server by, and what it is (docs / api / hub / data).
+	Operator, Kind string
 	// Authed marks a server the daily run reaches only with a credential
 	// attached. Probe is the anonymous check for the others — empty when
 	// Authed, because a bare curl would only reproduce the refusal.
 	Authed       bool
 	Probe        string
 	DaysObserved int
+	// Tools is the latest snapshot's tool count; CoverageN of CoverageD is
+	// how many of them declare an outputSchema.
+	Tools                int
+	CoverageN, CoverageD int
+	// Events, RowsBreaking and RowsWording are counted over the page's row
+	// set, so the table agrees with the events list and the tiles.
+	Events, RowsBreaking, RowsWording int
 	// ComparisonPairs counts observation transitions; ComparisonDays counts
 	// the DAYS that carried a comparison. They differ only where a day was
 	// re-observed, and the table shows days because the headline rate is
@@ -350,6 +397,93 @@ type CoverageTotals struct {
 	// SmallDenominator marks a corpus too small for the percentage to be read
 	// as a population estimate.
 	SmallDenominator bool
+	// NonTrivialInput counts tools with a non-trivial inputSchema;
+	// Disagreements is how many servers' recomputed coverage disagrees with
+	// the figure their snapshot stores — stated, never resolved by picking one.
+	NonTrivialInput int
+	Disagreements   int
+}
+
+// TierTotals is the latest run by reachability tier — "refused" and "dead"
+// are different findings — plus the server/discover yield, reported even when
+// it is zero.
+type TierTotals struct {
+	OK, DiscoverOnly, AuthRequired, Unsupported, Unreachable, Unknown int
+	DiscoverAttempted, DiscoverAnswered                               int
+	// Total is the roster the run covered.
+	Total int
+}
+
+// SplitRate is the headline statistic per operator tier.
+type SplitRate struct {
+	Vendor, LongTail TierRate
+}
+
+// TierRate is signal days over comparison days for one tier.
+type TierRate struct {
+	Servers, SignalDays, ComparisonDays int
+	Pct                                 string
+}
+
+// KindCount is how many reported servers are of one kind.
+type KindCount struct {
+	Kind, Label string
+	Servers     int
+}
+
+// kindLabels renders each kind as the page names it.
+var kindLabels = map[string]string{
+	config.KindDocs: "documentation servers",
+	config.KindAPI:  "product APIs",
+	config.KindHub:  "hubs",
+	config.KindData: "data and lookup services",
+}
+
+// splitRate computes the headline statistic over each tier's servers.
+// signalDays is the row set's (server|date) set.
+func splitRate(servers []ServerRow, signalDays map[string]bool) SplitRate {
+	var out SplitRate
+	tier := map[string]string{}
+	for _, s := range servers {
+		r := &out.LongTail
+		if s.Tier == config.TierVendor {
+			r = &out.Vendor
+		}
+		r.Servers++
+		r.ComparisonDays += s.ComparisonDays
+		tier[s.Server] = s.Tier
+	}
+	for key := range signalDays {
+		srv := key[:strings.IndexByte(key, '|')]
+		if tier[srv] == config.TierVendor {
+			out.Vendor.SignalDays++
+		} else {
+			out.LongTail.SignalDays++
+		}
+	}
+	out.Vendor.Pct = sharePct(out.Vendor.SignalDays, out.Vendor.ComparisonDays)
+	out.LongTail.Pct = sharePct(out.LongTail.SignalDays, out.LongTail.ComparisonDays)
+	return out
+}
+
+// kindCounts counts the reported servers by kind, in the fixed order docs,
+// api, hub, data; an unlabelled server counts under "".
+func kindCounts(servers []ServerRow) []KindCount {
+	n := map[string]int{}
+	for _, s := range servers {
+		n[s.Kind]++
+	}
+	var out []KindCount
+	for _, k := range []string{config.KindDocs, config.KindAPI, config.KindHub, config.KindData, ""} {
+		if n[k] > 0 {
+			label := kindLabels[k]
+			if k == "" {
+				label = "unlabelled"
+			}
+			out = append(out, KindCount{Kind: k, Label: label, Servers: n[k]})
+		}
+	}
+	return out
 }
 
 // VersionRow is one protocol revision in the census.
@@ -412,6 +546,30 @@ type Page struct {
 	PairsChangedPct string
 	// NoRateYet is set when the reported set has no comparison days at all.
 	NoRateYet bool
+	// Events is the row set grouped per (server, day), newest first; Lead is
+	// the largest of them, chosen by the data (rows, then breaking rows, then
+	// recency), or nil when there are no rows.
+	Events        []Event
+	EventsTotal   int
+	EventsPerPage int
+	Lead          *Event
+	// CredentialedRows / CredentialedServers say how much of the page rests on
+	// servers the watch reaches only with a credential attached.
+	CredentialedRows    int
+	CredentialedServers int
+	// Split is the headline statistic computed per tier — the method
+	// section's ecosystem-vs-vendor sentence.
+	Split SplitRate
+	// Kinds counts the reported servers by kind (docs / api / hub / data).
+	Kinds []KindCount
+	// RuleOptions is every rule present in the row set, most frequent first,
+	// for the rule filter.
+	RuleOptions []string
+	// Tiers is the latest run by reachability tier, with the server/discover
+	// yield; VersionsUnknown is how many servers evidenced no protocol
+	// revision at all, so the census bar can show them.
+	Tiers           TierTotals
+	VersionsUnknown int
 	// DaysObserved is how many calendar days actually have a run; DaysSpan is
 	// the calendar span from FirstDate to AsOfDate inclusive. They differ by
 	// the days the job did not run, which are named in MissedDates so the age
@@ -569,7 +727,7 @@ func Build(root string) (*Page, error) {
 	if err != nil {
 		return nil, err
 	}
-	tiers, err := seedTiers(root)
+	seed, err := seedMetadata(root)
 	if err != nil {
 		return nil, err
 	}
@@ -583,7 +741,16 @@ func Build(root string) (*Page, error) {
 		Servers:          sum.Totals.CensusServers,
 		Pct:              sharePct(cen.WithOutputSchema, cen.Tools),
 		SmallDenominator: sum.Totals.CensusServers > 0 && sum.Totals.CensusServers < smallDenominator,
+		NonTrivialInput:  cen.WithNonTrivialInputSchema,
+		Disagreements:    cen.CoverageDisagreements,
 	}
+	tt := sum.Totals.Tiers
+	tiers := TierTotals{
+		OK: tt.OK, DiscoverOnly: tt.DiscoverOnly, AuthRequired: tt.AuthRequired,
+		Unsupported: tt.Unsupported, Unreachable: tt.Unreachable, Unknown: tt.Unknown,
+		DiscoverAttempted: tt.DiscoverAttempted, DiscoverAnswered: tt.DiscoverAnswered,
+	}
+	tiers.Total = tiers.OK + tiers.DiscoverOnly + tiers.AuthRequired + tiers.Unsupported + tiers.Unreachable + tiers.Unknown
 
 	var versions []VersionRow
 	for v, n := range sum.Totals.Versions.ByVersion {
@@ -607,6 +774,8 @@ func Build(root string) (*Page, error) {
 		SnapshotDays:      sum.Totals.SnapshotDays,
 		Coverage:          coverage,
 		Versions:          versions,
+		VersionsUnknown:   sum.Totals.Versions.Unknown,
+		Tiers:             tiers,
 		FindingsPerPage:   findingsPerPage,
 		ServersPerPage:    serversPerPage,
 		SiteURL:           siteURL,
@@ -652,8 +821,10 @@ func Build(root string) (*Page, error) {
 		if !s.Authed {
 			probe = probeCommand(s.URL)
 		}
-		p.Servers = append(p.Servers, ServerRow{
-			Server: s.Server, URL: s.URL, Tier: tiers[s.Server], Authed: s.Authed, Probe: probe,
+		m := seed[s.Server]
+		row := ServerRow{
+			Server: s.Server, URL: s.URL, Tier: m.Tier, Operator: m.Operator, Kind: m.Kind,
+			Authed: s.Authed, Probe: probe,
 			DaysObserved: s.DaysObserved, ComparisonPairs: s.ComparisonPairs,
 			ComparisonDays: days,
 			Breaking:       s.ChangesByClass["BREAKING"],
@@ -661,20 +832,15 @@ func Build(root string) (*Page, error) {
 			Description:    s.ChangesByClass["DESCRIPTION"],
 			TotalChanges:   s.TotalChanges, Coverage: cov,
 			ProtocolVersion: s.ProtocolVersion,
-		})
+		}
+		if s.ToolCount != nil {
+			row.Tools = *s.ToolCount
+		}
+		if s.SchemaCensus != nil {
+			row.CoverageN, row.CoverageD = s.SchemaCensus.WithOutputSchema, s.SchemaCensus.Tools
+		}
+		p.Servers = append(p.Servers, row)
 	}
-	// Recognisable operators first: the table is read top-down, and the names
-	// at the top are what a reader judges the dataset by.
-	sort.SliceStable(p.Servers, func(i, j int) bool {
-		a, b := p.Servers[i], p.Servers[j]
-		if (a.Tier == config.TierVendor) != (b.Tier == config.TierVendor) {
-			return a.Tier == config.TierVendor
-		}
-		if a.TotalChanges != b.TotalChanges {
-			return a.TotalChanges > b.TotalChanges
-		}
-		return a.Server < b.Server
-	})
 	for _, row := range p.Servers {
 		if row.Tier == config.TierVendor {
 			p.VendorServers++
@@ -758,7 +924,26 @@ func Build(root string) (*Page, error) {
 		all = append(all, f)
 	}
 	for i := range all {
-		p.ComparisonsCollapsed += all[i].Observations - 1
+		f := &all[i]
+		p.ComparisonsCollapsed += f.Observations - 1
+		m := seed[f.Server]
+		f.Operator, f.Kind = m.Operator, m.Kind
+		f.Segments = segments(f.FieldPath)
+		if f.DescDiff == nil {
+			f.BeforeShort, f.AfterShort = shallow(f.BeforeValue), shallow(f.AfterValue)
+			f.Truncated = f.BeforeShort != f.Before || f.AfterShort != f.After
+		}
+		if f.Authed {
+			p.CredentialedRows++
+		}
+	}
+	markFlaps(all)
+	for i := range all {
+		var lines []string
+		for _, l := range groups[keyOf(changeLine{Server: all[i].Server, Date: all[i].Date, Tool: all[i].Tool, FieldPath: all[i].FieldPath})] {
+			lines = append(lines, l.raw)
+		}
+		all[i].JSONLines = strings.Join(lines, "\n")
 	}
 	p.FindingsTotal = len(all)
 	if len(all) > maxFindings {
@@ -767,6 +952,69 @@ func Build(root string) (*Page, error) {
 	}
 	p.Findings = all
 	p.FindingsShown = len(p.Findings)
+
+	// Change events: one per (server, day), newest first; the largest is the
+	// lead. Built over the SHOWN rows so an anchor inside an event always
+	// resolves to a rendered row.
+	// The day's additive property additions, for pairing a removed property
+	// with an optional twin the page does not otherwise show.
+	additive := map[string][]changeLine{}
+	for _, l := range changes {
+		if l.Rule == "input-optional-property-added" && reportedServer[l.Server] {
+			additive[l.Server+"|"+l.Date] = append(additive[l.Server+"|"+l.Date], l)
+		}
+	}
+	var lead int
+	p.Events, lead = buildEvents(p.Findings, seed, additive)
+	p.EventsTotal = len(p.Events)
+	p.EventsPerPage = eventsPerPage
+	if lead >= 0 {
+		e := p.Events[lead]
+		if hb, ok := readSnapshotHeader(root, e.Server, e.PrevKey); ok {
+			if ha, ok := readSnapshotHeader(root, e.Server, e.Key); ok {
+				e.HasHeaders = true
+				e.ToolsBefore, e.ToolsAfter = hb.ToolCount, ha.ToolCount
+				e.VersionBefore, e.VersionAfter = hb.ServerInfo.Version, ha.ServerInfo.Version
+				e.ProtocolBefore, e.ProtocolAfter = hb.ProtocolVersion, ha.ProtocolVersion
+			}
+		}
+		p.Lead = &e
+	}
+	// Per-server counts from the row set, then the default order: most
+	// events first, then most breaking rows, then name. Additive churn
+	// (TotalChanges) no longer orders a table that says it excludes it.
+	perServer := map[string]*ServerRow{}
+	for i := range p.Servers {
+		perServer[p.Servers[i].Server] = &p.Servers[i]
+	}
+	for _, e := range p.Events {
+		if row := perServer[e.Server]; row != nil {
+			row.Events++
+			row.RowsBreaking += e.Breaking
+			row.RowsWording += e.Wording
+		}
+	}
+	sort.SliceStable(p.Servers, func(i, j int) bool {
+		a, b := p.Servers[i], p.Servers[j]
+		if a.Events != b.Events {
+			return a.Events > b.Events
+		}
+		if a.RowsBreaking != b.RowsBreaking {
+			return a.RowsBreaking > b.RowsBreaking
+		}
+		return a.Server < b.Server
+	})
+	for _, row := range p.Servers {
+		if row.Authed {
+			p.CredentialedServers++
+		}
+	}
+
+	// The split rate: the same statistic, computed over the vendor tier and
+	// the long tail separately. Stated once, in the method section, as the
+	// one honest use of the tier.
+	p.Split = splitRate(p.Servers, days)
+	p.Kinds = kindCounts(p.Servers)
 
 	// The tiles, the rule bar and the concentration caveat all count ROWS from
 	// the same set as the feed and its tab — one unit, one number.
@@ -815,6 +1063,10 @@ func Build(root string) (*Page, error) {
 		}
 		return p.Rules[i].Rule < p.Rules[j].Rule
 	})
+	// The rule filter offers every rule present, most frequent first.
+	for _, r := range p.Rules {
+		p.RuleOptions = append(p.RuleOptions, r.Rule)
+	}
 
 	for srv, n := range byServer {
 		if n > p.Concentration.Findings || (n == p.Concentration.Findings && srv < p.Concentration.Server) {
@@ -848,6 +1100,7 @@ func readChanges(root string) ([]changeLine, error) {
 		if err := json.Unmarshal(sc.Bytes(), &l); err != nil {
 			return nil, fmt.Errorf("data/changes.jsonl: %w", err)
 		}
+		l.raw = sc.Text()
 		out = append(out, l)
 	}
 	return out, sc.Err()
@@ -998,6 +1251,23 @@ var pageTemplate string
 //go:embed tokens.css
 var tokensCSS string
 
+// findingCtx is what the "finding" template block renders: the row, plus
+// the page-level link prefix it needs.
+type findingCtx struct {
+	Finding
+	Base string
+}
+
+// versionsTotal is the protocol census denominator including the servers
+// that evidenced no revision, so the bar shows them.
+func versionsTotal(p *Page) int {
+	n := p.VersionsUnknown
+	for _, v := range p.Versions {
+		n += v.Servers
+	}
+	return n
+}
+
 // Render writes the page. The default output is an Artifact-ready fragment
 // (title + styles + content, no document wrapper); standalone adds the document
 // shell for hosting the same page as a file.
@@ -1010,6 +1280,17 @@ func Render(w io.Writer, p *Page, standalone bool) error {
 		Funcs(template.FuncMap{
 			"severity": severityFor,
 			"isLast":   func(i int, xs []string) bool { return i == len(xs)-1 },
+			// pct renders n/d as a bar width; 0 when there is no denominator.
+			"pct": func(n, d int) float64 {
+				if d == 0 {
+					return 0
+				}
+				return round2(100 * float64(n) / float64(d))
+			},
+			"versionsTotal": func(p *Page) int { return versionsTotal(p) },
+			// finding pairs a row with the page so the row template can
+			// reach page-level fields (Base) through $.
+			"finding": func(f Finding, p *Page) findingCtx { return findingCtx{Finding: f, Base: p.Base} },
 		}).
 		Parse(pageTemplate)
 	if err != nil {
@@ -1060,21 +1341,27 @@ func WriteFile(root, path string, standalone, public bool) (*Page, error) {
 	return p, os.WriteFile(path, buf.Bytes(), 0o644)
 }
 
-// seedTiers reads each entry's tier from servers.yaml. A missing seed file is
-// not an error (the renderer is also used over bare fixtures); a malformed one
-// is, because a silently untiered table misrepresents the sample.
-func seedTiers(root string) (map[string]string, error) {
+// seedMeta is what the page reads from a servers.yaml entry.
+type seedMeta struct {
+	Tier, Operator, Kind string
+}
+
+// seedMetadata reads each entry's tier, operator and kind from servers.yaml.
+// A missing seed file is not an error (the renderer is also used over bare
+// fixtures); a malformed one is, because a table that silently misnames or
+// mislabels a server misrepresents the sample.
+func seedMetadata(root string) (map[string]seedMeta, error) {
 	path := filepath.Join(root, "servers.yaml")
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		return map[string]string{}, nil
+		return map[string]seedMeta{}, nil
 	}
 	cfg, err := config.Load(path)
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[string]string, len(cfg.Servers))
+	out := make(map[string]seedMeta, len(cfg.Servers))
 	for _, s := range cfg.Servers {
-		out[s.Name] = s.Tier
+		out[s.Name] = seedMeta{Tier: s.Tier, Operator: s.Operator, Kind: s.Kind}
 	}
 	return out, nil
 }

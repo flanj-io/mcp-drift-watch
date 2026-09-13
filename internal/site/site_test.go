@@ -2209,3 +2209,23 @@ func TestSeverityWithoutHue(t *testing.T) {
 		t.Error("the pre-launch banner is above the h1")
 	}
 }
+
+// TestNarrowViewportGuards: a flex column child's default minimum width is
+// its min-content, so an unbreakable mono span — the pinned classifier
+// version in the meta strip, a snapshot key, a URL — is the kind of content
+// that can push a column wider than a phone. Measured in mobile emulation at
+// 375px the page did not overflow before or after these rules (the meta
+// strip already shrank); they are kept as guards so that a longer key or URL
+// never can, and pinned here so they are not tidied away.
+func TestNarrowViewportGuards(t *testing.T) {
+	out := renderFixture(t, true, false)
+	for _, want := range []string{
+		".wrap > *, section > *, .masthead > *, .lead > *, .e-body > *, .finding > *, .caveat > * { min-width: 0; }",
+		".meta, .e-line, .rulecounts, .f-keys, .f-marks, .crumb, .dist-legend { overflow-wrap: anywhere; }",
+		"max-width: 100%; min-width: 0; overflow-x: auto; white-space: nowrap;",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page CSS missing the overflow guard %q", want)
+		}
+	}
+}

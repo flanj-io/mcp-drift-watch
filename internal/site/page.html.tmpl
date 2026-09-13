@@ -23,7 +23,6 @@
   /* Page styles, Blueprint cut. Every value resolves through a token above;
      the literals are layout geometry specific to this page. */
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
   body {
     background-color: var(--ground);
     background-image:
@@ -112,7 +111,14 @@
   .btn.primary { background: var(--ink); color: var(--ground); }
   .btn.primary:hover { color: var(--ground); box-shadow: var(--shadow-lift-soft); }
 
-  /* ---- layout ---- */
+  /* ---- layout ----
+     Every column-flex child gets min-width: 0: a flex item's default minimum
+     is its min-content width, and one unbreakable mono span (the pinned
+     classifier version, a snapshot key, a URL) would otherwise push the whole
+     masthead wider than a phone and clip every line in it. */
+  .wrap > *, section > *, .masthead > *, .lead > *, .e-body > *, .finding > *, .caveat > * { min-width: 0; }
+  .meta, .e-line, .rulecounts, .f-keys, .f-marks, .crumb, .dist-legend { overflow-wrap: anywhere; }
+  .meta span, .e-line span { min-width: 0; }
   .wrap {
     max-width: var(--wrap-max);
     margin: 0 auto;
@@ -366,7 +372,7 @@
   .f-diff .v.empty { color: var(--ink-faint); font-style: italic; }
   .neq { display: flex; align-items: center; font-size: 20px; color: var(--ink-faint); padding: 0 12px !important; }
   .f-seq { margin: 8px 14px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--f-mono); font-size: var(--text-sm); }
-  .frag { background: var(--surface-sunk); border: var(--border-w-hair) solid var(--rule); padding: 2px 7px; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+  .frag { background: var(--surface-sunk); border: var(--border-w-hair) solid var(--rule); padding: 2px 7px; max-width: 100%; min-width: 0; overflow-x: auto; white-space: nowrap; }
   .frag.was { color: var(--sev-breaking-ink); }
   .frag.now { color: var(--ok-ink); }
   .frag.mid { color: var(--ink-soft); border-style: dashed; }
@@ -491,7 +497,6 @@
     .e-counts { margin-left: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
     * { transition: none !important; animation: none !important; }
   }
   /* Severity without hue: under forced colours every chip keeps its outline

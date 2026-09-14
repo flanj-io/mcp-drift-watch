@@ -1,10 +1,15 @@
 // site renders the committed drift record as a single self-contained HTML page.
 //
-//	site [-root .] [-out site/index.html] [-standalone]
+//	site [-root .] [-out site/index.html] [-standalone] [-exports=true] [-pages=true]
 //
 // It reads only data/summary.json + data/changes.jsonl — what `driftwatch
 // classify` already committed — so it needs neither the network nor the private
-// collector module. REPORT.md rolls findings up to counts per class; this page
+// collector module. With -exports (the default) it also publishes the data
+// behind the page beside it — the record verbatim, the rendered rows as JSON,
+// the run records, and the two snapshots behind every rendered finding — so
+// every row on the page is checkable without the repository. With -pages (the
+// default) it emits a directory: one page per reported server under s/<server>/
+// and the rules glossary under rules/, always as full documents. REPORT.md rolls findings up to counts per class; this page
 // exists to show the findings themselves: the tool, the field path, and the
 // before/after schema fragments.
 //
@@ -19,6 +24,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/flanj-io/mcp-drift-watch/internal/site"
 )
@@ -31,6 +37,11 @@ func main() {
 	public := fs.Bool("public", false, "the page is published for a general audience: index it and "+
 		"carry the flanj.io cross-link. False emits noindex,nofollow and withholds the link, so the "+
 		"site can be deployed and verified before launch")
+	exports := fs.Bool("exports", true, "publish the data behind the page beside it: changes.jsonl and "+
+		"summary.json verbatim, findings.json / servers.json / rules.json as rendered, the status/ run "+
+		"records, and the two snapshots behind every rendered finding")
+	pages := fs.Bool("pages", true, "emit the per-server pages (s/<server>/) and the rules glossary (rules/) "+
+		"beside the index, as full documents")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		os.Exit(2)
 	}
@@ -43,6 +54,23 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "site:", err)
 		os.Exit(1)
+	}
+	if *exports {
+		dir := filepath.Dir(*out)
+		if err := site.WriteExports(*root, dir, p); err != nil {
+			fmt.Fprintln(os.Stderr, "site: exports:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("site: published the record beside the page under %s/ (changes.jsonl, findings.json, summary.json, servers.json, rules.json, status/, snapshots/)\n", dir)
+	}
+	if *pages {
+		dir := filepath.Dir(*out)
+		n, err := site.WritePages(*root, dir, p)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "site: pages:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("site: wrote %d server pages under %s/s/ and the glossary at %s/rules/\n", n, dir, dir)
 	}
 	visibility := "noindex"
 	if *public {

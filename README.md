@@ -219,11 +219,14 @@ Every entry also carries a `tier`:
 
 Both are collected — sample size is scarce — but the distinction is load-bearing:
 a drift rate measured over long-tail servers is a claim about **the ecosystem**,
-not about **vendors**. The site shows the tier and sorts vendors first. Names are
-readable vendor-first names (`vonage-docs`, `microsoft-learn`), not registry
-slugs; the `-docs` suffix is not decoration, it says *which* of that vendor's
-servers is being watched, and docs servers are over-represented because they are
-what answers anonymously.
+not about **vendors**. The site does not show the tier or rank by it; it computes
+the headline rate per tier once and states the pair in its method section. What
+the site shows beside every server is its `operator` (the name a reader
+recognises it by) and its `kind` — `docs` / `api` / `hub` / `data` — both required
+fields of every entry, validated on load. Names are readable vendor-first names
+(`vonage-docs`, `microsoft-learn`), not registry slugs; the `-docs` suffix is not
+decoration, it says *which* of that vendor's servers is being watched, and docs
+servers are over-represented because they are what answers anonymously.
 
 Current seed: **76 entries — 31 vendor, 45 long-tail.** With credentials
 attached, the Actions run surveys **67** of them and records 9 as
@@ -298,49 +301,85 @@ raw JSON, it does not re-infer them).
 
 `REPORT.md` rolls findings up to counts per class, which cannot show that a
 vendor flipped a field from `object` to `string`. `cmd/site` renders the
-findings themselves — tool, field path, before/after fragments — as one
-self-contained HTML page:
+findings themselves as one self-contained HTML page, and publishes the record
+beside it:
 
 ```
 go run ./cmd/site -out site/index.html -standalone
 ```
 
-It reads **only** `data/summary.json` + `data/changes.jsonl` (what classify
-already committed), so like the fetch path it needs neither the network nor the
-private collector module. Without `-standalone` the output is a fragment rather
-than a full document. **It writes a file and publishes nothing** — deploying
-this dataset is a deliberate, separate act.
+It reads `data/summary.json` + `data/changes.jsonl` (what classify already
+committed) plus `servers.yaml` for operator, kind and tier, and the run records
+under `data/status/` for the calendar coverage; for the lead event only, it
+reads the two snapshot headers (tool count, `serverInfo.version`, protocol
+revision). Like the fetch path it needs neither the network nor the private
+collector module. Without `-standalone` the output is a fragment. **It writes
+files and publishes nothing** — deploying is the `site` job in the daily
+workflow, which hands the `site/` directory to GitHub Pages at `drift.flanj.io`,
+gated by the `SITE_PUBLIC` repository variable (noindex and no cross-link until
+it is exactly `true`). `site/` is gitignored: derived output, reproducible from
+the committed record.
 
-The daily workflow renders the page and attaches it to the run as the
-`drift-page` artifact, so it is downloadable from any run page by anyone who can
-already read this repo. That is not publishing: a workflow artifact is behind
-the same access as the repo. GitHub Pages is deliberately NOT used — on a free
-org a Pages site from a private repo would be public, which is the launch
-decision, not a viewing convenience. `site/` stays gitignored: the page is
-derived output, fully reproducible from the two JSON files, and committing a
-regenerated 60KB file every day would add churn and no provenance.
+**The page** (Blueprint design idiom, plain CSS, no build step, JS optional):
 
-The page has two tabs — **servers reporting data** (the default) and
-**findings** (paginated, 25 per page, since the feed only grows) — and, above
-the footer, the **add-a-server capture**: public endpoints link to the issue
-template, authenticated servers get a `mailto:watch@flanj.io` with a prefilled
-subject. The copy is deliberately a capture, not an announcement — it promises
-no hosted tier and describes no features; the inbox volume is the demand
-signal, and a test pins that ceiling.
+1. the **largest change event** in the window, chosen by the data — today Neon
+   on 2026-08-29: 35 → 101 tools, 93 input properties removed, 53 required
+   added, parameters renamed camelCase → snake_case, `serverInfo.version`
+   unchanged at 1.0.0 — with the rename pairs rendered side by side;
+2. **the number**: the share of comparison days that carried a breaking or
+   wording change, with its real denominator, three tiles (rate, breaking rows,
+   wording rows) and the honesty block beside them (one server on one day, the
+   additive count, the age of the watch, how many rows needed credentials);
+3. **change events** — one collapsible row per server per day (native
+   `<details>`), opening into per-finding rows: rule id and its one-sentence
+   consequence, tool, wrapped field path, the fragment as served before ≠ after
+   (depth-limited, full fragment on disclosure), the word diff for wording
+   changes, a cross-day flap marker ("returned to the … shape"), the two
+   snapshot keys as links, a stable anchor and "copy JSON". Filters (text,
+   severity, rule, anonymous-only) and pagination over events;
+4. the **servers** table: operator · kind · anonymous/credentialed · tools ·
+   days · comparison days · events · breaking · wording · outputSchema as
+   `n / N` · negotiated MCP revision; sortable, events-descending by default,
+   the endpoint and an anonymous `curl … tools/list | jq` probe on every
+   anonymous row;
+5. the three published numbers as visible sections — **outputSchema coverage**
+   with its denominator and the composing / non-object breakouts,
+   **reachability** tiers with "refused ≠ dead" and the zero-yield
+   `server/discover` result, the **protocol-revision** census including the
+   servers with no evidence;
+6. the **method**: the anonymous-`tools/list` filter, the curation rules, why
+   docs servers are over-represented, and the ecosystem-vs-vendor sentence with
+   the split rate computed per tier;
+7. the **add-a-server capture**: public endpoints link to the issue template,
+   authenticated servers get a `mailto:watch@flanj.io`. The copy is a capture,
+   not an announcement — no hosted tier, no features; a test pins that ceiling.
+
+**Beside the index, as a directory** (default; `-pages=false` to skip): one page
+per reported server at `s/<server>/` — operator, kind, endpoint, auth posture
+and probe, tools, days, revision, coverage `n / N`, the server's event timeline
+with every event expanded, and its tool inventory from the latest snapshot —
+and the rules glossary at `rules/`: every rule id the classifier can emit, its
+class, trigger, consequence and one worked example from the record. Both are
+full documents, gated and themed like the index; `-standalone` still governs
+the index's own shell.
+
+**Published beside `index.html`** (default; `-exports=false` to skip):
+`changes.jsonl` and `summary.json` verbatim, `findings.json` (the rendered row
+set with anchors, snapshot keys and raw fragments), `servers.json`,
+`rules.json` (every classifier rule id with class, trigger and consequence),
+`status/<date>.json` for every run, and the two snapshots behind every rendered
+finding under `snapshots/<server>/<key>.json` — nothing else from `snapshots/`.
 
 **The page reports BREAKING and DESCRIPTION only.** `NON_BREAKING` — a hub
 adding tools or optional fields — is expected behaviour and swamps everything
-else (225 of 245 findings on 2026-08-27), so it is classified and stored but not
-reported. The count of what was excluded is shown, never silently dropped.
+else, so it is classified and stored but not reported; the count of what was
+excluded is shown, never silently dropped. Severity mirrors the collector's own
+mapping for a definition change (`internal/drift.definitionChangeFinding`):
 
-Severity mirrors the collector's own mapping for a definition change
-(`internal/drift.definitionChangeFinding`), so the page and the product agree on
-what is serious:
-
-| classifier class | severity | colour |
+| classifier class | severity | rendered as |
 |---|---|---|
-| `BREAKING` | `breaking` | red |
-| `DESCRIPTION` | `warning` | yellow |
+| `BREAKING` | `breaking` | red, bolted chip |
+| `DESCRIPTION` | `warning` | copper, bolted chip; called "wording" in copy |
 | `NON_BREAKING` | `info` | not reported |
 
 Note the store's red tier is `breaking`, not `error` — `model.SeverityBreaking`.
@@ -351,20 +390,14 @@ otherwise. This is the class that surfaces things like Sentry renaming
 `search_ai_conversations` to `search_agent_conversations` inside prose an agent
 steers on.
 
-**Calendar age and server-day sums are reported as separate numbers.** The
-dataset's age is `calendar_days` — distinct dates with data, 5 on 2026-08-28.
-Everything else counted here is a sum across servers: `snapshot_days`
-(server-days stored) and `comparison_pairs` (server-days compared, one server
-observed on two consecutive days). Labelling a sum as though it were a span of
-time makes a five-day-old dataset read as long-running, so the page leads with
-"days watched" and states the rate per *server-day*.
-
-The headline is the share of server-days that carried a breaking or wording
-change, not a mean per server-day, and the page states which server dominates
-the findings. On a young, lopsided dataset a mean describes the noisiest server
-rather than the ecosystem; that property should survive into any public version.
-The full design notes, the `changes.jsonl` field contract, and the questions to
-settle before publishing are in the docs vault: `mcp-drift-dataset.md`.
+**Every count on the page comes from one row set** — the breaking and wording
+lines of the reported servers, folded so that several observations of one field
+on one day are one row — so the tiles, the events, the rule bar and the servers
+table cannot disagree. **The rate is a share of comparison days**, not a mean
+per server-day: one release that touches a hundred fields counts once, and a
+day observed twice cannot count twice. Calendar age is stated as "N of M days
+observed" with the missed days named. The full design notes and the
+`changes.jsonl` field contract are in the docs vault: `mcp-drift-dataset.md`.
 
 ## Classification (v0.5 Step F)
 

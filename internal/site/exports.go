@@ -1,0 +1,235 @@
+package site
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// Export names one file published beside the page. The list is what the
+// JSON-LD distribution and the footer describe, so a reader and a crawler are
+// told about the same files that were actually written.
+type Export struct {
+	// Path is relative to the page's directory, and to the site root.
+	Path string
+	// Format is the MIME type a crawler needs to fetch it usefully.
+	Format string
+	// Description says what is in it, in one sentence.
+	Description string
+}
+
+// exports is the fixed list. The snapshot pairs are described once as a
+// pattern rather than listed: a few hundred files, all of the same shape.
+var exports = []Export{
+	{"changes.jsonl", "application/x-ndjson",
+		"The committed record, verbatim: one JSON line per classified change, every class, with before/after fragments."},
+	{"findings.json", "application/json",
+		"The rows this page renders: breaking and wording findings over the reported servers, folded per field per day, with the anchor and the two snapshot keys behind each."},
+	{"summary.json", "application/json",
+		"The rollup the page is built from: per-server and total counters, the reported subset, the coverage, reachability and protocol-version census."},
+	{"servers.json", "application/json",
+		"The servers table as rendered, with each endpoint and, for anonymous servers, the probe command."},
+	{"rules.json", "application/json",
+		"Every classifier rule id, the class it emits, what triggers it and its consequence for a caller."},
+	{"status/", "application/json",
+		"One file per run day: the reachability of every watched server that day, as recorded."},
+	{"snapshots/", "application/json",
+		"The contracts as served, for both sides of every finding on this page: snapshots/<server>/<key>.json."},
+}
+
+// Exports returns the published-file list for the template and the JSON-LD.
+func (p *Page) Exports() []Export { return exports }
+
+// findingRow is one row of findings.json — the rendered row, with the raw
+// fragments rather than their string form so a consumer gets JSON, not JSON
+// inside a string.
+type findingRow struct {
+	Anchor       string `json:"anchor"`
+	Server       string `json:"server"`
+	Date         string `json:"date"`
+	PrevDate     string `json:"prev_date"`
+	Key          string `json:"snapshot_key"`
+	PrevKey      string `json:"prev_snapshot_key"`
+	Snapshot     string `json:"snapshot"`
+	PrevSnapshot string `json:"prev_snapshot"`
+	Severity     string `json:"severity"`
+	Class        string `json:"class"`
+	Rule         string `json:"rule"`
+	Tool         string `json:"tool"`
+	FieldPath    string `json:"field_path,omitempty"`
+	Before       any    `json:"before,omitempty"`
+	After        any    `json:"after,omitempty"`
+	Sequence     []any  `json:"sequence,omitempty"`
+	Observations int    `json:"observations"`
+	Lines        int    `json:"lines"`
+	Unstable     bool   `json:"unstable,omitempty"`
+	Credentialed bool   `json:"credentialed"`
+	URL          string `json:"url"`
+}
+
+type serverRowJSON struct {
+	Server          string `json:"server"`
+	URL             string `json:"url"`
+	Tier            string `json:"tier,omitempty"`
+	Credentialed    bool   `json:"credentialed"`
+	DaysObserved    int    `json:"days_observed"`
+	ComparisonPairs int    `json:"comparison_pairs"`
+	ComparisonDays  int    `json:"comparison_days"`
+	Breaking        int    `json:"breaking"`
+	Wording         int    `json:"wording"`
+	Additive        int    `json:"additive"`
+	Coverage        string `json:"output_schema_coverage"`
+	ProtocolVersion string `json:"protocol_version,omitempty"`
+	Probe           string `json:"probe,omitempty"`
+}
+
+type ruleJSON struct {
+	Rule
+	Count int `json:"count"`
+}
+
+// statusFile matches the run records under data/status.
+var statusFile = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}\.json$`)
+
+// WriteExports publishes the data behind the page into dir, beside the page:
+// the record and the rollup verbatim, the rendered rows and tables as JSON,
+// the run records, and the two snapshots behind every rendered finding. It
+// fails on a referenced snapshot that is missing — the record derives from
+// disk, so that is corruption, not a gap to paper over.
+func WriteExports(root, dir string, p *Page) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for _, name := range []string{"changes.jsonl", "summary.json"} {
+		if err := copyFile(filepath.Join(root, "data", name), filepath.Join(dir, name)); err != nil {
+			return err
+		}
+	}
+
+	entries, err := os.ReadDir(filepath.Join(root, "data", "status"))
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	for _, e := range entries {
+		if e.IsDir() || !statusFile.MatchString(e.Name()) {
+			continue
+		}
+		if err := copyFile(filepath.Join(root, "data", "status", e.Name()), filepath.Join(dir, "status", e.Name())); err != nil {
+			return err
+		}
+	}
+
+	// Every rendered finding names two snapshots; both are published.
+	want := map[string]bool{}
+	for _, f := range p.Findings {
+		want[f.PrevSnapshot] = true
+		want[f.Snapshot] = true
+	}
+	paths := make([]string, 0, len(want))
+	for path := range want {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	for _, rel := range paths {
+		if err := copyFile(filepath.Join(root, filepath.FromSlash(rel)), filepath.Join(dir, filepath.FromSlash(rel))); err != nil {
+			return fmt.Errorf("snapshot behind a rendered finding: %w", err)
+		}
+	}
+
+	rows := make([]findingRow, 0, len(p.Findings))
+	for _, f := range p.Findings {
+		rows = append(rows, findingRow{
+			Anchor: f.Anchor, Server: f.Server, Date: f.Date, PrevDate: f.PrevDate,
+			Key: f.Key, PrevKey: f.PrevKey, Snapshot: f.Snapshot, PrevSnapshot: f.PrevSnapshot,
+			Severity: f.Severity, Class: f.Class, Rule: f.Rule, Tool: f.Tool, FieldPath: f.FieldPath,
+			Before: f.BeforeValue, After: f.AfterValue, Sequence: f.SequenceValues,
+			Observations: f.Observations, Lines: f.Lines, Unstable: f.Unstable,
+			Credentialed: f.Authed, URL: p.SiteURL + "#" + f.Anchor,
+		})
+	}
+	if err := writeJSON(filepath.Join(dir, "findings.json"), map[string]any{
+		"as_of":               p.AsOfDate,
+		"site":                p.SiteURL,
+		"classifier":          map[string]string{"module": p.ClassifierModule, "version": p.ClassifierVersion},
+		"rows_total":          p.FindingsTotal,
+		"rows_shown":          p.FindingsShown,
+		"comparison_days":     p.Reported.ComparisonDays,
+		"signal_days":         p.SignalDays,
+		"days_changed_pct":    p.PairsChangedPct,
+		"observations_folded": p.ComparisonsCollapsed,
+		"rows":                rows,
+	}); err != nil {
+		return err
+	}
+
+	servers := make([]serverRowJSON, 0, len(p.Servers))
+	for _, s := range p.Servers {
+		servers = append(servers, serverRowJSON{
+			Server: s.Server, URL: s.URL, Tier: s.Tier, Credentialed: s.Authed,
+			DaysObserved: s.DaysObserved, ComparisonPairs: s.ComparisonPairs, ComparisonDays: s.ComparisonDays,
+			Breaking: s.Breaking, Wording: s.Description, Additive: s.NonBreaking,
+			Coverage: s.Coverage, ProtocolVersion: s.ProtocolVersion, Probe: s.Probe,
+		})
+	}
+	if err := writeJSON(filepath.Join(dir, "servers.json"), servers); err != nil {
+		return err
+	}
+
+	counts := map[string]int{}
+	for _, r := range p.Rules {
+		counts[r.Rule] = r.Count
+	}
+	rs := make([]ruleJSON, 0, len(rules))
+	for _, r := range AllRules() {
+		rs = append(rs, ruleJSON{Rule: r, Count: counts[r.ID]})
+	}
+	return writeJSON(filepath.Join(dir, "rules.json"), rs)
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	return out.Close()
+}
+
+func writeJSON(path string, v any) error {
+	b, err := json.MarshalIndent(v, "", " ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, append(b, '\n'), 0o644)
+}
+
+// probeCommand is the copy-pasteable anonymous check for a server: the same
+// tools/list the watch sends, minus initialize. It reads a JSON body or an
+// SSE frame, because servers answer with either; a server that answers
+// "Session ID required" insists on initialize first and is alive, which is
+// itself the answer. Empty for a URL that cannot be quoted safely.
+func probeCommand(url string) string {
+	if url == "" || strings.ContainsAny(url, "'\n\r") {
+		return ""
+	}
+	return "curl -sS '" + url + "' -H 'content-type: application/json' " +
+		"-H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2025-06-18' " +
+		`--data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' ` +
+		`| sed -n 's/^data: //p; t; /^{/p' | jq '.result.tools[].name'`
+}

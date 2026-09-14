@@ -452,13 +452,17 @@
   .dist-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-family: var(--f-mono); font-size: 12px; color: var(--ink-soft); }
   .dist-legend span { display: flex; align-items: center; gap: 7px; }
   .dist-legend b { color: var(--ink); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
-  .swatch { width: 10px; height: 10px; flex: none; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
-  .swatch.s-breaking { background: var(--sev-breaking); }
-  .swatch.s-warning { background: var(--sev-warning); }
-  .swatch.s-info { background: var(--sev-info); }
-  .swatch.v0 { background: var(--accent); } .swatch.v1 { background: var(--accent-bolt); } .swatch.v2 { background: var(--ink-soft); } .swatch.v3 { background: var(--ink-faint); } .swatch.v4 { background: var(--rule); } .swatch.v5 { background: var(--steel); }
-  .swatch.unknown { background: var(--surface-sunk); border: 1px solid var(--rule); clip-path: none; }
-  .swatch.t-ok { background: var(--ok); } .swatch.t-discover { background: var(--ok-bolt); } .swatch.t-auth { background: var(--sev-warning); } .swatch.t-unsupported { background: var(--sev-info); } .swatch.t-unreachable { background: var(--sev-breaking); }
+  /* Legend markers are the design system's hex bolt (the one icon), never a flat clip-path
+     hexagon: the socket takes the segment's colour (currentColor), the light face (--l) the
+     family's -bolt face where one exists, the outline stays --ink in both schemes. */
+  .hx.sw { width: 11px; height: 11px; }
+  .hx.sw.s-breaking, .hx.sw.t-unreachable { color: var(--sev-breaking); --l: var(--sev-breaking-bolt); }
+  .hx.sw.s-warning, .hx.sw.t-auth { color: var(--sev-warning); --l: var(--sev-warning-bolt); }
+  .hx.sw.s-info, .hx.sw.t-unsupported { color: var(--sev-info); --l: var(--sev-info-bolt); }
+  .hx.sw.t-ok { color: var(--ok); --l: var(--ok-bolt); }
+  .hx.sw.t-discover { color: var(--ok-bolt); --l: var(--ok-wash); }
+  .hx.sw.v0 { color: var(--accent); --l: var(--accent-bolt); } .hx.sw.v1 { color: var(--accent-bolt); --l: var(--accent-wash); } .hx.sw.v2 { color: var(--ink-soft); --l: var(--surface-sunk); } .hx.sw.v3 { color: var(--ink-faint); --l: var(--surface-sunk); } .hx.sw.v4 { color: var(--rule); --l: var(--surface); } .hx.sw.v5 { color: var(--steel); --l: var(--surface-sunk); }
+  .hx.sw.unknown { color: var(--surface-sunk); --l: var(--surface); }
 
   /* ---- census sections ---- */
   .census { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 22px; align-items: start; }
@@ -753,7 +757,7 @@
         {{range .Rules}}<div class="dist-seg s-{{severity .Class}}" style="width:{{.Pct}}%" title="{{.Rule}}: {{.Count}}"></div>{{end}}
       </div>
       <div class="dist-legend">
-        {{range .Rules}}<span title="{{.Consequence}}"><i class="swatch s-{{severity .Class}}"></i>{{.Rule}} <b>{{.Count}}</b></span>{{end}}
+        {{range .Rules}}<span title="{{.Consequence}}"><svg class="hx sm sw s-{{severity .Class}}" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Rule}} <b>{{.Count}}</b></span>{{end}}
       </div>
     </div>
     {{end}}
@@ -909,12 +913,12 @@
         {{if gt .Tiers.Unknown 0}}<div class="dist-seg unknown" style="width:{{pct .Tiers.Unknown .Tiers.Total}}%" title="unknown: {{.Tiers.Unknown}}"></div>{{end}}
       </div>
       <div class="dist-legend">
-        <span><i class="swatch t-ok"></i>ok <b>{{.Tiers.OK}}</b> &mdash; tools/list returned a catalog</span>
-        <span><i class="swatch t-discover"></i>discover_only <b>{{.Tiers.DiscoverOnly}}</b> &mdash; refused tools/list, answered server/discover</span>
-        <span><i class="swatch t-auth"></i>auth_required <b>{{.Tiers.AuthRequired}}</b> &mdash; 401 / 403 / auth challenge</span>
-        <span><i class="swatch t-unsupported"></i>unsupported <b>{{.Tiers.Unsupported}}</b> &mdash; rejected the method or the revision</span>
-        <span><i class="swatch t-unreachable"></i>unreachable <b>{{.Tiers.Unreachable}}</b> &mdash; DNS / TLS / timeout / 5xx</span>
-        {{if gt .Tiers.Unknown 0}}<span><i class="swatch unknown"></i>unknown <b>{{.Tiers.Unknown}}</b></span>{{end}}
+        <span><svg class="hx sm sw t-ok" aria-hidden="true"><use href="#hxbolt"/></svg>ok <b>{{.Tiers.OK}}</b> &mdash; tools/list returned a catalog</span>
+        <span><svg class="hx sm sw t-discover" aria-hidden="true"><use href="#hxbolt"/></svg>discover_only <b>{{.Tiers.DiscoverOnly}}</b> &mdash; refused tools/list, answered server/discover</span>
+        <span><svg class="hx sm sw t-auth" aria-hidden="true"><use href="#hxbolt"/></svg>auth_required <b>{{.Tiers.AuthRequired}}</b> &mdash; 401 / 403 / auth challenge</span>
+        <span><svg class="hx sm sw t-unsupported" aria-hidden="true"><use href="#hxbolt"/></svg>unsupported <b>{{.Tiers.Unsupported}}</b> &mdash; rejected the method or the revision</span>
+        <span><svg class="hx sm sw t-unreachable" aria-hidden="true"><use href="#hxbolt"/></svg>unreachable <b>{{.Tiers.Unreachable}}</b> &mdash; DNS / TLS / timeout / 5xx</span>
+        {{if gt .Tiers.Unknown 0}}<span><svg class="hx sm sw unknown" aria-hidden="true"><use href="#hxbolt"/></svg>unknown <b>{{.Tiers.Unknown}}</b></span>{{end}}
       </div>
     </div>
     <dl class="kv">
@@ -940,8 +944,8 @@
         {{if gt .VersionsUnknown 0}}<div class="dist-seg unknown" style="width:{{pct .VersionsUnknown $tot}}%" title="no evidence: {{.VersionsUnknown}}"></div>{{end}}
       </div>
       <div class="dist-legend">
-        {{range $i, $v := .Versions}}<span><i class="swatch v{{$i}}"></i>{{$v.Version}} <b>{{$v.Servers}}</b> ({{pct $v.Servers $tot}}%)</span>{{end}}
-        {{if gt .VersionsUnknown 0}}<span><i class="swatch unknown"></i>no evidence <b>{{.VersionsUnknown}}</b> ({{pct .VersionsUnknown $tot}}%)</span>{{end}}
+        {{range $i, $v := .Versions}}<span><svg class="hx sm sw v{{$i}}" aria-hidden="true"><use href="#hxbolt"/></svg>{{$v.Version}} <b>{{$v.Servers}}</b> ({{pct $v.Servers $tot}}%)</span>{{end}}
+        {{if gt .VersionsUnknown 0}}<span><svg class="hx sm sw unknown" aria-hidden="true"><use href="#hxbolt"/></svg>no evidence <b>{{.VersionsUnknown}}</b> ({{pct .VersionsUnknown $tot}}%)</span>{{end}}
       </div>
     </div>
     {{else}}

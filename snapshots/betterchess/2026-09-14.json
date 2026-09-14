@@ -1,0 +1,142 @@
+{
+  "server": "betterchess",
+  "url": "https://mcp.betterchess.co",
+  "date": "2026-09-14",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "betterchess",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 4,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Returns an engine evaluation of a chess position: the strongest candidate moves with their scores, and the position's checkable facts — side to move, whether that side is in check, undefended pieces and the pieces attacking them, and the material balance. Accepts a FEN, a PGN, or a list of SAN moves from the starting position. Also reports what the OPPONENT would play if it were their turn, which is the difference between a position being quiet and merely looking quiet. Pass `considering` with a move you are thinking of playing and it returns what that move actually walks into — a losing move is usually not in the top candidates, so asking about it directly is the only way to find out.",
+      "inputSchema": {
+        "properties": {
+          "considering": {
+            "description": "A move you are thinking of playing, in SAN, e.g. \"Ng5\". Returns the evaluation after it and the line that refutes it.",
+            "type": "string"
+          },
+          "fen": {
+            "description": "FEN of the position.",
+            "type": "string"
+          },
+          "moves": {
+            "description": "SAN moves from the start, e.g. [\"e4\",\"e5\"].",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "multipv": {
+            "description": "How many candidate moves (1-5, default 3).",
+            "type": "number"
+          },
+          "pgn": {
+            "description": "PGN; the position after the final move is used.",
+            "type": "string"
+          },
+          "traps": {
+            "description": "Also scan the captures and checks available to the side to move and return the ones that lose, each with its refutation. Slower — several extra searches.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "name": "chess_analyse",
+      "title": "Analyse a chess position"
+    },
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Returns the exact list of squares attacked by the piece standing on a given square in a chess position, together with that piece's type and colour. Returns an empty list when the square is unoccupied. Accepts a FEN, a PGN, or a list of SAN moves from the starting position.",
+      "inputSchema": {
+        "properties": {
+          "fen": {
+            "description": "FEN of the position.",
+            "type": "string"
+          },
+          "moves": {
+            "description": "SAN moves from the start, e.g. [\"e4\",\"e5\"].",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pgn": {
+            "description": "PGN; the position after the final move is used.",
+            "type": "string"
+          },
+          "square": {
+            "description": "The square, e.g. \"d5\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "square"
+        ],
+        "type": "object"
+      },
+      "name": "chess_attacks",
+      "title": "What a piece attacks"
+    },
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Replays a finished game ply by ply with the engine and returns the moves where the evaluation swung by more than a threshold (default 1.5 pawns). Each entry gives the move number, the side that moved, the move played, the engine's preferred move, the size of the swing in pawns, the evaluation before and after, and the FEN of the resulting position. Accepts a PGN or a list of SAN moves, and can be filtered to one colour. Long games are truncated at 60 plies.",
+      "inputSchema": {
+        "properties": {
+          "colour": {
+            "description": "\"white\" or \"black\" — whose mistakes to report. Default both.",
+            "type": "string"
+          },
+          "moves": {
+            "description": "Or SAN moves from the start.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pgn": {
+            "description": "The finished game as PGN.",
+            "type": "string"
+          },
+          "threshold": {
+            "description": "Swing in pawns that counts as a turning point. Default 1.5.",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "name": "chess_review",
+      "title": "Review a game for turning points"
+    },
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Returns the JavaScript source of the in-page coaching rig for a chess.com bot game, to be run in that page by the browser's javascript tool. Once running, the page exposes window.__coachWait(ms) (resolves with events and board status), window.__coachWatch.status() (moves, fen, turn, myTurn, result) and window.__coach (beginDraw, play, dashed, label, step, say) for drawing on the board. Also returns the rig version and the URL of the chess.com bot surface.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "chess_rig",
+      "title": "The live-coach page rig"
+    }
+  ]
+}

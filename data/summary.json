@@ -2112,6 +2112,7 @@
       "comparison_pairs": 920,
       "comparison_days": 916,
       "pairs_with_changes": 71,
+      "signal_days": 55,
       "changes": 1551,
       "changes_by_class": {
         "BREAKING": 213,

@@ -76,7 +76,7 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 | vonage-docs | 17 | 16 | 0 | 0 | 0 | 0% | yes |
 | yappy-docs | 17 | 16 | 0 | 0 | 0 | 0% | no |
 
-Drift rate over the reported set: **1551 classified changes across 920 server-days compared** (1.69 per server-day) · 71 of 920 server-days carried at least one change (7.72%) · 213 BREAKING · 1200 NON_BREAKING · 138 DESCRIPTION.
+Drift rate over the reported set: **55 of 916 comparison days carried a breaking or wording change (6%)** — the published rate, breaking and wording only, one count per server per day. For the record as a whole, additive changes included: 71 of 920 comparison pairs carried a change of any class (7.72%) · **1551 classified changes across 920 server-days compared** · 213 BREAKING · 1200 NON_BREAKING · 138 DESCRIPTION.
 
 ## outputSchema coverage
 

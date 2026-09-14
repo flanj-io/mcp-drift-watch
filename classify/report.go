@@ -223,10 +223,17 @@ type ReportedTotals struct {
 	ComparisonPairs int `json:"comparison_pairs"`
 	ComparisonDays  int `json:"comparison_days"`
 	// PairsWithChanges is how many of those pairs carried at least one
-	// classified change.
-	PairsWithChanges int            `json:"pairs_with_changes"`
-	Changes          int            `json:"changes"`
-	ChangesByClass   map[string]int `json:"changes_by_class"`
+	// classified change OF ANY CLASS, additive included. It is a property of
+	// the record, not the headline: additive churn is expected behaviour.
+	PairsWithChanges int `json:"pairs_with_changes"`
+	// SignalDays is how many comparison DAYS carried a BREAKING or
+	// DESCRIPTION change — the numerator of the one rate this dataset
+	// publishes, over ComparisonDays. Keyed on (server, day) so that a day
+	// observed twice cannot count twice. Added 2026-09-13 within schema
+	// version 2: an additive field, absent (0) in older files.
+	SignalDays     int            `json:"signal_days"`
+	Changes        int            `json:"changes"`
+	ChangesByClass map[string]int `json:"changes_by_class"`
 }
 
 type CandidateTotals struct {
@@ -601,14 +608,22 @@ func buildSummary(root string) (*Summary, error) {
 		}
 	}
 
-	// How many reported comparison pairs actually carried a change.
-	pairs := map[string]bool{}
+	// How many reported comparison pairs carried a change of any class, and
+	// how many reported comparison DAYS carried a breaking or wording one.
+	// The second is the published rate's numerator; the first is stated
+	// alongside it, labelled, so nobody mistakes additive churn for drift.
+	pairs, signalDays := map[string]bool{}, map[string]bool{}
 	for _, l := range changes {
-		if reported[l.Server] {
-			pairs[l.Server+"|"+l.PrevDate+"|"+l.Date] = true
+		if !reported[l.Server] {
+			continue
+		}
+		pairs[l.Server+"|"+l.PrevDate+"|"+l.Date] = true
+		if l.Class == "BREAKING" || l.Class == "DESCRIPTION" {
+			signalDays[l.Server+"|"+l.Date] = true
 		}
 	}
 	tot.Reported.PairsWithChanges = len(pairs)
+	tot.Reported.SignalDays = len(signalDays)
 
 	sum.Totals = tot
 	return sum, nil
@@ -701,11 +716,22 @@ in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 		b.WriteString("**No drift rate computable yet** — the reported servers have 0 server-days compared " +
 			"between them, so there is no denominator. Zeros above mean \"no history\", not \"no drift\".\n")
 	} else {
-		fmt.Fprintf(&b, "Drift rate over the reported set: **%d classified changes across %d server-days compared** "+
-			"(%s per server-day) · %d of %d server-days carried at least one change (%s) · %s.\n",
-			rep.Changes, rep.ComparisonPairs, trimFloat(round2(float64(rep.Changes)/float64(rep.ComparisonPairs))),
-			rep.PairsWithChanges, rep.ComparisonPairs,
-			pct(rep.PairsWithChanges, rep.ComparisonPairs), classCounts(rep.ChangesByClass))
+		// One published rate, in the page's own vocabulary: the share of
+		// comparison DAYS that carried a breaking or wording change. The
+		// all-classes, pair-keyed share is a different number and is
+		// labelled as such; a mean per server-day is deliberately not stated,
+		// because on a lopsided record it describes the noisiest server.
+		days := rep.ComparisonDays
+		if days == 0 {
+			days = rep.ComparisonPairs
+		}
+		fmt.Fprintf(&b, "Drift rate over the reported set: **%d of %d comparison days carried a breaking or wording change (%s)** "+
+			"— the published rate, breaking and wording only, one count per server per day. "+
+			"For the record as a whole, additive changes included: %d of %d comparison pairs carried a change of any class (%s) · "+
+			"**%d classified changes across %d server-days compared** · %s.\n",
+			rep.SignalDays, days, pct(rep.SignalDays, days),
+			rep.PairsWithChanges, rep.ComparisonPairs, pct(rep.PairsWithChanges, rep.ComparisonPairs),
+			rep.Changes, rep.ComparisonPairs, classCounts(rep.ChangesByClass))
 	}
 
 	b.WriteString(renderCoverage(s))

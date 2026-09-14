@@ -114,16 +114,21 @@ func TestBuildRollup(t *testing.T) {
 	// The rate counts comparisons carrying a BREAKING or DESCRIPTION change,
 	// not any change at all: additive churn is not what breaks an agent.
 	// loud 25->26, loud 26->27, quiet 26->27 = 3 of 6.
-	if p.SignalPairs != 3 {
-		t.Errorf("signal pairs = %d, want 3", p.SignalPairs)
+	if p.SignalDays != 3 {
+		t.Errorf("signal days = %d, want 3", p.SignalDays)
 	}
 	if got := p.PairsChangedPct; got != "50" {
 		t.Errorf("pairs-changed pct = %q, want 50", got)
 	}
 
-	// NON_BREAKING is excluded from the page but its volume is still stated.
-	if p.ExcludedNonBreaking != 3 {
-		t.Errorf("excluded non-breaking = %d, want 3", p.ExcludedNonBreaking)
+	// NON_BREAKING is excluded from the page but its volume is still stated —
+	// as the record's own count, the number a reader gets from changes.jsonl.
+	if p.Additive != 3 || p.AdditiveFolded != 0 {
+		t.Errorf("additive = %d (%d folded), want 3 (0)", p.Additive, p.AdditiveFolded)
+	}
+	// The tiles count the same rows the feed shows.
+	if p.Breaking != 2 || p.Wording != 1 || p.FindingsTotal != 3 {
+		t.Errorf("tiles = %d breaking / %d wording over %d rows, want 2 / 1 / 3", p.Breaking, p.Wording, p.FindingsTotal)
 	}
 	for _, f := range p.Findings {
 		if f.Class == "NON_BREAKING" {
@@ -276,8 +281,8 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 		"3 of 6 (50%)",
 		// Calendar age is shown as its own number, not implied by a sum.
 		"<span>watching since 2026-08-25</span>",
-		"days watched",
-		"of server-days changed",
+		"3 of 3 days observed",
+		"of 6 comparison days changed",
 		"<strong>3 additive changes</strong>",
 		"1 of 4</strong> watched servers refuse",
 	} {
@@ -515,21 +520,37 @@ func TestPageIsSelfContained(t *testing.T) {
 func TestTokensAreInlined(t *testing.T) {
 	out := renderFixture(t, true, false)
 	for _, want := range []string{
+		"vendored from docs/design/tokens.css — do not edit here",
 		"--sev-breaking: #b03a43;", // light severity red, the product-fixed tier
-		"--sev-warning-edge: #d1ac1f;",
+		"--sev-warning: #9d6428;",  // warning is copper: the accent's hue, on purpose
+		"--sev-warning-edge: #9d6428;",
 		"--accent: #9d6428;",
+		"--accent-bolt: #ecc48f;",
+		"--ok: #2f7a5a;",
+		"--grid-line: #dfe5eb;",
+		`--font-display: "Space Grotesk"`,
+		`--font-mono: "IBM Plex Mono"`,
 		`--f-mono: var(--font-mono);`,
+		"--border-w: 2px;",
+		`[data-flanj-theme="dark"] {`,
 		"@media (prefers-color-scheme: dark)",
-		`:root:not([data-theme="light"])`,
+		`:root:not([data-flanj-theme="light"])`,
 		"--sev-breaking: #e06e7a;", // dark counterpart
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("inlined token layer missing %q", want)
 		}
 	}
+	// The old attribute must be gone everywhere: a selector or a script still
+	// on data-theme is a toggle that silently stopped working.
+	for _, stale := range []string{`[data-theme=`, `'data-theme'`, `"data-theme"`, "IBM+Plex+Sans", "IBM+Plex+Serif", "#d1ac1f"} {
+		if strings.Contains(out, stale) {
+			t.Errorf("page still carries the pre-Blueprint literal %q", stale)
+		}
+	}
 	// The page must not carry a second, hand-maintained copy of the palette.
 	if n := strings.Count(out, "--sev-breaking-wash:"); n != 3 {
-		t.Errorf("--sev-breaking-wash defined %d times, want 3 (light, data-theme dark, auto-dark)", n)
+		t.Errorf("--sev-breaking-wash defined %d times, want 3 (light, data-flanj-theme dark, auto-dark)", n)
 	}
 }
 
@@ -588,7 +609,7 @@ func TestStandaloneHeadIsCrawlable(t *testing.T) {
 		`<meta name="twitter:card" content="summary">`,
 		`<meta name="robots" content="index,follow">`,
 		`<script type="application/ld+json">`,
-		`<html lang="en">`, // the shell, matched before </head>
+		`<html lang="en" data-flanj-theme="light">`, // the shell, matched before </head>
 	} {
 		if !strings.Contains(head, want) && !strings.Contains(out[:strings.Index(out, "<body>")], want) {
 			t.Errorf("standalone <head> missing %q", want)
@@ -804,6 +825,9 @@ func TestFlapCollapsesToOneRow(t *testing.T) {
 	if !strings.Contains(out, "2 observations on 2026-08-27") {
 		t.Error("the row does not say how many observations it folds")
 	}
+	if strings.Contains(out, "classifier lines") {
+		t.Error("two observations of one line each must not be reported as extra classifier lines")
+	}
 	if !strings.Contains(out, `folded in that way`) {
 		t.Error("the page does not state that comparisons were folded")
 	}
@@ -825,9 +849,9 @@ func TestRateIsCadenceInvariant(t *testing.T) {
 	// loud already carries signal on 2026-08-27 in the fixture, so observing it
 	// twice more that day must not move the headline at all. That is the whole
 	// property: fetching more often buys resolution, never a bigger number.
-	if flap.SignalPairs != base.SignalPairs {
+	if flap.SignalDays != base.SignalDays {
 		t.Errorf("signal days = %d, want %d — an extra observation of an already-changed day moved the rate",
-			flap.SignalPairs, base.SignalPairs)
+			flap.SignalDays, base.SignalDays)
 	}
 	if flap.PairsChangedPct != base.PairsChangedPct {
 		t.Errorf("headline rate moved from %s%% to %s%% on cadence alone",
@@ -842,8 +866,8 @@ func TestRateIsCadenceInvariant(t *testing.T) {
 	for _, f := range flap.Findings {
 		seen[f.Server+"|"+f.Date] = true
 	}
-	if n := len(seen); n != flap.SignalPairs {
-		t.Errorf("rendered %d distinct server-days but the rate counted %d", n, flap.SignalPairs)
+	if n := len(seen); n != flap.SignalDays {
+		t.Errorf("rendered %d distinct server-days but the rate counted %d", n, flap.SignalDays)
 	}
 }
 
@@ -898,15 +922,19 @@ func TestFlapViaAdditiveReturn(t *testing.T) {
 	if row.Severity != SeverityBreaking {
 		t.Errorf("severity = %q, want breaking — it was incompatible while it lasted", row.Severity)
 	}
-	// The additive line is now part of a shown row, so it is no longer counted
-	// among the additive changes the page says it left out.
+	// The additive count stays the record's count — a reader counting
+	// NON_BREAKING lines in changes.jsonl must get the same number — and the
+	// line that joined a shown row is stated as folded, not subtracted.
 	base, err := Build(fixtureRoot(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.ExcludedNonBreaking != base.ExcludedNonBreaking {
-		t.Errorf("excluded-additive = %d, base %d — a folded additive step must not also be counted as excluded",
-			p.ExcludedNonBreaking, base.ExcludedNonBreaking)
+	if p.Additive != base.Additive+1 || p.AdditiveFolded != 1 {
+		t.Errorf("additive = %d (%d folded), base %d — the return leg is counted AND stated as folded",
+			p.Additive, p.AdditiveFolded, base.Additive)
+	}
+	if out := renderPage(t, p); !strings.Contains(out, "1 of them is visible anyway") {
+		t.Error("the page does not say that a folded additive line is visible as a return leg")
 	}
 }
 
@@ -1095,5 +1123,339 @@ func TestBuildAcceptsCurrentAndUnversionedSchema(t *testing.T) {
 		if _, err := Build(root); err != nil {
 			t.Errorf("schema_version %v: %v", v, err)
 		}
+	}
+}
+
+// TestDenominatorIsTheOnePrinted: the rate divides signal days by comparison
+// DAYS, so every place the page states the fraction must print that same
+// denominator. Pairs and days differ the moment a day is re-observed, and a
+// page that divides by one and prints the other is wrong in the one number it
+// exists to publish.
+func TestDenominatorIsTheOnePrinted(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	// Six pairs but only five days: one day was observed twice.
+	patchSummary(t, root, func(sum map[string]any) {
+		rep := sum["totals"].(map[string]any)["reported"].(map[string]any)
+		rep["comparison_pairs"] = 6
+		rep["comparison_days"] = 5
+	})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Reported.ComparisonDays != 5 || p.PairsChangedPct != "60" {
+		t.Fatalf("rate = %s%% over %d days, want 60%% over 5", p.PairsChangedPct, p.Reported.ComparisonDays)
+	}
+	out := renderPage(t, p)
+	for _, want := range []string{
+		"<strong>3 of 5 (60%)</strong>",
+		"of 5 comparison days changed",
+		"<span>5 comparison days</span>",
+		"holds 5 of them",
+		"(6 observation pairs",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing %q", want)
+		}
+	}
+	if strings.Contains(out, "3 of 6") {
+		t.Error("the page prints the pair count where the rate was divided by days")
+	}
+}
+
+// patchSummary applies f to the fixture's summary.json in place.
+func patchSummary(t *testing.T, root string, f func(map[string]any)) {
+	t.Helper()
+	path := filepath.Join(root, "data", "summary.json")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sum map[string]any
+	if err := json.Unmarshal(b, &sum); err != nil {
+		t.Fatal(err)
+	}
+	f(sum)
+	out, err := json.Marshal(sum)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestServersTableShowsComparisonDays: the column is days, because that is the
+// unit the headline is measured in. A server observed twice on one of its
+// four days has three comparison days and four pairs; four next to four days
+// observed would be impossible by the page's own definition.
+func TestServersTableShowsComparisonDays(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	patchSummary(t, root, func(sum map[string]any) {
+		for _, srv := range sum["servers"].([]any) {
+			row := srv.(map[string]any)
+			if row["server"] == "loud" {
+				row["comparison_pairs"] = 4
+				row["comparison_days"] = 3
+			}
+		}
+	})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var loud, quiet ServerRow
+	for _, r := range p.Servers {
+		switch r.Server {
+		case "loud":
+			loud = r
+		case "quiet":
+			quiet = r
+		}
+	}
+	if loud.ComparisonDays != 3 || loud.ComparisonPairs != 4 {
+		t.Errorf("loud = %d days / %d pairs, want 3 / 4", loud.ComparisonDays, loud.ComparisonPairs)
+	}
+	// A summary without comparison_days (pre-2026-09) falls back to pairs,
+	// which are equal at daily cadence.
+	if quiet.ComparisonDays != 3 {
+		t.Errorf("quiet = %d comparison days, want the pair count 3 as fallback", quiet.ComparisonDays)
+	}
+	out := renderPage(t, p)
+	if !strings.Contains(out, "Comparison<br>days") {
+		t.Error("the column is not labelled as days")
+	}
+	if !regexp.MustCompile(`<td class="num">4</td>\s*<td class="num">3</td>`).MatchString(out) {
+		t.Error("loud's row does not show 4 days observed / 3 comparison days")
+	}
+}
+
+// TestOneRowSet: a server that refused the latest run is not in the table, so
+// its history must not reach the feed, the tiles, the rule bar or the
+// concentration caveat either. Before this, one such line was in the feed
+// while its server was absent from the table, and the concentration divided
+// by a count no tile showed.
+func TestOneRowSet(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	// "locked" is auth_required in the summary but has an old wording change.
+	appendChanges(t, root,
+		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"locked","class":"DESCRIPTION","rule":"description-changed","tool":"secret","field_path":"description","before":"Old words.","after":"New words."}`,
+		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"locked","class":"BREAKING","rule":"operation-removed","tool":"gone-too"}`,
+	)
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := Build(fixtureRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.FindingsTotal != base.FindingsTotal || p.Breaking != base.Breaking || p.Wording != base.Wording {
+		t.Errorf("rows = %d (%d/%d), base %d (%d/%d) — an unreported server's lines reached the row set",
+			p.FindingsTotal, p.Breaking, p.Wording, base.FindingsTotal, base.Breaking, base.Wording)
+	}
+	if p.SignalDays != base.SignalDays {
+		t.Errorf("signal days = %d, base %d — an unreported server moved the rate", p.SignalDays, base.SignalDays)
+	}
+	if p.Concentration != base.Concentration {
+		t.Errorf("concentration = %+v, base %+v", p.Concentration, base.Concentration)
+	}
+	total := 0
+	for _, r := range p.Rules {
+		total += r.Count
+		if r.Rule == "operation-removed" && r.Count != 1 {
+			t.Errorf("rule bar counts %d operation-removed, want 1", r.Count)
+		}
+	}
+	if total != p.FindingsTotal {
+		t.Errorf("rule bar sums to %d, feed has %d rows — two units on one page", total, p.FindingsTotal)
+	}
+	if out := renderPage(t, p); strings.Contains(out, "gone-too") || strings.Contains(out, "New words") {
+		t.Error("an unreported server's finding was rendered")
+	}
+}
+
+func appendChanges(t *testing.T, root string, lines ...string) {
+	t.Helper()
+	path := filepath.Join(root, "data", "changes.jsonl")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(b, []byte(strings.Join(lines, "\n")+"\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestObservationsCountSnapshotKeys: two classifier lines from ONE comparison
+// — an enum value removed and another added, both filed against the same field
+// with identical fragments — are one observation of one field. Counting lines
+// said "2 observations" of a server that was looked at once, and inflated the
+// folded-comparisons figure with it.
+func TestObservationsCountSnapshotKeys(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	appendChanges(t, root,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"output-enum-value-removed","tool":"list_cities","field_path":"output.kind","before":{"enum":["city","region"]},"after":{"enum":["city","state"]}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"NON_BREAKING","rule":"output-enum-value-added","tool":"list_cities","field_path":"output.kind","before":{"enum":["city","region"]},"after":{"enum":["city","state"]}}`,
+	)
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row *Finding
+	for i := range p.Findings {
+		if p.Findings[i].Tool == "list_cities" {
+			if row != nil {
+				t.Fatal("one field on one day rendered as two rows")
+			}
+			row = &p.Findings[i]
+		}
+	}
+	if row == nil {
+		t.Fatal("the enum change produced no row")
+	}
+	if row.Observations != 1 || row.Lines != 2 {
+		t.Errorf("Observations = %d, Lines = %d, want 1 observation folding 2 lines", row.Observations, row.Lines)
+	}
+	if row.Sequence != nil || row.Unstable || row.LatestTime != "" {
+		t.Errorf("a single observation must not carry a sequence: %+v", row)
+	}
+	if row.Severity != SeverityBreaking || row.Rule != "output-enum-value-removed" {
+		t.Errorf("row = %s / %s, want the breaking line to name the row", row.Severity, row.Rule)
+	}
+	if p.ComparisonsCollapsed != 0 {
+		t.Errorf("ComparisonsCollapsed = %d, want 0 — nothing was observed twice", p.ComparisonsCollapsed)
+	}
+	// The additive twin is folded, and the caveat says so rather than
+	// subtracting it from the record's count.
+	if p.Additive != 4 || p.AdditiveFolded != 1 {
+		t.Errorf("additive = %d (%d folded), want 4 (1)", p.Additive, p.AdditiveFolded)
+	}
+	out := renderPage(t, p)
+	if strings.Contains(out, "2 observations on 2026-08-27") {
+		t.Error("the page claims two observations for one comparison")
+	}
+	if !strings.Contains(out, "2 classifier lines on one observation, shown as one row") {
+		t.Error("the page does not say the row folds two lines")
+	}
+}
+
+// TestCalendarCoverageNamesTheMissedDay: the watch's age is its span, and the
+// days without a run are named. "19 days watched" beside "since 2026-08-24 ·
+// as of 2026-09-12" was a 20-day span with one day lost to a billing block,
+// and the page did not say which.
+func TestCalendarCoverageNamesTheMissedDay(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	patchSummary(t, root, func(sum map[string]any) {
+		sum["first_date"] = "2026-08-24"
+		sum["as_of_date"] = "2026-08-28"
+		sum["totals"].(map[string]any)["calendar_days"] = 4
+	})
+	for _, d := range []string{"2026-08-24", "2026-08-25", "2026-08-27", "2026-08-28"} {
+		write(t, filepath.Join(root, "data", "status", d+".json"), "[]")
+	}
+	// Not a run record: must be ignored.
+	write(t, filepath.Join(root, "data", "status", "notes.txt"), "x")
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.DaysObserved != 4 || p.DaysSpan != 5 {
+		t.Errorf("coverage = %d of %d, want 4 of 5", p.DaysObserved, p.DaysSpan)
+	}
+	if len(p.MissedDates) != 1 || p.MissedDates[0] != "2026-08-26" {
+		t.Errorf("missed = %v, want [2026-08-26]", p.MissedDates)
+	}
+	out := renderPage(t, p)
+	if !strings.Contains(out, "4 of 5 days observed (2026-08-26 missed)") {
+		t.Error("the meta strip does not name the missed day")
+	}
+	if !strings.Contains(out, "only 5 calendar days old") {
+		t.Error("the caveat does not state the span as the watch's age")
+	}
+
+	// Without a status directory the summary's count stands in and no day is
+	// named — never a fabricated one.
+	bare, err := Build(fixtureRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bare.DaysObserved != 3 || bare.DaysSpan != 3 || bare.MissedDates != nil {
+		t.Errorf("bare fixture coverage = %d of %d (%v), want 3 of 3 with nothing named",
+			bare.DaysObserved, bare.DaysSpan, bare.MissedDates)
+	}
+}
+
+// TestWebfontLinkIsTheSystemsOwn: the one stylesheet the page fetches is the
+// design system's webfont pair, Space Grotesk + IBM Plex Mono, exactly as
+// tokens.json names it. The token stacks reference no other family, so
+// fetching Plex Sans/Serif was a request whose result nothing used.
+func TestWebfontLinkIsTheSystemsOwn(t *testing.T) {
+	out := renderFixture(t, true, false)
+	links := stylesheetLink.FindAllString(out, -1)
+	if len(links) != 1 {
+		t.Fatalf("stylesheet links = %v", links)
+	}
+	for _, want := range []string{"family=Space+Grotesk:", "family=IBM+Plex+Mono:", "display=swap"} {
+		if !strings.Contains(links[0], want) {
+			t.Errorf("webfont link missing %q: %s", want, links[0])
+		}
+	}
+	for _, stale := range []string{"Plex+Sans", "Plex+Serif"} {
+		if strings.Contains(links[0], stale) {
+			t.Errorf("webfont link still requests %s: %s", stale, links[0])
+		}
+	}
+}
+
+// TestThemeIsLightStampedDarkByChoice: the served document stamps the light
+// scheme, so a dark-OS visitor sees the page as published; dark is only ever a
+// stored choice made with the toggle, whose served label and aria-label
+// already describe what it does before any script runs.
+func TestThemeIsLightStampedDarkByChoice(t *testing.T) {
+	out := renderFixture(t, true, false)
+	if !strings.HasPrefix(out, "<!doctype html>\n<html lang=\"en\" data-flanj-theme=\"light\">") {
+		t.Errorf("standalone shell does not stamp the light theme:\n%s", out[:80])
+	}
+	if !strings.Contains(out, `<button class="tbtn" id="themeflip" type="button" aria-label="Switch to dark theme" aria-pressed="false">dark</button>`) {
+		t.Error("the theme button's served label and aria-label do not describe the switch from the stamped default")
+	}
+	for _, want := range []string{"localStorage.getItem('flanj.theme')", "setAttribute('data-flanj-theme', theme)"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("theme script missing %q", want)
+		}
+	}
+	if strings.Contains(out, "prefers-color-scheme: dark').matches") || strings.Contains(out, "systemDark") {
+		t.Error("the toggle consults the OS scheme; dark is a choice, not an inference")
+	}
+}
+
+// TestFeedCapIsStated: when the feed cap truncates what is shown, the page
+// says so with both numbers; when it does not bite, it says nothing.
+func TestFeedCapIsStated(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	var lines []string
+	for i := 0; i < maxFindings+5; i++ {
+		lines = append(lines, fmt.Sprintf(`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"BREAKING","rule":"operation-removed","tool":"t%d"}`, i))
+	}
+	appendChanges(t, root, lines...)
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.FindingsCapped || p.FindingsShown != maxFindings || p.FindingsTotal != maxFindings+5+3 {
+		t.Errorf("capped=%v shown=%d total=%d", p.FindingsCapped, p.FindingsShown, p.FindingsTotal)
+	}
+	if out := renderPage(t, p); !strings.Contains(out, fmt.Sprintf("Only the newest %d of %d rows are rendered here", maxFindings, maxFindings+8)) {
+		t.Error("the cap is not stated on the page")
+	}
+	if out := renderFixture(t, true, false); strings.Contains(out, "rows are rendered here") {
+		t.Error("the cap sentence appears when the cap did not bite")
 	}
 }

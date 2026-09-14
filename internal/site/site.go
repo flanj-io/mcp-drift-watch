@@ -24,6 +24,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/flanj-io/mcp-drift-watch/internal/config"
 )
@@ -79,8 +80,10 @@ type summaryFile struct {
 		Server                  string         `json:"server"`
 		URL                     string         `json:"url"`
 		Status                  string         `json:"status"`
+		Authed                  bool           `json:"authed"`
 		DaysObserved            int            `json:"days_observed"`
 		ComparisonPairs         int            `json:"comparison_pairs"`
+		ComparisonDays          int            `json:"comparison_days"`
 		ProtocolVersion         string         `json:"protocol_version"`
 		ToolCount               *int           `json:"tool_count"`
 		OutputSchemaCoveragePct *float64       `json:"output_schema_coverage_pct"`
@@ -150,11 +153,17 @@ type Finding struct {
 	// A reworded description is invisible unless the exact edit is shown.
 	DescDiff []Span
 
-	// Observations is how many comparisons this row collapses — 1 for an
-	// ordinary finding, more when a day held several observations of the same
-	// field. The record keeps every comparison; only the page folds them, so a
-	// server that changed and changed back is not counted as two breakages.
+	// Observations is how many DISTINCT observations of the server this row
+	// spans on its day — 1 at daily cadence, more when the day held several
+	// snapshots of the same field. It counts snapshot keys, never classifier
+	// lines: two rules firing on one field in one comparison (an enum value
+	// removed and another added) are one observation, not two. The record
+	// keeps every line; only the page folds them, so a server that changed
+	// and changed back is not counted as two breakages.
 	Observations int
+	// Lines is how many classifier lines the row folds — stated separately
+	// from Observations because they answer different questions.
+	Lines int
 	// Sequence is the values in observation order: the first Before, then each
 	// After. Set only when Observations > 1.
 	Sequence []string
@@ -225,9 +234,14 @@ type ServerRow struct {
 	URL    string
 	// Tier is vendor | long-tail, from servers.yaml. A reader judges the table
 	// by whether the names on it mean anything, so it is shown, not implied.
-	Tier            string
-	DaysObserved    int
+	Tier         string
+	DaysObserved int
+	// ComparisonPairs counts observation transitions; ComparisonDays counts
+	// the DAYS that carried a comparison. They differ only where a day was
+	// re-observed, and the table shows days because the headline rate is
+	// measured over days.
 	ComparisonPairs int
+	ComparisonDays  int
 	Breaking        int
 	NonBreaking     int
 	Description     int
@@ -316,27 +330,50 @@ type Page struct {
 	Servers           []ServerRow
 	VendorServers     int
 	LongTailServers   int
-	Findings          []Finding
-	FindingsShown     int
-	FindingsTotal     int
-	FindingsPerPage   int
-	ServersPerPage    int
-	Rules             []RuleCount
-	Concentration     Concentration
-	// ComparisonsCollapsed is how many extra comparisons were folded into
+	// Everything below the line is derived from ONE row set — the folded
+	// breaking-or-wording findings over the reported servers — so the tiles,
+	// the tab count, the rule bar and the concentration caveat cannot disagree
+	// with each other or with the feed.
+	Findings      []Finding
+	FindingsShown int
+	FindingsTotal int
+	// FindingsCapped is set when the feed cap truncated what is SHOWN; the
+	// page then says so rather than letting the pager imply completeness.
+	FindingsCapped bool
+	// Breaking and Wording count rows by severity — the two tiles.
+	Breaking int
+	Wording  int
+	// FindingsPerPage and ServersPerPage are the client-side page sizes.
+	FindingsPerPage int
+	ServersPerPage  int
+	Rules           []RuleCount
+	Concentration   Concentration
+	// ComparisonsCollapsed is how many extra observations were folded into
 	// same-day rows (a flap contributes one). Stated on the page, never hidden.
 	ComparisonsCollapsed int
-	// SignalPairs is how many server-days carried a breaking or wording
-	// change; ExcludedNonBreaking is what the page deliberately leaves out.
-	SignalPairs         int
-	ExcludedNonBreaking int
-	// PairsChangedPct is the share of comparison pairs that carried at least
-	// one BREAKING or DESCRIPTION change — the statistic that survives a
-	// lopsided dataset, unlike a mean per pair. "—" when there is no
-	// denominator.
+	// SignalDays is how many server-days carried a breaking or wording change:
+	// the numerator of the headline rate. Its denominator is
+	// Reported.ComparisonDays, and the page prints exactly that pair.
+	SignalDays int
+	// Additive is how many additive (NON_BREAKING) lines the record holds —
+	// what the page deliberately leaves out, counted the way a reader would
+	// count them in data/changes.jsonl. AdditiveFolded is how many of those are
+	// nevertheless visible, as the return leg of a row that is shown.
+	Additive       int
+	AdditiveFolded int
+	// PairsChangedPct is SignalDays over Reported.ComparisonDays, in percent —
+	// the statistic that survives a lopsided dataset, unlike a mean per pair.
+	// "—" when there is no denominator.
 	PairsChangedPct string
-	// NoRateYet is set when the reported set has no comparison pairs at all.
+	// NoRateYet is set when the reported set has no comparison days at all.
 	NoRateYet bool
+	// DaysObserved is how many calendar days actually have a run; DaysSpan is
+	// the calendar span from FirstDate to AsOfDate inclusive. They differ by
+	// the days the job did not run, which are named in MissedDates so the age
+	// of the watch never reads as more coverage than it has.
+	DaysObserved int
+	DaysSpan     int
+	MissedDates  []string
 
 	// Coverage and Versions carry the coverage and protocol-version census
 	// into the structured data. They are NOT rendered as page sections — this
@@ -378,13 +415,16 @@ func (p *Page) JSONLD() (template.JS, error) {
 	measured := []any{
 		map[string]any{"@type": "PropertyValue", "name": "breaking changes",
 			"description": "Contract changes that can break a caller already in production.",
-			"value":       p.Reported.Breaking},
+			"value":       p.Breaking},
 		map[string]any{"@type": "PropertyValue", "name": "wording changes",
 			"description": "Changes to the tool description an agent reads when choosing a tool.",
-			"value":       p.Reported.Description},
+			"value":       p.Wording},
 		map[string]any{"@type": "PropertyValue", "name": "share of server-days changed",
-			"description": "Share of day-over-day comparisons carrying a breaking or wording change, in percent.",
+			"description": "Share of comparison days carrying a breaking or wording change, in percent.",
 			"value":       p.PairsChangedPct},
+		map[string]any{"@type": "PropertyValue", "name": "comparison days",
+			"description": "Denominator of the share above: server-days with a previous observation to compare against.",
+			"value":       p.Reported.ComparisonDays},
 	}
 	if p.Coverage.Tools > 0 {
 		measured = append(measured,
@@ -539,13 +579,21 @@ func Build(root string) (*Page, error) {
 		if s.OutputSchemaCoveragePct != nil {
 			cov = trimFloat(*s.OutputSchemaCoveragePct) + "%"
 		}
+		// Older summaries predate comparison_days; at daily cadence the two
+		// are equal, so the fallback renders the same number a stale summary
+		// always meant.
+		days := s.ComparisonDays
+		if days == 0 {
+			days = s.ComparisonPairs
+		}
 		p.Servers = append(p.Servers, ServerRow{
 			Server: s.Server, URL: s.URL, Tier: tiers[s.Server],
 			DaysObserved: s.DaysObserved, ComparisonPairs: s.ComparisonPairs,
-			Breaking:     s.ChangesByClass["BREAKING"],
-			NonBreaking:  s.ChangesByClass["NON_BREAKING"],
-			Description:  s.ChangesByClass["DESCRIPTION"],
-			TotalChanges: s.TotalChanges, Coverage: cov,
+			ComparisonDays: days,
+			Breaking:       s.ChangesByClass["BREAKING"],
+			NonBreaking:    s.ChangesByClass["NON_BREAKING"],
+			Description:    s.ChangesByClass["DESCRIPTION"],
+			TotalChanges:   s.TotalChanges, Coverage: cov,
 			ProtocolVersion: s.ProtocolVersion,
 		})
 	}
@@ -569,14 +617,24 @@ func Build(root string) (*Page, error) {
 		}
 	}
 
-	// Keep only what the page reports on: breaking changes and wording changes.
-	var signal []changeLine
+	// Calendar coverage: the span the watch has existed for, against the days
+	// a run actually happened. The difference is named, never rounded away.
+	p.DaysObserved, p.DaysSpan, p.MissedDates = calendarCoverage(root, sum.FirstDate, sum.AsOfDate, sum.Totals.CalendarDays)
+
+	// ---- the one row set ----------------------------------------------------
+	// Everything the page counts is derived from here: the reported servers'
+	// breaking and wording lines, folded so that several observations of the
+	// same field on the same day are one row. Filtering by reported server
+	// first matters — a server that refused the latest run still has history
+	// in the record, and a row from it would otherwise reach the feed while
+	// its server is absent from the table.
 	reportedServer := map[string]bool{}
 	for _, row := range p.Servers {
 		reportedServer[row.Server] = true
 	}
+	var signal []changeLine
 	for _, l := range changes {
-		if reportable(l.Class) {
+		if reportable(l.Class) && reportedServer[l.Server] {
 			signal = append(signal, l)
 		}
 	}
@@ -588,15 +646,13 @@ func Build(root string) (*Page, error) {
 	// wording changes only — additive churn is not what breaks an agent.
 	days := map[string]bool{}
 	for _, l := range signal {
-		if reportedServer[l.Server] {
-			days[l.Server+"|"+l.Date] = true
-		}
+		days[l.Server+"|"+l.Date] = true
 	}
-	p.SignalPairs = len(days)
+	p.SignalDays = len(days)
 	if p.NoRateYet {
 		p.PairsChangedPct = "—"
 	} else {
-		p.PairsChangedPct = trimFloat(round2(100 * float64(p.SignalPairs) / float64(p.Reported.ComparisonDays)))
+		p.PairsChangedPct = trimFloat(round2(100 * float64(p.SignalDays) / float64(p.Reported.ComparisonDays)))
 	}
 
 	// Findings feed, newest first, file order preserved within a date.
@@ -623,80 +679,60 @@ func Build(root string) (*Page, error) {
 		rows[keyOf(l)] = true
 	}
 	emitted := map[rowKey]bool{}
+	var all []Finding
 	for _, l := range ordered {
-		if len(p.Findings) >= maxFindings {
-			break
-		}
 		k := keyOf(l)
 		if emitted[k] {
 			continue
 		}
 		emitted[k] = true
-
-		g := groups[k]
-		// Within a day, order by observation so the sequence reads forwards.
-		sort.SliceStable(g, func(i, j int) bool { return g[i].obsKey() < g[j].obsKey() })
-		first, last := g[0], g[len(g)-1]
-
-		f := Finding{
-			Date: last.Date, PrevDate: first.PrevDate, Server: k.server, Class: last.Class,
-			Severity: severityFor(last.Class),
-			Rule:     last.Rule, Tool: k.tool, FieldPath: k.path,
-			Before: fragment(first.Before), After: fragment(last.After),
-			Observations: len(g),
-		}
-		if len(g) > 1 {
-			p.ComparisonsCollapsed += len(g) - 1
-			// A breaking step anywhere in the day sets the row's severity: a
-			// field that was briefly incompatible broke callers while it was.
-			for _, l := range g {
-				if severityFor(l.Class) == SeverityBreaking {
-					f.Severity, f.Class, f.Rule = SeverityBreaking, l.Class, l.Rule
-					break
-				}
-			}
-			f.Sequence = append(f.Sequence, fragment(first.Before))
-			for _, l := range g {
-				f.Sequence = append(f.Sequence, fragment(l.After))
-			}
-			f.LatestTime = timeOfDay(last.obsKey())
-			f.Unstable = fragment(first.Before) == fragment(last.After)
-		}
-
-		// A description change is only legible as a diff of the wording, and
-		// across a flap the useful diff is first-seen against last-seen.
-		if f.Severity == SeverityWarning {
-			if bs, ok := first.Before.(string); ok {
-				as, _ := last.After.(string)
-				f.DescDiff = DiffWords(bs, as)
-				f.Before, f.After, f.Sequence = "", "", nil
-			}
-		}
-		p.Findings = append(p.Findings, f)
+		all = append(all, foldRow(k, groups[k]))
 	}
+	for i := range all {
+		p.ComparisonsCollapsed += all[i].Observations - 1
+	}
+	p.FindingsTotal = len(all)
+	if len(all) > maxFindings {
+		all = all[:maxFindings]
+		p.FindingsCapped = true
+	}
+	p.Findings = all
 	p.FindingsShown = len(p.Findings)
-	// The tab count and the pager describe ROWS, so the total is rows too; the
-	// comparisons folded into them are stated separately rather than hidden.
-	p.FindingsTotal = len(rows)
-	// Additive churn is excluded from the feed — except where it is part of a
-	// row that IS shown, which is no longer "not reported".
+
+	// The tiles, the rule bar and the concentration caveat all count ROWS from
+	// the same set as the feed and its tab — one unit, one number.
+	ruleCount, ruleClass, byServer := map[string]int{}, map[string]string{}, map[string]int{}
+	for i := range all {
+		f := &all[i]
+		switch f.Severity {
+		case SeverityBreaking:
+			p.Breaking++
+		case SeverityWarning:
+			p.Wording++
+		}
+		ruleCount[f.Rule]++
+		ruleClass[f.Rule] = f.Class
+		byServer[f.Server]++
+	}
+	// Additive churn is excluded from the feed. The count stated is the
+	// record's own — every NON_BREAKING line, the number a reader gets by
+	// counting data/changes.jsonl — and the ones that are visible anyway, as
+	// the return leg of a shown row, are stated beside it rather than
+	// subtracted in silence.
 	for _, l := range changes {
-		if !reportable(l.Class) && !rows[keyOf(l)] {
-			p.ExcludedNonBreaking++
+		if reportable(l.Class) {
+			continue
+		}
+		p.Additive++
+		if rows[keyOf(l)] {
+			p.AdditiveFolded++
 		}
 	}
 
-	// Rule frequency and per-server concentration, over the reported findings.
-	ruleCount, ruleClass, byServer := map[string]int{}, map[string]string{}, map[string]int{}
-	for _, l := range signal {
-		ruleCount[l.Rule]++
-		ruleClass[l.Rule] = l.Class
-		byServer[l.Server]++
-	}
 	for rule, n := range ruleCount {
 		pct := 0.0
-		if len(signal) > 0 {
-			pct = round2(100 * float64(n) / float64(len(signal)))
+		if p.FindingsTotal > 0 {
+			pct = round2(100 * float64(n) / float64(p.FindingsTotal))
 		}
 		p.Rules = append(p.Rules, RuleCount{Rule: rule, Count: n, Class: ruleClass[rule], Pct: pct})
 	}
@@ -713,7 +749,7 @@ func Build(root string) (*Page, error) {
 		}
 	}
 	if p.Concentration.Findings > 0 {
-		p.Concentration.Pct = trimFloat(round2(100 * float64(p.Concentration.Findings) / float64(len(signal))))
+		p.Concentration.Pct = trimFloat(round2(100 * float64(p.Concentration.Findings) / float64(p.FindingsTotal)))
 	} else {
 		p.Concentration = Concentration{}
 	}
@@ -742,6 +778,99 @@ func readChanges(root string) ([]changeLine, error) {
 		out = append(out, l)
 	}
 	return out, sc.Err()
+}
+
+// foldRow turns the classifier lines sharing one rowKey into one rendered row.
+// g is every line for that key, of every class: the additive return leg of a
+// flap belongs to the row even though it would never be shown on its own.
+func foldRow(k rowKey, g []changeLine) Finding {
+	// Within a day, order by observation so the sequence reads forwards.
+	sort.SliceStable(g, func(i, j int) bool { return g[i].obsKey() < g[j].obsKey() })
+	first, last := g[0], g[len(g)-1]
+
+	// Observations are DISTINCT snapshot keys. Two lines from one comparison
+	// (an enum value removed and another added, both filed against the same
+	// field) are one observation; the row folds them without claiming the
+	// server was looked at twice.
+	seen := map[string]bool{}
+	for _, l := range g {
+		seen[l.obsKey()] = true
+	}
+
+	f := Finding{
+		Date: last.Date, PrevDate: first.PrevDate, Server: k.server, Class: last.Class,
+		Severity: severityFor(last.Class),
+		Rule:     last.Rule, Tool: k.tool, FieldPath: k.path,
+		Before: fragment(first.Before), After: fragment(last.After),
+		Observations: len(seen), Lines: len(g),
+	}
+	if len(g) > 1 {
+		// A breaking step anywhere in the day sets the row's severity: a
+		// field that was briefly incompatible broke callers while it was.
+		for _, l := range g {
+			if severityFor(l.Class) == SeverityBreaking {
+				f.Severity, f.Class, f.Rule = SeverityBreaking, l.Class, l.Rule
+				break
+			}
+		}
+	}
+	if f.Observations > 1 {
+		f.Sequence = append(f.Sequence, fragment(first.Before))
+		for _, l := range g {
+			f.Sequence = append(f.Sequence, fragment(l.After))
+		}
+		f.LatestTime = timeOfDay(last.obsKey())
+		f.Unstable = fragment(first.Before) == fragment(last.After)
+	}
+
+	// A description change is only legible as a diff of the wording, and
+	// across a flap the useful diff is first-seen against last-seen.
+	if f.Severity == SeverityWarning {
+		if bs, ok := first.Before.(string); ok {
+			as, _ := last.After.(string)
+			f.DescDiff = DiffWords(bs, as)
+			f.Before, f.After, f.Sequence = "", "", nil
+		}
+	}
+	return f
+}
+
+// calendarCoverage reports how many days of the watch's span actually have a
+// run, and names the ones that do not. Runs are evidenced by
+// data/status/<date>.json — one per day the job ran, whatever it found. Where
+// that directory is absent (bare fixtures) the summary's calendar_days stands
+// in and no date can be named.
+func calendarCoverage(root, first, asOf string, calendarDays int) (observed, span int, missed []string) {
+	from, err1 := time.Parse("2006-01-02", first)
+	to, err2 := time.Parse("2006-01-02", asOf)
+	if err1 != nil || err2 != nil || to.Before(from) {
+		return calendarDays, calendarDays, nil
+	}
+	span = int(to.Sub(from).Hours()/24) + 1
+
+	ran := map[string]bool{}
+	entries, err := os.ReadDir(filepath.Join(root, "data", "status"))
+	if err != nil {
+		return calendarDays, span, nil
+	}
+	for _, e := range entries {
+		name := strings.TrimSuffix(e.Name(), ".json")
+		if len(name) == len("2006-01-02") && name != e.Name() {
+			ran[name] = true
+		}
+	}
+	if len(ran) == 0 {
+		return calendarDays, span, nil
+	}
+	for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
+		key := d.Format("2006-01-02")
+		if ran[key] {
+			observed++
+		} else {
+			missed = append(missed, key)
+		}
+	}
+	return observed, span, missed
 }
 
 // fragment renders a before/after schema fragment as compact JSON.
@@ -781,7 +910,7 @@ var pageTemplate string
 // tokensCSS is the Flanj design system's token layer, vendored from
 // docs/design/tokens.css. It is inlined into the page rather than linked: the
 // output has to stand alone as a single file, so the only network request the
-// page may make is the one webfont stylesheet.
+// page may make is the one webfont stylesheet (Space Grotesk + IBM Plex Mono).
 //
 //go:embed tokens.css
 var tokensCSS string
@@ -819,7 +948,11 @@ func Render(w io.Writer, p *Page, standalone bool) error {
 		_, err = w.Write(body.Bytes())
 		return err
 	}
-	_, err = fmt.Fprintf(w, "<!doctype html>\n<html lang=\"en\">\n<head>\n"+
+	// The served markup stamps the light scheme. Dark is a choice made with
+	// the toggle (storage key flanj.theme), never inferred from the OS: the
+	// token layer's auto-dark block is written to yield to a stamped light
+	// value, so a dark-OS visitor sees the page as published, with no flash.
+	_, err = fmt.Fprintf(w, "<!doctype html>\n<html lang=\"en\" data-flanj-theme=\"light\">\n<head>\n"+
 		"<meta charset=\"utf-8\">\n"+
 		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"+
 		"%s\n</head>\n<body>\n%s\n</body>\n</html>\n", head.String(), body.String())

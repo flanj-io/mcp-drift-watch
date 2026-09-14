@@ -227,8 +227,11 @@ what answers anonymously.
 
 Current seed: **76 entries — 31 vendor, 45 long-tail.** With credentials
 attached, the Actions run surveys **67** of them and records 9 as
-`auth_required`; anonymously it is 58 and 18. Latest run: **18.62% outputSchema
-coverage — 156 of 838 tools across 67 servers.**
+`auth_required`; anonymously it is 58 and 18. The outputSchema coverage figure
+is **not** repeated here: this prose does not move with the daily commits and
+went stale within days of being written. The current number, with its
+denominator, is in `REPORT.md`'s "outputSchema coverage" section and in
+`data/summary.json` (`totals.schema_census`), both regenerated every run.
 The last 20 came from a 2026-09-02 sweep of the official MCP registry — 2,874
 unknown remote URLs found, 400 probed (`data/probe/2026-09-02.json`), 219
 anonymously reachable. They were chosen by registry recency, one per

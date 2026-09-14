@@ -132,9 +132,12 @@ func TestFixtureBattery(t *testing.T) {
 	for _, wantStr := range []string{
 		"| synthetic | 3 | 2 | 4 | 5 | 2 | 75% | no |",
 		"classifier `github.com/flanj-io/collector`@",
-		// 11 changes over 2 server-days compared, 1 of which carried them.
+		// 11 changes over 2 server-days compared, 1 of which carried them —
+		// and that one day carried breaking and wording changes, so the
+		// published rate is 1 of 2 as well.
+		"**1 of 2 comparison days carried a breaking or wording change (50%)**",
+		"1 of 2 comparison pairs carried a change of any class (50%)",
 		"**11 classified changes across 2 server-days compared**",
-		"1 of 2 server-days carried at least one change (50%)",
 		// Calendar age is stated separately from the server-day sums: the
 		// fixture is 3 days old, not "2 comparisons" old.
 		"Watching since **2026-08-01**, 3 calendar days",

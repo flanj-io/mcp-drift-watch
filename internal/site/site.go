@@ -1275,8 +1275,9 @@ func versionsTotal(p *Page) int {
 // The template is split into a "head" and a "body" block so standalone output
 // can put head material where it belongs. Concatenated in that order, the two
 // blocks reproduce the fragment exactly.
-func Render(w io.Writer, p *Page, standalone bool) error {
-	t, err := template.New("page").
+// pageTmpl parses the page template with its helpers.
+func pageTmpl() (*template.Template, error) {
+	return template.New("page").
 		Funcs(template.FuncMap{
 			"severity": severityFor,
 			"isLast":   func(i int, xs []string) bool { return i == len(xs)-1 },
@@ -1293,6 +1294,10 @@ func Render(w io.Writer, p *Page, standalone bool) error {
 			"finding": func(f Finding, p *Page) findingCtx { return findingCtx{Finding: f, Base: p.Base} },
 		}).
 		Parse(pageTemplate)
+}
+
+func Render(w io.Writer, p *Page, standalone bool) error {
+	t, err := pageTmpl()
 	if err != nil {
 		return err
 	}

@@ -282,7 +282,7 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 		`<details class="event has-breaking" id="e-loud-2026-08-26"`,
 		`<details class="event has-warning" id="e-quiet-2026-08-27"`,
 		// The rule's consequence sits beside its id, in words.
-		`<span class="f-rule">output-property-type-changed</span>`,
+		`<a class="f-rule" href="rules/#output-property-type-changed">output-property-type-changed</a>`,
 		`<span class="f-why">Consumer code that parsed the old type breaks on the new one, silently if it does not validate.</span>`,
 		// The framed diff reads their contract · T1 ≠ their contract · T2, with the location.
 		`<div class="k">their contract &middot; 2026-08-25</div>`,
@@ -1808,7 +1808,7 @@ func TestCredentialedRowsAreMarked(t *testing.T) {
 		`data-q="quiet Quiet Inc" data-kind="docs" data-auth="0"`,
 		`<span class="chip is-cred">credentialed</span>`,
 		`<span class="tier">anonymous</span>`,
-		`<span class="endpoint" title="https://quiet.example/mcp">https://quiet.example/mcp</span>`,
+		`<a class="endpoint" href="https://quiet.example/mcp" title="https://quiet.example/mcp">https://quiet.example/mcp</a>`,
 		`<details class="probe"><summary>probe</summary><pre>curl -sS &#39;https://quiet.example/mcp&#39;`,
 		`| jq &#39;.result.tools[].name&#39;</pre></details>`,
 		`<span class="chip is-cred" title="This server answers tools/list only with a credential attached`,
@@ -2086,7 +2086,7 @@ func TestServersTableColumns(t *testing.T) {
 		`<th scope="col" class="num" data-key="events" data-type="num" aria-sort="descending">`,
 		`data-key="breaking"`, `data-key="wording"`, `data-key="coverage"`,
 		`data-key="protocol" data-type="text" title="The revision a session negotiated — a floor, not a ceiling`,
-		`<td class="name"><a href="https://loud.example/mcp" title="https://loud.example/mcp">loud</a><span class="endpoint"`,
+		`<td class="name"><a href="s/loud/">loud</a><a class="endpoint" href="https://loud.example/mcp" title="https://loud.example/mcp">https://loud.example/mcp</a>`,
 		`<td>Loud Inc</td>`,
 		`<td><span class="chip is-kind">api</span></td>`,
 		`<td><span class="chip is-kind">docs</span></td>`,
@@ -2173,7 +2173,7 @@ func TestKindsAndOperatorsInTheMethod(t *testing.T) {
 		"Documentation servers are over-represented because they are what answers anonymously.",
 		"answering <code>initialize</code> + <code>tools/list</code> with <b>no credentials</b>",
 		"<b>without looking at outputSchema</b>",
-		`<span class="e-server">Loud Inc<small>loud</small></span>`,
+		`<span class="e-server"><a href="s/loud/">Loud Inc</a><small>loud</small></span>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("method section missing %q", want)
@@ -2226,6 +2226,242 @@ func TestNarrowViewportGuards(t *testing.T) {
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("page CSS missing the overflow guard %q", want)
+		}
+	}
+}
+
+// TestSiteIsADirectory: cmd/site emits a directory — the index, the exports,
+// one page per reported server under s/<server>/ and the glossary under
+// rules/ — and every subpage is a full, self-contained, light-stamped
+// document whose links resolve from its own depth.
+func TestSiteIsADirectory(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	snapshotFixture(t, root)
+	out := filepath.Join(t.TempDir(), "site")
+	p, err := WriteFile(root, filepath.Join(out, "index.html"), true, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteExports(root, out, p); err != nil {
+		t.Fatal(err)
+	}
+	n, err := WritePages(root, out, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 3 {
+		t.Errorf("wrote %d server pages, want 3", n)
+	}
+	for _, want := range []string{
+		"index.html", "changes.jsonl", "findings.json", "rules.json",
+		"s/loud/index.html", "s/quiet/index.html", "s/fresh/index.html", "rules/index.html",
+	} {
+		if _, err := os.Stat(filepath.Join(out, want)); err != nil {
+			t.Errorf("site missing %s", want)
+		}
+	}
+	for _, path := range []string{"s/loud/index.html", "rules/index.html"} {
+		b, err := os.ReadFile(filepath.Join(out, path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc := string(b)
+		if !strings.HasPrefix(doc, "<!doctype html>\n<html lang=\"en\" data-flanj-theme=\"light\">") {
+			t.Errorf("%s is not a light-stamped document", path)
+		}
+		if m := scriptSrc.FindString(doc); m != "" {
+			t.Errorf("%s loads an external script: %s", path, m)
+		}
+		if links := stylesheetLink.FindAllString(doc, -1); len(links) != 1 || !strings.Contains(links[0], "fonts.googleapis.com") {
+			t.Errorf("%s stylesheet links = %v", path, links)
+		}
+		if strings.Contains(doc, "<img") || strings.Contains(doc, "@import") || strings.Contains(doc, "url(http") {
+			t.Errorf("%s is not self-contained", path)
+		}
+		if n := strings.Count(doc, "<title>"); n != 1 || strings.Contains(doc[strings.Index(doc, "<body>"):], "<title>") {
+			t.Errorf("%s has %d titles or a title in the body", path, n)
+		}
+		if !strings.Contains(doc, `<meta name="robots" content="noindex,nofollow">`) {
+			t.Errorf("%s is not gated like the index", path)
+		}
+		if !strings.Contains(doc, `id="themeflip"`) || !strings.Contains(doc, "localStorage.getItem('flanj.theme')") {
+			t.Errorf("%s lacks the theme toggle", path)
+		}
+	}
+}
+
+// TestServerPage: /s/<server>/ carries the sheet (operator, kind, endpoint,
+// auth posture, tools, days, revision, coverage n/N), every event of the
+// server expanded with its rows, and the tool inventory from the latest
+// snapshot — with every link resolving from two directories down.
+func TestServerPage(t *testing.T) {
+	root := leadRoot(t)
+	snapshotFixture(t, root)
+	// quiet's latest snapshot, with two tools and a re-observation key that
+	// must win over the plain date.
+	write(t, filepath.Join(root, "snapshots", "quiet", "2026-08-27T164100Z.json"), `{"server":"quiet","date":"2026-08-27","protocolVersion":"2025-11-25","serverInfo":{"name":"quiet","version":"1.0.0"},"toolCount":2,"tools":[
+	  {"name":"save_document","description":"Create or update a document. If id is provided, edits the existing document.","inputSchema":{"type":"object","properties":{"id":{"type":"string"},"body":{"type":"string"}},"required":["body"]},"outputSchema":{"type":"object","properties":{"id":{"type":"string"}}},"annotations":{"readOnlyHint":false,"idempotentHint":true}},
+	  {"name":"compare","description":"Compare two branches.","inputSchema":{"type":"object","properties":{"branch_id":{"type":"string"}}}}
+	]}`)
+	patchSummary(t, root, func(sum map[string]any) {
+		for _, srv := range sum["servers"].([]any) {
+			row := srv.(map[string]any)
+			if row["server"] == "quiet" {
+				row["tool_count"] = 2
+				row["schema_census"] = map[string]any{"tools": 2, "with_output_schema": 1}
+			}
+		}
+	})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := ServerPages(root, p)
+	var quiet *ServerPage
+	for i := range pages {
+		if pages[i].Row.Server == "quiet" {
+			quiet = &pages[i]
+		}
+	}
+	if quiet == nil {
+		t.Fatal("no page for quiet")
+	}
+	if quiet.SnapshotKey != "2026-08-27T164100Z" || !quiet.ToolsKnown || len(quiet.Tools) != 2 {
+		t.Fatalf("inventory = key %s, known %v, %d tools", quiet.SnapshotKey, quiet.ToolsKnown, len(quiet.Tools))
+	}
+	if len(quiet.Events) != 1 || quiet.Breaking != 5 || quiet.Wording != 1 {
+		t.Errorf("quiet page events = %d (%d breaking, %d wording)", len(quiet.Events), quiet.Breaking, quiet.Wording)
+	}
+	var save, cmp ToolRow
+	for _, tr := range quiet.Tools {
+		if tr.Name == "save_document" {
+			save = tr
+		}
+		if tr.Name == "compare" {
+			cmp = tr
+		}
+	}
+	if save.Inputs != 2 || save.Required != 1 || !save.HasOutput || save.Changes != 1 || strings.Join(save.Annotations, ",") != "idempotent" || save.Description != "Create or update a document." {
+		t.Errorf("save_document row = %+v", save)
+	}
+	if cmp.HasOutput || cmp.Changes != 4 {
+		t.Errorf("compare row = %+v, want no outputSchema and 4 changes", cmp)
+	}
+
+	var buf bytes.Buffer
+	if err := RenderServer(&buf, p, *quiet); err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+	for _, want := range []string{
+		"<title>Quiet Inc · quiet — Flanj — Daily MCP Contract Drift Watch</title>",
+		`<link rel="canonical" href="https://drift.flanj.io/s/quiet/">`,
+		`<span class="v small"><a href="https://quiet.example/mcp">https://quiet.example/mcp</a></span><span class="k">endpoint</span>`,
+		`<span class="v">Quiet Inc</span><span class="k">operator</span>`,
+		`<span class="v">docs</span><span class="k">kind</span>`,
+		`<span class="v">anonymous</span><span class="k">auth posture</span>`,
+		`<span class="v">2</span><span class="k">tools listed</span>`,
+		`<span class="v">2025-06-18</span><span class="k">MCP revision &middot; floor, not ceiling</span>`,
+		`<span class="v">1 / 2</span><span class="k">outputSchema declared</span>`,
+		`<details class="probe" open><summary>probe</summary><pre>curl -sS &#39;https://quiet.example/mcp&#39;`,
+		// every event expanded, with its rows and links two levels up
+		`<details class="event has-breaking has-warning" id="e-quiet-2026-08-27" open>`,
+		`<a href="../../snapshots/quiet/2026-08-26.json">2026-08-26</a>`,
+		`<a href="../../#e-quiet-2026-08-27">on the index</a>`,
+		`<a class="f-rule" href="../../rules/#input-property-removed">input-property-removed</a>`,
+		`<a class="lockup" href="../../#top"`,
+		// the inventory
+		`<td class="name">save_document</td>`,
+		`<td class="desc">Create or update a document.</td>`,
+		`<span class="chip is-ok">declared</span>`,
+		`<td class="mono">idempotent</td>`,
+		`<a href="../../snapshots/quiet/2026-08-27T164100Z.json">the snapshot as served</a>`,
+		"2 tools in the latest contract.",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("server page missing %q", want)
+		}
+	}
+	if strings.Count(out, `<article class="finding`) != 6 {
+		t.Errorf("server page renders %d rows, want all 6", strings.Count(out, `<article class="finding`))
+	}
+}
+
+// TestRulesGlossary: /rules/ lists every rule the classifier can emit with
+// its class, trigger and consequence, and one worked example from the record
+// where the page has a row — the newest — linking back to it.
+func TestRulesGlossary(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	p, err := Build(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rp := RulesGlossary(p)
+	if len(rp.Entries) != len(AllRules()) {
+		t.Fatalf("glossary has %d entries, want %d", len(rp.Entries), len(AllRules()))
+	}
+	byID := map[string]RuleEntry{}
+	for _, e := range rp.Entries {
+		byID[e.ID] = e
+	}
+	if ex := byID["output-property-type-changed"].Example; ex == nil || ex.Tool != "a" || ex.FieldPath != "output.y" || ex.BeforeShort != `{"type":"number"}` {
+		t.Errorf("type-change example = %+v", ex)
+	}
+	if ex := byID["description-changed"].Example; ex == nil || ex.DescDiff == nil {
+		t.Errorf("wording example lacks its word diff: %+v", ex)
+	}
+	if byID["operation-renamed"].Example != nil || byID["operation-renamed"].Count != 0 {
+		t.Error("a rule with no row must have no example")
+	}
+	if byID["output-optional-property-added"].Reported {
+		t.Error("an additive rule is marked as reported")
+	}
+
+	var buf bytes.Buffer
+	if err := RenderRules(&buf, p, rp); err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+	for _, want := range []string{
+		"<title>Rules — Flanj — Daily MCP Contract Drift Watch</title>",
+		`<link rel="canonical" href="https://drift.flanj.io/rules/">`,
+		`<article class="rule s-breaking" id="operation-removed">`,
+		`<article class="rule s-warning" id="description-changed">`,
+		`<article class="rule s-info" id="output-optional-property-added">`,
+		"<p><b>Triggers when</b> A tool present in the earlier contract is absent from the later one.</p>",
+		"<p><b>Consequence.</b> Every call to that tool now fails; an agent that learned it yesterday has nothing to call today.</p>",
+		`<span class="e-tools">1 row on the index</span>`,
+		`<span class="e-tools">stored, not reported</span>`,
+		`worked example &middot; Loud Inc &middot; 2026-08-26 &middot; <a href="../#f-loud-2026-08-26-`,
+		"<del>updates</del>", "<ins>edits</ins>",
+		"No row under this rule in the record yet.",
+		`<a href="../changes.jsonl">changes.jsonl</a>`,
+		`<a href="../rules.json"><code>rules.json</code></a>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("glossary missing %q", want)
+		}
+	}
+	if strings.Count(out, `<article class="rule `) != len(AllRules()) {
+		t.Errorf("glossary renders %d rules", strings.Count(out, `<article class="rule `))
+	}
+}
+
+// TestIndexLinksToThePages: the index reaches the subpages — the server name
+// links to its sheet, every rule id to its glossary entry, and the section
+// strip carries the glossary.
+func TestIndexLinksToThePages(t *testing.T) {
+	out := renderFixture(t, true, false)
+	for _, want := range []string{
+		`<a class="tab" href="rules/">Rules</a>`,
+		`<td class="name"><a href="s/quiet/">quiet</a>`,
+		`<a class="f-rule" href="rules/#description-changed">description-changed</a>`,
+		`<span class="e-server"><a href="s/quiet/">Quiet Inc</a><small>quiet</small></span>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("index missing %q", want)
 		}
 	}
 }

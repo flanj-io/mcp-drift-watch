@@ -354,6 +354,15 @@ the committed record.
    authenticated servers get a `mailto:watch@flanj.io`. The copy is a capture,
    not an announcement — no hosted tier, no features; a test pins that ceiling.
 
+**Beside the index, as a directory** (default; `-pages=false` to skip): one page
+per reported server at `s/<server>/` — operator, kind, endpoint, auth posture
+and probe, tools, days, revision, coverage `n / N`, the server's event timeline
+with every event expanded, and its tool inventory from the latest snapshot —
+and the rules glossary at `rules/`: every rule id the classifier can emit, its
+class, trigger, consequence and one worked example from the record. Both are
+full documents, gated and themed like the index; `-standalone` still governs
+the index's own shell.
+
 **Published beside `index.html`** (default; `-exports=false` to skip):
 `changes.jsonl` and `summary.json` verbatim, `findings.json` (the rendered row
 set with anchors, snapshot keys and raw fragments), `servers.json`,

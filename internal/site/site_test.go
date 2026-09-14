@@ -2146,11 +2146,16 @@ func TestCensusSections(t *testing.T) {
 		"over 20 servers.",
 		"<b>floor, not a ceiling</b>",
 		`title="2025-11-25: 8"`,
-		`<span><i class="swatch unknown"></i>no evidence <b>3</b> (15%)</span>`,
+		`<span><svg class="hx sm sw unknown" aria-hidden="true"><use href="#hxbolt"/></svg>no evidence <b>3</b> (15%)</span>`,
+		// Legend markers are the hex bolt, coloured by tone, never a flat clip-path hexagon.
+		`<span><svg class="hx sm sw t-ok" aria-hidden="true"><use href="#hxbolt"/></svg>ok <b>14</b>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("census sections missing %q", want)
 		}
+	}
+	if strings.Contains(out, `class="swatch`) || strings.Contains(out, ".swatch") {
+		t.Errorf("a legend still draws a flat swatch instead of the hex bolt")
 	}
 }
 

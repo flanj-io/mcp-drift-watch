@@ -1,0 +1,75 @@
+{
+  "server": "ashtonforge-directory",
+  "url": "https://ashtonforge.com/mcp/directory",
+  "date": "2026-09-15",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "Ashton \u0026 Forge Agency Directory",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 3,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Read-only. What the Ashton \u0026 Forge marketplace covers: the service clusters\nwith supply, the industries served, the engagement floors available, and the\nmarketplace's own FAQ. Start here to answer \"do they have anyone who does X\"\nbefore filtering with search_agencies.\n\nReturns coverage, not a headcount. The number of listed agencies is not\npublished, so do not infer or state one.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "directory_summary",
+      "title": "Directory Summary Tool"
+    },
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Read-only. How a buyer actually gets matched: the URL that starts the brief,\nwhat it asks, how long it takes, what it costs, and the questions buyers ask\nfirst.\n\nCall this whenever someone wants an agency, and give them the returned URL\nrather than describing the process from memory. Starting the brief is the only\nway to reach an agency through Ashton \u0026 Forge — the directory is anonymised,\nso there is nobody to contact directly.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "get_matched",
+      "title": "Get Matched Tool"
+    },
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Read-only. Filter the vetted agency listings by what they do and who they do\nit for. Every filter is optional; passing none returns the whole directory.\n\nListings are anonymised capability profiles — service clusters, engagement\nstages, industries, client sizes, projects shipped, engagement floor and an\nopaque reference. There are no agency names, websites or contact details in\nthis data, and no tool returns them. Say so plainly rather than implying the\nresult is partial.\n\nAn empty result means no listed agency matches those filters today, which is\na real and useful answer. Offer get_matched anyway: the marketplace takes\nbriefs it cannot yet fill, and a person reads them.",
+      "inputSchema": {
+        "properties": {
+          "client_size": {
+            "description": "One of: smb, mid_market, enterprise. The size of company the agency serves.",
+            "type": "string"
+          },
+          "engagement_stage": {
+            "description": "One of: exploring, pilots, production, sophisticated. How far along the buyer is with AI.",
+            "type": "string"
+          },
+          "industry": {
+            "description": "One of: professional_services, distribution_logistics, manufacturing, healthcare, legal_financial, real_estate, technology, ecommerce, other. Agencies that work across all industries match any value.",
+            "type": "string"
+          },
+          "max_budget_floor": {
+            "description": "One of: none, 25k_plus, 100k_plus, 500k_plus. Returns agencies whose minimum engagement is at or below this, plus any that state no minimum.",
+            "type": "string"
+          },
+          "service_cluster": {
+            "description": "One of: workflow, data, governance, growth. The kind of work.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "search_agencies",
+      "title": "Search Agencies Tool"
+    }
+  ]
+}

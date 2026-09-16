@@ -1,0 +1,24 @@
+{
+  "server": "visa-doc",
+  "url": "https://mcp.visa.com/mcp/doc",
+  "date": "2026-09-16",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "visa-intelligence-commerce-doc",
+    "version": "25.11.00"
+  },
+  "listChangedDeclared": true,
+  "toolCount": 1,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "description": "Retrieves documentation for Visa Developer Platform (VDP) and Visa Intelligent Commerce (VIC) integration, supporting both MCP-based and direct REST API approaches. Covers authentication patterns (X-Pay Token, Two-Way SSL / Mutual TLS), Message Level Encryption (MLE/JWE), credential management, environment configuration (Sandbox, Certification, Production), VIC agent commerce workflows, and API references.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {},
+        "type": "object"
+      },
+      "name": "get-docs"
+    }
+  ]
+}

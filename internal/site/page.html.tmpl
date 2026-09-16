@@ -652,6 +652,13 @@
       keeps the tool contracts exactly as served, and reports the day-over-day changes that can break
       or mislead an agent already in production &mdash; <b>breaking</b> changes and <b>wording</b> changes.
     </p>
+    <p class="lede">
+      The classifier was not written for this page. It is <code>{{.ClassifierModule}}</code>&rsquo;s own
+      <code>contract</code> and <code>diff</code> packages &mdash; the code the Flanj collector runs against
+      live traffic inside a customer&rsquo;s own environment &mdash; imported here unmodified, at the version
+      named below. So this is the product&rsquo;s judgment applied in public, daily, to servers anyone can
+      call, rather than a measurement made for a page about it.
+    </p>
     <p class="meta">
       <span>watching since {{.FirstDate}}</span>
       <span>as of {{.AsOfDate}}</span>

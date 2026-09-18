@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-Watching since **2026-08-24**, 24 calendar days · as of **2026-09-17** · classifier `github.com/flanj-io/collector`@v0.1.1-0.20260918122736-9ffaf092af97 · 76 candidate servers · 1276 server-days stored · **327 classified changes** (14 BREAKING · 213 WARNING · 100 INFO)
+Watching since **2026-08-24**, 24 calendar days · as of **2026-09-17** · classifier `github.com/flanj-io/collector`@v0.1.1-0.20260918123321-ec780211c1f9 · 76 candidate servers · 1276 server-days stored · **327 classified changes** (14 BREAKING · 213 WARNING · 100 INFO)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes

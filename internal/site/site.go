@@ -175,20 +175,20 @@ type Exclusion struct {
 
 // changeLine mirrors one data/changes.jsonl record.
 type changeLine struct {
-	raw            string // the line exactly as read, for "copy this JSON line"
-	Date           string `json:"date"`
-	PrevDate       string `json:"prev_date"`
-	ObservedAt     string `json:"observed_at"`
-	PrevObservedAt string `json:"prev_observed_at"`
-	Server         string `json:"server"`
+	raw             string // the line exactly as read, for "copy this JSON line"
+	Date            string `json:"date"`
+	PrevDate        string `json:"prev_date"`
+	ObservedAt      string `json:"observed_at"`
+	PrevObservedAt  string `json:"prev_observed_at"`
+	Server          string `json:"server"`
 	Kind            string `json:"kind"`
 	Severity        string `json:"severity"`
 	RestoredSameDay bool   `json:"restored_same_day"`
 	Rule            string `json:"rule"`
-	Tool           string `json:"tool"`
-	FieldPath      string `json:"field_path"`
-	Before         any    `json:"before"`
-	After          any    `json:"after"`
+	Tool            string `json:"tool"`
+	FieldPath       string `json:"field_path"`
+	Before          any    `json:"before"`
+	After           any    `json:"after"`
 }
 
 // Finding is one rendered row of the feed. Before/After are pre-rendered as
@@ -202,13 +202,13 @@ type Finding struct {
 	// vocabulary so the page and the product agree on what is serious. (Kind,
 	// below, is the servers.yaml kind of the SERVER — docs, api, hub — and is
 	// a different thing.)
-	ChangeKind    string
-	Severity      string
+	ChangeKind string
+	Severity   string
 	// RestoredSameDay marks a removal whose subject came back later the same
 	// snapshot day (Idan, 2026-09-17). The classifier has already capped its
 	// severity at warning; the page shows the label.
 	RestoredSameDay bool
-	Before, After string
+	Before, After   string
 	// DescDiff is the word-level diff of a description change; nil otherwise.
 	// A reworded description is invisible unless the exact edit is shown.
 	DescDiff []Span

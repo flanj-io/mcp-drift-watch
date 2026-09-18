@@ -3,7 +3,7 @@
   "as_of_date": "2026-09-17",
   "first_date": "2026-08-24",
   "classifier_module": "github.com/flanj-io/collector",
-  "classifier_version": "v0.1.1-0.20260918122736-9ffaf092af97",
+  "classifier_version": "v0.1.1-0.20260918123321-ec780211c1f9",
   "servers": [
     {
       "server": "a2awire-weather",
@@ -40,7 +40,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "aave",
@@ -79,7 +80,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "agendaforge-docs",
@@ -110,7 +112,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "apify",
@@ -147,7 +150,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "applivery-docs",
@@ -178,7 +182,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "ashtonforge-directory",
@@ -209,7 +214,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "atlassian",
@@ -246,7 +252,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "auteng-docs",
@@ -277,7 +284,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "betslipdoctor",
@@ -308,7 +316,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "betterchess",
@@ -339,7 +348,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "blockrazor-docs",
@@ -370,7 +380,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "brainiall-docs",
@@ -403,7 +414,8 @@
         "coverage_disagreements": 0
       },
       "discover_outcome": "auth_required",
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "burnesatelier-ops",
@@ -434,7 +446,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "bykaranteli",
@@ -474,7 +487,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "capitolguide",
@@ -505,7 +519,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "cargovox",
@@ -536,7 +551,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "carrepair-estimator",
@@ -567,7 +583,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "cloudflare-docs",
@@ -598,7 +615,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "conexcol",
@@ -635,7 +653,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "crontoenglish",
@@ -672,7 +691,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "datakoot-weather",
@@ -709,7 +729,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "deepsearch",
@@ -740,7 +761,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "devexpress-docs",
@@ -771,7 +793,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "dimhour-catalog",
@@ -811,7 +834,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "dnsdoctor",
@@ -848,7 +872,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "docimprint",
@@ -879,7 +904,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "docs-md",
@@ -910,7 +936,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "docwand",
@@ -943,7 +970,8 @@
         "coverage_disagreements": 0
       },
       "discover_outcome": "unreachable",
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "doseplot",
@@ -974,7 +1002,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "easyparser",
@@ -1005,7 +1034,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "einvoicewiz",
@@ -1036,7 +1066,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "fiatdock",
@@ -1073,7 +1104,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "firmenwatch",
@@ -1104,7 +1136,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "florealholidays",
@@ -1135,7 +1168,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "fodda-research",
@@ -1174,7 +1208,8 @@
         "coverage_disagreements": 0
       },
       "discover_outcome": "auth_required",
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "fusionauth-docs",
@@ -1205,7 +1240,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "gingerguide",
@@ -1236,7 +1272,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "github",
@@ -1273,7 +1310,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "htagai-docs",
@@ -1304,7 +1342,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "huggingface",
@@ -1341,7 +1380,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "imbawallet-docs",
@@ -1378,7 +1418,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "infobip-search",
@@ -1409,7 +1450,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "invokera",
@@ -1440,7 +1482,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "latlong-map",
@@ -1480,7 +1523,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "linear",
@@ -1517,7 +1561,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "loro",
@@ -1550,7 +1595,8 @@
         "coverage_disagreements": 0
       },
       "discover_outcome": "unreachable",
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "microsoft-learn",
@@ -1581,7 +1627,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "mintmcp-docs",
@@ -1612,7 +1659,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "moltline-research",
@@ -1643,7 +1691,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "neon",
@@ -1685,7 +1734,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "notion",
@@ -1740,7 +1790,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "paypal",
@@ -1789,7 +1840,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "plaid",
@@ -1844,7 +1896,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "redpanda-docs",
@@ -1877,7 +1930,8 @@
         "coverage_disagreements": 0
       },
       "discover_outcome": "unsupported",
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "roxyapi-docs",
@@ -1908,7 +1962,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "searchcode",
@@ -1945,7 +2000,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "seatcanvas",
@@ -1976,7 +2032,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "sendraven",
@@ -2018,7 +2075,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "sentry",
@@ -2055,7 +2113,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "shopify",
@@ -2122,7 +2181,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "square",
@@ -2171,7 +2231,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "supabase",
@@ -2202,7 +2263,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "trysonar",
@@ -2242,7 +2304,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "twilio",
@@ -2273,7 +2336,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "vercel",
@@ -2340,7 +2404,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "vonage-docs",
@@ -2371,7 +2436,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "yappy-docs",
@@ -2402,7 +2468,8 @@
         "output_schema_non_object_root": 0,
         "coverage_disagreements": 0
       },
-      "protocol_version_source": "initialize/discover negotiated (snapshot)"
+      "protocol_version_source": "initialize/discover negotiated (snapshot)",
+      "catalog_source": "surface"
     },
     {
       "server": "zoominfo",

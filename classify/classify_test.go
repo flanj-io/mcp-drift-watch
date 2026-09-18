@@ -778,3 +778,160 @@ func TestSameDayRestore(t *testing.T) {
 		}
 	})
 }
+
+// --- meta-tool expansion (brief 2026-09-17 §2, rulings R-E) ----------------
+
+var metaNames = []string{"call_tool", "search_tools", "toolset_enable"}
+
+func domain(i int, param, amountType string) map[string]any {
+	return map[string]any{
+		"name": fmt.Sprintf("tool_%02d", i), "description": fmt.Sprintf("Domain operation %d.", i),
+		"inputSchema":  map[string]any{"type": "object", "properties": map[string]any{param: map[string]any{"type": "string"}}},
+		"outputSchema": map[string]any{"type": "object", "properties": map[string]any{"amount": map[string]any{"type": amountType}}, "required": []any{"amount"}},
+	}
+}
+
+func catalog(n int) []map[string]any {
+	var out []map[string]any
+	for i := 0; i < n; i++ {
+		out = append(out, domain(i, "account_id", "number"))
+	}
+	return out
+}
+
+// writeMeta writes a meta-gated snapshot: the surface is the meta-tools only,
+// the expanded block carries `tools` at the given completeness.
+func writeMeta(t *testing.T, root, key string, tools []map[string]any, completeness, reason string, absent ...string) {
+	t.Helper()
+	var surface []map[string]any
+	for _, n := range metaNames {
+		surface = append(surface, tool(n))
+	}
+	if tools == nil {
+		tools = []map[string]any{}
+	}
+	writeJSONFile(t, filepath.Join(root, "snapshots", "srv", key+".json"), map[string]any{
+		"server": "srv", "url": "https://srv.example/mcp", "date": key[:10], "protocolVersion": "2025-11-25",
+		"serverInfo": map[string]any{"name": "srv", "version": "1.0.0"}, "toolCount": len(surface), "tools": surface,
+		"expanded": map[string]any{"strategy": "search_enumerate", "completeness": completeness, "reason": reason,
+			"meta_tools": metaNames, "tools": tools, "via": map[string]any{}, "confirmed_absent": absent},
+	})
+}
+
+func classifyKeys(t *testing.T, root string, keys ...string) []Line {
+	t.Helper()
+	lines, err := classifyServer(root, "srv", keys, exclusions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return lines
+}
+
+func countRule(lines []Line, rule string) int {
+	n := 0
+	for _, l := range lines {
+		if l.Rule == rule {
+			n++
+		}
+	}
+	return n
+}
+
+// TestCatalogMovedBehindMetaToolsIsOneEvent: a server going from 30 listed
+// tools to 3 meta-tools emits exactly ONE catalog/INFO row and ZERO removals —
+// whatever the expansion managed: complete, partial, budget-exhausted, or not
+// expanded at all.
+func TestCatalogMovedBehindMetaToolsIsOneEvent(t *testing.T) {
+	for _, tc := range []struct {
+		name                 string
+		expanded             []map[string]any
+		completeness, reason string
+	}{
+		{"complete expansion", catalog(30), "complete", ""},
+		{"partial (truncated search)", catalog(30)[:10], "partial", "search \"\" was truncated (10 results)"},
+		{"budget exhausted", catalog(30)[:4], "partial", "request budget of 50 exhausted"},
+		{"not expanded", nil, "none", "credentialed: the watch expands only public, unauthenticated servers"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeSnapshot(t, root, "srv", "2026-09-01", catalog(30))
+			writeMeta(t, root, "2026-09-02", tc.expanded, tc.completeness, tc.reason)
+			lines := classifyKeys(t, root, "2026-09-01", "2026-09-02")
+			if n := countRule(lines, "catalog-moved-behind-meta-tools"); n != 1 {
+				t.Errorf("catalog-moved-behind-meta-tools rows = %d, want exactly 1", n)
+			}
+			if n := countRule(lines, "operation-removed"); n != 0 {
+				t.Errorf("operation-removed rows = %d, want 0 — a catalog behind meta-tools is not a catalog removed", n)
+			}
+			for _, l := range lines {
+				if l.Rule == "catalog-moved-behind-meta-tools" && (l.Kind != "catalog" || l.Severity != "INFO") {
+					t.Errorf("move row = %s/%s, want catalog/INFO", l.Kind, l.Severity)
+				}
+			}
+			if len(lines) != 1 {
+				t.Errorf("got %d lines, want only the one move event: %+v", len(lines), lines)
+			}
+		})
+	}
+}
+
+// TestPartialSnapshotReportsNoRemovals: between meta-gated snapshots, a tool
+// missing from a PARTIAL catalog is never a removal — unless an exact-name
+// lookup confirmed it is gone.
+func TestPartialSnapshotReportsNoRemovals(t *testing.T) {
+	root := t.TempDir()
+	writeMeta(t, root, "2026-09-02", catalog(30), "complete", "")
+	writeMeta(t, root, "2026-09-03", catalog(30)[:10], "partial", "truncated", "tool_29")
+	lines := classifyKeys(t, root, "2026-09-02", "2026-09-03")
+	if n := countRule(lines, "operation-removed"); n != 1 || lines[0].Tool != "tool_29" {
+		t.Fatalf("removals = %+v, want exactly tool_29 (lookup-confirmed); the other 19 missing tools are unproven", lines)
+	}
+	// Between two COMPLETE catalogs a missing tool IS a removal.
+	root = t.TempDir()
+	writeMeta(t, root, "2026-09-02", catalog(30), "complete", "")
+	writeMeta(t, root, "2026-09-03", catalog(29), "complete", "")
+	if n := countRule(classifyKeys(t, root, "2026-09-02", "2026-09-03"), "operation-removed"); n != 1 {
+		t.Errorf("complete -> complete dropped a tool: removals = %d, want 1", n)
+	}
+}
+
+// TestChangeBehindSearchIsSeenOnTheExpandedCatalog: brief §2.6 — a parameter
+// renamed and an output type changed behind the search tool fire on the
+// expanded catalog while the surface is unchanged. Under R-B the rename is
+// input/INFO and the output type change output/BREAKING.
+func TestChangeBehindSearchIsSeenOnTheExpandedCatalog(t *testing.T) {
+	root := t.TempDir()
+	before := catalog(30)
+	after := catalog(30)
+	after[3] = domain(3, "accountId", "number")  // account_id -> accountId
+	after[7] = domain(7, "account_id", "string") // amount number -> string
+	writeMeta(t, root, "2026-09-02", before, "complete", "")
+	writeMeta(t, root, "2026-09-03", after, "complete", "")
+	lines := classifyKeys(t, root, "2026-09-02", "2026-09-03")
+	got := map[string]string{}
+	for _, l := range lines {
+		got[l.Rule+"|"+l.Tool] = l.Kind + "/" + l.Severity
+		for _, m := range metaNames {
+			if l.Tool == m {
+				t.Errorf("a surface meta-tool changed: %+v", l)
+			}
+		}
+	}
+	if got["input-property-renamed|tool_03"] != "input/INFO" || got["output-property-type-changed|tool_07"] != "output/BREAKING" || len(lines) != 2 {
+		t.Errorf("lines = %v, want exactly the tool_03 rename (input/INFO) and the tool_07 type change (output/BREAKING)", got)
+	}
+}
+
+// TestOrdinaryServersClassifyAsBefore: a snapshot with no expanded block is
+// read exactly as served, so every existing server's history re-diffs
+// identically (brief §2.6's last clause). Checked on the real record below by
+// re-running the classifier; here on the invariant itself.
+func TestOrdinaryServersClassifyAsBefore(t *testing.T) {
+	root := t.TempDir()
+	writeSnapshot(t, root, "srv", "2026-09-01", catalog(3))
+	writeSnapshot(t, root, "srv", "2026-09-02", catalog(2))
+	lines := classifyKeys(t, root, "2026-09-01", "2026-09-02")
+	if len(lines) != 1 || lines[0].Rule != "operation-removed" || lines[0].Severity != "BREAKING" {
+		t.Errorf("lines = %+v, want the one plain removal, as before expansion existed", lines)
+	}
+}

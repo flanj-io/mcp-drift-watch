@@ -422,6 +422,47 @@ day observed twice cannot count twice. Calendar age is stated as "N of M days
 observed" with the missed days named. The full design notes and the
 `changes.jsonl` field contract are in the docs vault: `mcp-drift-dataset.md`.
 
+## Meta-gated servers (discovery meta-tools)
+
+Some servers answer `tools/list` with a few discovery **meta-tools** — a search
+tool, a toolset switch, a generic dispatcher — instead of their catalog.
+Baselining that surface baselines the wrapper, not the product. A server is
+treated as meta-gated **only** when `servers.yaml` gives it a `discovery:` block
+(heuristics nominate candidates internally; they never reclassify anything):
+
+```yaml
+discovery:
+  strategy: full_endpoint | connect_selection | toolset_enable | search_enumerate | none
+  meta_tools: [search_tools, call_tool]   # excluded from the domain catalog
+  dispatcher: call_tool                   # named so the guard refuses it
+  # full_endpoint / selection: {header, value} / toolset_list_tool + toolset_enable_tool
+  # search_tool, search_queries (wildcard "" first), search_limit / lookup_tool
+  budget: 50                              # every request counted; default 50
+  reason: "…"                             # mandatory for strategy none
+```
+
+`internal/expand` resolves the catalog and the snapshot gains an `expanded` block
+(`strategy`, `completeness: complete | partial | none`, `reason`, `meta_tools`,
+`tools`, per-tool `via`, `confirmed_absent`) beside the untouched surface
+`tools`. Guarantees, each asserted in tests against a real MCP mock server:
+only discovery meta-tools are ever called (the dispatcher and domain tools are
+refused by name, and never appear on the wire); every request — surface
+included — counts against the budget, and exhausting it makes the result
+`partial`; `toolset_enable` runs only on public, unauthenticated servers, within
+one connection, and is recorded unavailable when the enable does not persist; a
+connection carrying a credential is never expanded.
+
+The classifier diffs the **effective** catalog (surface ∪ expanded). A catalog
+that moves behind meta-tools is **one** `catalog-moved-behind-meta-tools` event
+(catalog/INFO), never a removal per hidden tool, and a tool removal is reported
+only between two **complete** catalogs or when an exact-name lookup confirmed
+the absence. The census counts the expanded catalog where there is one
+(`catalog_source`). Which servers are meta-gated is **tracked, never
+published**: it lives in `data/internal/meta-gated.json`, which the site never
+exports, and the fetcher's per-server meta fields are stripped from the
+published `status/` files. Today: `sentry` is `meta_gated_unexpanded` (the only
+strategy is search, and it is credentialed).
+
 ## Classification (v0.5 Step F)
 
 `driftwatch classify` classifies each server's snapshots against the previous

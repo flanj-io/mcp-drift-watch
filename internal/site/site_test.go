@@ -2712,3 +2712,35 @@ func TestExclusionNoteSitsByTheHeadline(t *testing.T) {
 		}
 	}
 }
+
+// TestInternalMetaGatedFieldsAreNeverPublished: which servers sit behind
+// meta-tools is tracked internally and NOT published (R-E). The fetcher's day
+// records carry per-server meta-gated fields, so the exported status/ files
+// have them stripped, at any depth, with every other field kept; and the
+// classifier's data/internal/ file is never exported at all.
+func TestInternalMetaGatedFieldsAreNeverPublished(t *testing.T) {
+	root := fixtureRoot(t)
+	snapshotFixture(t, root)
+	write(t, filepath.Join(root, "data", "status", "2026-08-27.json"),
+		`[{"server":"loud","status":"ok","tier":"ok","meta_gated":"meta_gated_partial","meta_reason":"truncated","discovery_requests":12,"discovery_budget":50}]`)
+	write(t, filepath.Join(root, "data", "internal", "meta-gated.json"), `{"meta_gated":{"meta_gated_partial":1}}`)
+	out := t.TempDir()
+	if err := WriteExports(root, out, buildFixture(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "status", "2026-08-27.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k := range internalKeys {
+		if strings.Contains(string(b), `"`+k+`"`) {
+			t.Errorf("status/2026-08-27.json publishes internal field %q", k)
+		}
+	}
+	if !strings.Contains(string(b), `"tier": "ok"`) {
+		t.Errorf("stripping removed a public field: %s", b)
+	}
+	if _, err := os.Stat(filepath.Join(out, "internal")); err == nil {
+		t.Error("data/internal/ was exported")
+	}
+}

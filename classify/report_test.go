@@ -342,3 +342,40 @@ func TestReportFooterFallsBackToLiveStatus(t *testing.T) {
 	md, _ := runReport(t, root)
 	mustContain(t, md, "1 of 3 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 1 unreachable.")
 }
+
+// TestMetaGatedTiersAreInternalAndConfigDriven: a server is meta-gated in the
+// summary ONLY when servers.yaml gives it a `discovery:` block — its sub-tier
+// comes from its latest snapshot's expansion — while a heuristic hit on an
+// unconfigured server is a nomination, never a reclassification (R-E).
+func TestMetaGatedTiersAreInternalAndConfigDriven(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "servers.yaml"), []byte(`servers:
+  - name: gated
+    status: reachable
+    discovery: {strategy: none, meta_tools: [search_tools], reason: "credentialed"}
+  - name: plain
+    status: reachable
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeStatus(t, root, "2026-08-27", []st{{server: "gated", status: "ok"}, {server: "plain", status: "ok"}})
+	writeSnapshot(t, root, "gated", "2026-08-27", []map[string]any{tool("search_tools"), tool("a")})
+	writeSnapshot(t, root, "plain", "2026-08-27", []map[string]any{tool("search_tools"), tool("b")})
+	_, sum := runReport(t, root)
+	by := map[string]ServerSummary{}
+	for _, s := range sum.Servers {
+		by[s.Server] = s
+	}
+	if by["gated"].MetaGated != "meta_gated_unexpanded" {
+		t.Errorf("gated = %q, want meta_gated_unexpanded (configured, no expansion in the snapshot)", by["gated"].MetaGated)
+	}
+	if by["plain"].MetaGated != "" {
+		t.Errorf("plain = %q: a heuristic hit must never make a server meta-gated", by["plain"].MetaGated)
+	}
+	if len(sum.Totals.MetaGatedCandidates) != 1 || sum.Totals.MetaGatedCandidates[0].Server != "plain" {
+		t.Errorf("candidates = %+v, want plain nominated (search_tools), gated not (already configured)", sum.Totals.MetaGatedCandidates)
+	}
+	if sum.Totals.MetaGated["meta_gated_unexpanded"] != 1 {
+		t.Errorf("meta_gated totals = %v", sum.Totals.MetaGated)
+	}
+}

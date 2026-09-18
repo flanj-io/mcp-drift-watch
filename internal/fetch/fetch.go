@@ -23,6 +23,7 @@ import (
 
 	"github.com/flanj-io/mcp-drift-watch/internal/config"
 	"github.com/flanj-io/mcp-drift-watch/internal/discover"
+	"github.com/flanj-io/mcp-drift-watch/internal/expand"
 	"github.com/flanj-io/mcp-drift-watch/internal/snapshot"
 )
 
@@ -55,7 +56,25 @@ type Status struct {
 	// tools/list did not return a catalog. Nil when tools/list succeeded — a
 	// server that answered is not probed again.
 	Discover *DiscoverRecord `json:"discover,omitempty"`
+	// MetaGated is set for a server with a `discovery:` block: the ok tier's
+	// sub-tier meta_gated_expanded | meta_gated_partial |
+	// meta_gated_unexpanded (brief §2.5). Internal: the share of meta-gated
+	// servers is tracked, never published (R-E).
+	MetaGated string `json:"meta_gated,omitempty"`
+	// MetaReason says why the catalog is partial or unexpanded.
+	MetaReason string `json:"meta_reason,omitempty"`
+	// DiscoveryRequests / DiscoveryBudget are the run's request count against
+	// the server's politeness budget — every request, surface included.
+	DiscoveryRequests int `json:"discovery_requests,omitempty"`
+	DiscoveryBudget   int `json:"discovery_budget,omitempty"`
 }
+
+// Meta-gated sub-tiers of the ok tier.
+const (
+	MetaGatedExpanded   = "meta_gated_expanded"
+	MetaGatedPartial    = "meta_gated_partial"
+	MetaGatedUnexpanded = "meta_gated_unexpanded"
+)
 
 // DiscoverRecord is the stored outcome of one server/discover attempt. It
 // mirrors discover.Result; the JSON shape is the seam, so the report module
@@ -299,6 +318,16 @@ func fetchOne(root string, srv config.Server, date string) Status {
 		return st
 	}
 
+	// A meta-gated server's run is bounded by R-E's politeness budget, which
+	// counts EVERY request — the surface included — so the one Budget wraps
+	// the whole client. Ordinary servers are not budgeted: their request
+	// pattern is unchanged by this feature.
+	var budget *expand.Budget
+	if srv.Discovery != nil {
+		budget = &expand.Budget{Base: httpClient.Transport, Limit: srv.Discovery.EffectiveBudget()}
+		httpClient = &http.Client{Timeout: perServerTimeout, Transport: budget}
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), perServerTimeout)
 	defer cancel()
 
@@ -334,6 +363,19 @@ func fetchOne(root string, srv config.Server, date string) Status {
 	}
 
 	snap := snapshot.New(srv.Name, srv.URL, date, session.InitializeResult(), tools)
+	if srv.Discovery != nil {
+		// Expansion dials on the same Budget. It never carries a credential:
+		// expand.Run refuses to expand an authed connection before dialling.
+		dial := func(ctx context.Context, endpoint string, headers map[string]string) (*mcp.ClientSession, error) {
+			hc := &http.Client{Timeout: perServerTimeout, Transport: headerTransport{base: budget, headers: headers}}
+			c := mcp.NewClient(&mcp.Implementation{Name: "mcp-drift-watch", Version: "0.1.0"}, nil)
+			return c.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: endpoint, HTTPClient: hc, DisableStandaloneSSE: true}, nil)
+		}
+		res := expand.Run(ctx, srv, session, dial, budget, snapshot.PreviousExpandedNames(root, srv.Name), st.Authed)
+		snap.Expanded = &res
+		st.MetaGated, st.MetaReason = metaTier(res.Completeness), res.Reason
+		st.DiscoveryRequests, st.DiscoveryBudget = res.Requests, res.Budget
+	}
 	if _, err := snap.Write(root); err != nil {
 		// A write failure is ours, not the server's: it says nothing about
 		// reachability, so it does not trigger a discover probe.
@@ -450,4 +492,32 @@ func Summarize(statuses []Status) string {
 	fmt.Fprintf(&b, "server/discover: attempted on %d non-ok servers, answered by %d\n",
 		discoverAttempted, discoverAnswered)
 	return b.String()
+}
+
+// metaTier maps an expansion's completeness onto the ok tier's sub-tier.
+func metaTier(completeness string) string {
+	switch completeness {
+	case expand.Complete:
+		return MetaGatedExpanded
+	case expand.Partial:
+		return MetaGatedPartial
+	}
+	return MetaGatedUnexpanded
+}
+
+// headerTransport adds fixed headers (a connection-time selector) to every
+// request.
+type headerTransport struct {
+	base    http.RoundTripper
+	headers map[string]string
+}
+
+func (t headerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if len(t.headers) > 0 {
+		r = r.Clone(r.Context())
+		for k, v := range t.headers {
+			r.Header.Set(k, v)
+		}
+	}
+	return t.base.RoundTrip(r)
 }

@@ -144,6 +144,18 @@ servers:
     operator: "Sentry"
     kind: api
     status: auth_required
+    # Meta-gated (census 2026-09-17): tools/list returns 9 tools, two of them
+    # meta-tools — search_sentry_tools ("Many Sentry operations are
+    # intentionally not exposed as top-level tools") and the dispatcher
+    # execute_sentry_tool. The only reachable strategy is search_enumerate,
+    # and this server is CREDENTIALED. Idan, 2026-09-17: record it as
+    # meta_gated_unexpanded; no credentials for the watch's expansion. The
+    # surface keeps being snapshotted exactly as before.
+    discovery:
+      strategy: none
+      meta_tools: [search_sentry_tools, execute_sentry_tool]
+      dispatcher: execute_sentry_tool
+      reason: "credentialed: the watch expands only public, unauthenticated servers (Idan, 2026-09-17)"
 
   - name: cloudflare-docs
     url: https://docs.mcp.cloudflare.com/mcp

@@ -94,6 +94,9 @@ type snapFile struct {
 	ListChangedDeclared     bool    `json:"listChangedDeclared"`
 	ToolCount               int     `json:"toolCount"`
 	OutputSchemaCoveragePct float64 `json:"outputSchemaCoveragePct"`
+	// Expanded is the catalog resolved behind discovery meta-tools; nil for
+	// every ordinary server.
+	Expanded *expandedBlock `json:"expanded"`
 }
 
 // snapFileRe matches a snapshot key: a date, optionally followed by a
@@ -137,16 +140,82 @@ func distinctDates(keys []string) int {
 	return len(seen)
 }
 
+// expandedBlock is the part of a snapshot's `expanded` block the classifier
+// reads (mcp-drift-watch internal/expand.Result).
+type expandedBlock struct {
+	Strategy        string            `json:"strategy"`
+	Completeness    string            `json:"completeness"`
+	Reason          string            `json:"reason"`
+	MetaTools       []string          `json:"meta_tools"`
+	Tools           []json.RawMessage `json:"tools"`
+	ConfirmedAbsent []string          `json:"confirmed_absent"`
+}
+
+// complete reports whether a snapshot's catalog is known in full: a plain
+// tools/list answer is, and an expansion is only when it says so. A partial
+// or unexpanded catalog never supports a removal (brief §2.4).
+func (m *snapFile) complete() bool {
+	return m.Expanded == nil || m.Expanded.Completeness == "complete"
+}
+
+// effectiveTools is the catalog a snapshot stands for: the surface as served,
+// plus the expanded domain catalog when there is one (an expanded definition
+// wins over a surface one of the same name). For every ordinary server this
+// is exactly the surface, byte for byte, so its classification cannot move.
+func effectiveTools(b []byte, meta *snapFile) ([]byte, error) {
+	if meta.Expanded == nil || len(meta.Expanded.Tools) == 0 {
+		return b, nil
+	}
+	var surface struct {
+		Tools []json.RawMessage `json:"tools"`
+	}
+	if err := json.Unmarshal(b, &surface); err != nil {
+		return nil, err
+	}
+	byName := map[string]json.RawMessage{}
+	var order []string
+	put := func(raw json.RawMessage) {
+		var n struct {
+			Name string `json:"name"`
+		}
+		if json.Unmarshal(raw, &n) != nil || n.Name == "" {
+			return
+		}
+		if _, ok := byName[n.Name]; !ok {
+			order = append(order, n.Name)
+		}
+		byName[n.Name] = raw
+	}
+	for _, t := range surface.Tools {
+		put(t)
+	}
+	for _, t := range meta.Expanded.Tools {
+		put(t)
+	}
+	sort.Strings(order)
+	out := make([]json.RawMessage, 0, len(order))
+	for _, n := range order {
+		out = append(out, byName[n])
+	}
+	return json.Marshal(map[string]any{"tools": out})
+}
+
 // loadContract reads one snapshot file and normalizes it into a Contract via
 // the collector's loader (contract.ParseToolsList → contract.FromToolsList).
+// For a meta-gated server the contract is the EFFECTIVE catalog (surface ∪
+// expanded) — see effectiveTools.
 func loadContract(root, server, key string) (*contract.Contract, *snapFile, error) {
 	rel := filepath.Join("snapshots", server, key+".json")
-	b, err := os.ReadFile(filepath.Join(root, rel))
+	raw, err := os.ReadFile(filepath.Join(root, rel))
 	if err != nil {
 		return nil, nil, err
 	}
 	var meta snapFile
-	if err := json.Unmarshal(b, &meta); err != nil {
+	if err := json.Unmarshal(raw, &meta); err != nil {
+		return nil, nil, fmt.Errorf("%s: %w", rel, err)
+	}
+	b, err := effectiveTools(raw, &meta)
+	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", rel, err)
 	}
 	tools, err := contract.ParseToolsList(b)
@@ -168,12 +237,12 @@ func classifyServer(root, server string, keys []string, excl exclusions) ([]Line
 	if len(keys) < 2 {
 		return nil, nil
 	}
-	prev, _, err := loadContract(root, server, keys[0])
+	prev, prevMeta, err := loadContract(root, server, keys[0])
 	if err != nil {
 		return nil, err
 	}
 	for i := 1; i < len(keys); i++ {
-		cur, _, err := loadContract(root, server, keys[i])
+		cur, curMeta, err := loadContract(root, server, keys[i])
 		if err != nil {
 			return nil, err
 		}
@@ -188,7 +257,36 @@ func classifyServer(root, server string, keys []string, excl exclusions) ([]Line
 		// an excluded subtree can neither be reported nor take part in a
 		// same-day restore.
 		var all []diff.Change
+		// A catalog that moved behind meta-tools is ONE event, never one
+		// removal per tool no longer listed (R-B). The move is known only
+		// here — the diff sees two tool lists, not how they were obtained —
+		// so it is emitted here, graded by the collector's own table.
+		if prevMeta.Expanded == nil && curMeta.Expanded != nil {
+			all = append(all, diff.Change{
+				Rule:   diff.RuleCatalogMovedBehindMetaTools,
+				Before: map[string]any{"tools_listed": prevMeta.ToolCount},
+				After: map[string]any{"meta_tools": curMeta.Expanded.MetaTools,
+					"strategy": curMeta.Expanded.Strategy, "completeness": curMeta.Expanded.Completeness},
+			})
+			k, sv, rep, _ := diff.Grade(diff.RuleCatalogMovedBehindMetaTools)
+			all[0].Kind, all[0].Severity, all[0].Reported = k, sv, rep
+		}
+		// Removals are reported only between two COMPLETE catalogs, or when an
+		// exact-name lookup confirmed the tool is gone (brief §2.4). Search is
+		// ranked and truncated: a tool missing from a page is not a removed
+		// tool, and an unexpanded meta-gated surface lists no domain tools at
+		// all.
+		bothComplete := prevMeta.complete() && curMeta.complete()
+		confirmed := map[string]bool{}
+		if curMeta.Expanded != nil {
+			for _, n := range curMeta.Expanded.ConfirmedAbsent {
+				confirmed[n] = true
+			}
+		}
 		for _, ch := range diff.Classify(prev, cur) {
+			if ch.Rule == diff.RuleOperationRemoved && !bothComplete && !confirmed[ch.OperationID] {
+				continue
+			}
 			if !excl.drop(server, ch.FieldPath, ch.Reported) {
 				all = append(all, ch)
 			}
@@ -241,7 +339,7 @@ func classifyServer(root, server string, keys []string, excl exclusions) ([]Line
 				Detail:         ch.Detail,
 			})
 		}
-		prev = cur
+		prev, prevMeta = cur, curMeta
 	}
 	return out, nil
 }

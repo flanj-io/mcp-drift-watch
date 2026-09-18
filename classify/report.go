@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime/debug"
 	"sort"
 	"strconv"
@@ -109,6 +110,16 @@ type ServerSummary struct {
 	// ProtocolVersionSource says which evidence decided ProtocolVersion (see
 	// VersionSourceDiscover and friends).
 	ProtocolVersionSource string `json:"protocol_version_source,omitempty"`
+	// CatalogSource is which layer the census counted: "surface" (tools/list
+	// as served) or "expanded" (the catalog behind discovery meta-tools).
+	CatalogSource string `json:"catalog_source,omitempty"`
+	// MetaGated is set for a server with a `discovery:` block in
+	// servers.yaml: meta_gated_expanded | meta_gated_partial |
+	// meta_gated_unexpanded, from its latest snapshot (a configured server not
+	// yet snapshotted with the block reads unexpanded). INTERNAL: never in
+	// summary.json, which the site publishes verbatim; written to
+	// data/internal/meta-gated.json instead (R-E: tracked, not published).
+	MetaGated string `json:"-"`
 }
 
 // reportable reports whether this server belongs in REPORT.md's main table: it
@@ -201,6 +212,12 @@ type Totals struct {
 	// nobody can see is indistinguishable from a silent filter, so the site's
 	// methodology note renders this list verbatim.
 	Exclusions []DeclaredExclusion `json:"exclusions,omitempty"`
+	// MetaGated counts servers by meta-gated sub-tier; MetaGatedCandidates
+	// lists servers the heuristic NOMINATES for a `discovery:` block (never a
+	// reclassification: only config decides, R-E). Both INTERNAL — tracked,
+	// never published.
+	MetaGated           map[string]int `json:"-"`
+	MetaGatedCandidates []Nomination   `json:"-"`
 }
 
 // TierTotals counts the latest run by reachability tier, plus the explicit
@@ -426,6 +443,12 @@ func buildSummary(root string, excl exclusions) (*Summary, error) {
 	if err != nil {
 		return nil, err
 	}
+	gated, err := discoveryServers(root)
+	if err != nil {
+		return nil, err
+	}
+
+	var nominations []Nomination
 
 	// Roster: union of the latest status run and the snapshot directories.
 	rows := map[string]*ServerSummary{}
@@ -522,12 +545,18 @@ func buildSummary(root string, excl exclusions) (*Summary, error) {
 		// one implementation, so the headline number cannot drift away from
 		// the file it claims to describe. checkCoverageAgreement below proves
 		// the two still agree.
-		tools, err := snapshotTools(root, e.Name(), lastKey)
+		tools, source, err := censusTools(root, e.Name(), lastKey)
 		if err != nil {
 			return nil, err
 		}
 		c := censusOfTools(tools)
 		r.Census = &c
+		r.CatalogSource = source
+		if gated[e.Name()] {
+			r.MetaGated = metaTier(meta.Expanded)
+		} else if hits := nominate(root, e.Name(), lastKey); len(hits) > 0 {
+			nominations = append(nominations, Nomination{Server: e.Name(), Tools: hits})
+		}
 	}
 
 	// Rows on both R-A axes, then R-D events. An event is (server, day); its
@@ -599,7 +628,10 @@ func buildSummary(root string, excl exclusions) (*Summary, error) {
 		if r.Census != nil {
 			tot.SchemaCensus.add(*r.Census)
 			tot.CensusServers++
-			if coverageDisagreement(r.Census, r.OutputSchemaCoveragePct) {
+			// The snapshot's own coverage figure describes its SURFACE; a
+			// census over the expanded catalog is a different denominator, so
+			// the two are compared only when they describe the same tools.
+			if r.CatalogSource != CatalogExpanded && coverageDisagreement(r.Census, r.OutputSchemaCoveragePct) {
 				tot.SchemaCensus.CoverageDisagreements++
 			}
 		}
@@ -715,6 +747,16 @@ func buildSummary(root string, excl exclusions) (*Summary, error) {
 	tot.Reported.PairsWithChanges = len(pairs)
 	tot.Reported.SignalEvents = len(signalEvents)
 
+	// Meta-gated servers are counted INTERNALLY (R-E: the share is tracked,
+	// never published — the site does not read these fields).
+	tot.MetaGated = map[string]int{}
+	for _, r := range sum.Servers {
+		if r.MetaGated != "" {
+			tot.MetaGated[r.MetaGated]++
+		}
+	}
+	sort.Slice(nominations, func(i, j int) bool { return nominations[i].Server < nominations[j].Server })
+	tot.MetaGatedCandidates = nominations
 	sum.Totals = tot
 	return sum, nil
 }
@@ -741,7 +783,39 @@ func writeSummary(root string, s *Summary) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(root, "data", "summary.json"), append(b, '\n'), 0o644)
+	if err := os.WriteFile(filepath.Join(root, "data", "summary.json"), append(b, '\n'), 0o644); err != nil {
+		return err
+	}
+	return writeInternal(root, s)
+}
+
+// writeInternal records what R-E says to TRACK but not publish: which servers
+// are meta-gated, at which sub-tier, and which the heuristic nominates. It
+// lives outside summary.json because the site publishes that file verbatim,
+// and a published per-server tier is the forbidden share with the division
+// left to the reader. data/internal/ is never exported.
+func writeInternal(root string, s *Summary) error {
+	servers := map[string]string{}
+	for _, r := range s.Servers {
+		if r.MetaGated != "" {
+			servers[r.Server] = r.MetaGated
+		}
+	}
+	doc := map[string]any{
+		"as_of_date":            s.AsOfDate,
+		"meta_gated":            s.Totals.MetaGated,
+		"meta_gated_servers":    servers,
+		"meta_gated_candidates": s.Totals.MetaGatedCandidates,
+	}
+	b, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(root, "data", "internal")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "meta-gated.json"), append(b, '\n'), 0o644)
 }
 
 func writeReport(root string, s *Summary) error {
@@ -1062,4 +1136,105 @@ func rank(s string) int {
 		return 3
 	}
 	return 0
+}
+
+// Nomination is one server the meta-tool heuristic flags for a human to look
+// at: "possible meta-gated surface, unconfigured" (brief §2.1).
+type Nomination struct {
+	Server string   `json:"server"`
+	Tools  []string `json:"tools"`
+}
+
+// Meta-gated sub-tiers (the fetcher's vocabulary, internal/fetch).
+const (
+	metaGatedExpanded   = "meta_gated_expanded"
+	metaGatedPartial    = "meta_gated_partial"
+	metaGatedUnexpanded = "meta_gated_unexpanded"
+)
+
+func metaTier(x *expandedBlock) string {
+	switch {
+	case x == nil:
+		return metaGatedUnexpanded // configured, not yet snapshotted with the block
+	case x.Completeness == "complete":
+		return metaGatedExpanded
+	case x.Completeness == "partial":
+		return metaGatedPartial
+	}
+	return metaGatedUnexpanded
+}
+
+// discoveryServers reads which servers.yaml entries carry a `discovery:`
+// block. Only the name is decoded; the block's schema belongs to the root
+// module's config package.
+func discoveryServers(root string) (map[string]bool, error) {
+	b, err := os.ReadFile(filepath.Join(root, "servers.yaml"))
+	if os.IsNotExist(err) {
+		return map[string]bool{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var f struct {
+		Servers []struct {
+			Name      string         `yaml:"name"`
+			Discovery map[string]any `yaml:"discovery"`
+		} `yaml:"servers"`
+	}
+	if err := yaml.Unmarshal(b, &f); err != nil {
+		return nil, fmt.Errorf("servers.yaml: %w", err)
+	}
+	out := map[string]bool{}
+	for _, s := range f.Servers {
+		if s.Discovery != nil {
+			out[s.Name] = true
+		}
+	}
+	return out, nil
+}
+
+var (
+	nomSearch   = regexp.MustCompile(`(?i)(search|find|discover|lookup)`)
+	nomToolset  = regexp.MustCompile(`(?i)(toolset|group|categor|capabilit)`)
+	nomAct      = regexp.MustCompile(`(?i)(list|enable|activate)`)
+	nomDescribe = regexp.MustCompile(`(?i)(not exposed as top-level tools|additional tools|more tools|tool catalog)`)
+)
+
+// nominate applies the brief's §2.1 heuristic to a latest surface — a search
+// tool over TOOLS, a toolset switch, a {name, arguments} dispatcher — plus the
+// description phrases a name-only match misses (redpanda-docs'
+// get_more_tools says so only in its description). It NOMINATES; it never
+// reclassifies anything.
+func nominate(root, server, key string) []string {
+	b, err := os.ReadFile(filepath.Join(root, "snapshots", server, key+".json"))
+	if err != nil {
+		return nil
+	}
+	var f struct {
+		Tools []struct {
+			Name        string `json:"name"`
+			Description string `json:"description"`
+			InputSchema struct {
+				Properties map[string]any `json:"properties"`
+			} `json:"inputSchema"`
+		} `json:"tools"`
+	}
+	if json.Unmarshal(b, &f) != nil {
+		return nil
+	}
+	var hits []string
+	for _, t := range f.Tools {
+		_, hasName := t.InputSchema.Properties["name"]
+		_, hasTool := t.InputSchema.Properties["tool"]
+		_, hasArgs := t.InputSchema.Properties["arguments"]
+		switch {
+		case nomSearch.MatchString(t.Name) && strings.Contains(strings.ToLower(t.Name), "tool"),
+			nomToolset.MatchString(t.Name) && nomAct.MatchString(t.Name),
+			(hasName || hasTool) && hasArgs && len(t.InputSchema.Properties) <= 4,
+			nomDescribe.MatchString(t.Description):
+			hits = append(hits, t.Name)
+		}
+	}
+	sort.Strings(hits)
+	return hits
 }

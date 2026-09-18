@@ -27,15 +27,15 @@ type Export struct {
 // pattern rather than listed: a few hundred files, all of the same shape.
 var exports = []Export{
 	{"changes.jsonl", "application/x-ndjson",
-		"The committed record, verbatim: one JSON line per classified change, every class, with before/after fragments."},
+		"The committed record, verbatim: one JSON line per reported finding, with its kind, its severity and before/after fragments."},
 	{"findings.json", "application/json",
-		"The rows this page renders: breaking and wording findings over the reported servers, folded per field per day, with the anchor and the two snapshot keys behind each."},
+		"The rows this page renders: every reported finding over the reported servers, folded per field per day, with the anchor and the two snapshot keys behind each."},
 	{"summary.json", "application/json",
-		"The rollup the page is built from: per-server and total counters, the reported subset, the coverage, reachability and protocol-version census."},
+		"The rollup the page is built from: per-server and total counters, change events, the reported subset, declared exclusions, the coverage, reachability and protocol-version census."},
 	{"servers.json", "application/json",
 		"The servers table as rendered, with each endpoint and, for anonymous servers, the probe command."},
 	{"rules.json", "application/json",
-		"Every classifier rule id, the class it emits, what triggers it and its consequence for a caller."},
+		"Every classifier rule id, its kind and severity, what triggers it and its consequence for a caller."},
 	{"status/", "application/json",
 		"One file per run day: the reachability of every watched server that day, as recorded."},
 	{"snapshots/", "application/json",
@@ -110,10 +110,13 @@ func WriteExports(root, dir string, p *Page) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	for _, name := range []string{"changes.jsonl", "summary.json"} {
-		if err := copyFile(filepath.Join(root, "data", name), filepath.Join(dir, name)); err != nil {
-			return err
-		}
+	if err := copyFile(filepath.Join(root, "data", "changes.jsonl"), filepath.Join(dir, "changes.jsonl")); err != nil {
+		return err
+	}
+	// summary.json carries no internal field (classify writes those to
+	// data/internal/, which is never exported), so it is published verbatim.
+	if err := copyFile(filepath.Join(root, "data", "summary.json"), filepath.Join(dir, "summary.json")); err != nil {
+		return err
 	}
 
 	entries, err := os.ReadDir(filepath.Join(root, "data", "status"))
@@ -124,7 +127,7 @@ func WriteExports(root, dir string, p *Page) error {
 		if e.IsDir() || !statusFile.MatchString(e.Name()) {
 			continue
 		}
-		if err := copyFile(filepath.Join(root, "data", "status", e.Name()), filepath.Join(dir, "status", e.Name())); err != nil {
+		if err := copyPublic(filepath.Join(root, "data", "status", e.Name()), filepath.Join(dir, "status", e.Name())); err != nil {
 			return err
 		}
 	}
@@ -242,4 +245,48 @@ func probeCommand(url string) string {
 		"-H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2025-06-18' " +
 		`--data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' ` +
 		`| sed -n 's/^data: //p; t; /^{/p' | jq '.result.tools[].name'`
+}
+
+// internalKeys are fields the record keeps for us and the site never
+// publishes. R-E (Idan, 2026-09-17): which servers sit behind meta-tools, and
+// how many, is tracked internally and NOT published — a published per-server
+// tier is that share with the division left to the reader.
+var internalKeys = map[string]bool{
+	"meta_gated": true, "meta_gated_candidates": true, "meta_reason": true,
+	"discovery_requests": true, "discovery_budget": true,
+}
+
+// copyPublic copies a JSON file with every internal key removed, at any depth.
+// Everything else is published as recorded.
+func copyPublic(src, dst string) error {
+	b, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	var v any
+	if err := json.Unmarshal(b, &v); err != nil {
+		return fmt.Errorf("%s: %w", src, err)
+	}
+	var strip func(any) any
+	strip = func(x any) any {
+		switch t := x.(type) {
+		case map[string]any:
+			for k := range t {
+				if internalKeys[k] {
+					delete(t, k)
+				} else {
+					t[k] = strip(t[k])
+				}
+			}
+		case []any:
+			for i := range t {
+				t[i] = strip(t[i])
+			}
+		}
+		return x
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	return writeJSON(dst, strip(v))
 }

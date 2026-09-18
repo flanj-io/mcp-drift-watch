@@ -65,7 +65,15 @@ const serversPerPage = 25
 // shape is refused rather than rendered: the failure mode this guards against
 // is a page that silently drops a section because the field it reads moved,
 // which looks exactly like "the number is zero".
-const SupportedSummarySchema = 2
+// Version 3 (2026-09-17) is ruling R-A/R-B/R-D: rows are counted on two
+// independent axes (kind, severity), additive changes are no longer in the
+// record, the unit is the change EVENT, and declared exclusions are listed.
+// A version-2 file is refused too: its changes_by_class cannot be read under
+// the new model without guessing which axis each class belonged to.
+const SupportedSummarySchema = 3
+
+// MinSummarySchema is the oldest shape this renderer will read.
+const MinSummarySchema = 3
 
 // summaryFile mirrors the fields of data/summary.json this package needs. It is
 // a local struct on purpose: importing the classify module would drag the
@@ -89,8 +97,10 @@ type summaryFile struct {
 		ProtocolVersion         string         `json:"protocol_version"`
 		ToolCount               *int           `json:"tool_count"`
 		OutputSchemaCoveragePct *float64       `json:"output_schema_coverage_pct"`
-		ChangesByClass          map[string]int `json:"changes_by_class"`
-		TotalChanges            int            `json:"total_changes"`
+		RowsBySeverity          map[string]int `json:"rows_by_severity"`
+		TotalRows               int            `json:"total_rows"`
+		ChangeEvents            int            `json:"change_events"`
+		EventsBySeverity        map[string]int `json:"events_by_severity"`
 		SchemaCensus            *struct {
 			Tools            int `json:"tools"`
 			WithOutputSchema int `json:"with_output_schema"`
@@ -101,12 +111,16 @@ type summaryFile struct {
 		CalendarDays int `json:"calendar_days"`
 		SnapshotDays int `json:"snapshot_days"`
 		Reported     struct {
-			Servers          int            `json:"servers"`
-			ComparisonPairs  int            `json:"comparison_pairs"`
-			ComparisonDays   int            `json:"comparison_days"`
-			PairsWithChanges int            `json:"pairs_with_changes"`
-			Changes          int            `json:"changes"`
-			ChangesByClass   map[string]int `json:"changes_by_class"`
+			Servers            int            `json:"servers"`
+			ComparisonPairs    int            `json:"comparison_pairs"`
+			ComparisonDays     int            `json:"comparison_days"`
+			PairsWithChanges   int            `json:"pairs_with_changes"`
+			ChangeEvents       int            `json:"change_events"`
+			EventsBySeverity   map[string]int `json:"events_by_severity"`
+			SignalEvents       int            `json:"signal_events"`
+			Rows               int            `json:"rows"`
+			RowsBySeverity     map[string]int `json:"rows_by_severity"`
+			RowsByKindSeverity map[string]int `json:"rows_by_kind_severity"`
 		} `json:"reported"`
 		Candidates struct {
 			Total                       int `json:"total"`
@@ -140,7 +154,18 @@ type summaryFile struct {
 			Unknown   int            `json:"unknown"`
 			Declared  int            `json:"declared"`
 		} `json:"versions"`
+		Exclusions []Exclusion `json:"exclusions"`
 	} `json:"totals"`
+}
+
+// Exclusion is one declared field-path exclusion (servers.yaml
+// exclude_field_paths), published in the method section with its reason.
+// Ruling 2 (2026-09-17): an exclusion nobody can see is indistinguishable from
+// a silent filter, so the page lists every one.
+type Exclusion struct {
+	Server string `json:"server"`
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
 }
 
 // changeLine mirrors one data/changes.jsonl record.
@@ -151,7 +176,8 @@ type changeLine struct {
 	ObservedAt     string `json:"observed_at"`
 	PrevObservedAt string `json:"prev_observed_at"`
 	Server         string `json:"server"`
-	Class          string `json:"class"`
+	Kind           string `json:"kind"`
+	Severity       string `json:"severity"`
 	Rule           string `json:"rule"`
 	Tool           string `json:"tool"`
 	FieldPath      string `json:"field_path"`
@@ -162,11 +188,15 @@ type changeLine struct {
 // Finding is one rendered row of the feed. Before/After are pre-rendered as
 // compact JSON so the template never has to format an `any`.
 type Finding struct {
-	Date, PrevDate, Server, Class, Rule, Tool, FieldPath string
-	// Severity mirrors the collector's own mapping for a definition change
-	// (internal/drift.definitionChangeFinding): BREAKING -> breaking,
-	// DESCRIPTION -> warning, NON_BREAKING -> info. Same vocabulary as the
-	// local store, so the page and the product agree on what is serious.
+	Date, PrevDate, Server, Rule, Tool, FieldPath string
+	// ChangeKind is WHAT moved (wording | input | output | catalog) and
+	// Severity HOW MUCH it matters (breaking | warning | info) — the two
+	// separate fields of ruling R-A, rendered as two separate labels. The
+	// severity is the classifier's, lower-cased to the collector store's
+	// vocabulary so the page and the product agree on what is serious. (Kind,
+	// below, is the servers.yaml kind of the SERVER — docs, api, hub — and is
+	// a different thing.)
+	ChangeKind    string
 	Severity      string
 	Before, After string
 	// DescDiff is the word-level diff of a description change; nil otherwise.
@@ -217,11 +247,6 @@ type Finding struct {
 	// Flap is set when the value returned to a shape the field had on an
 	// earlier day; nil otherwise.
 	Flap *Flap
-	// Twin is the path of the same-typed property that was added (for a
-	// removal) or removed (for an addition) on the same tool and day under a
-	// normalised name — a rename read across two classified rows. TwinKind is
-	// "added" or "removed"; both are "" when there is no twin.
-	Twin, TwinKind string
 	// JSONLines is the row's classifier lines exactly as recorded, newline
 	// separated, for the copy affordance.
 	JSONLines string
@@ -285,22 +310,49 @@ const (
 	SeverityInfo     = "info"
 )
 
-// severityFor maps a classifier class onto the store's severity.
-func severityFor(class string) string {
-	switch class {
+// severityFor maps the classifier's severity (R-B's upper-case INFO /
+// WARNING / BREAKING) onto the store's lower-case vocabulary. An unknown or
+// empty severity maps to "" — never to a default — so reportable refuses it
+// instead of the page quietly publishing a row nobody graded.
+func severityFor(sev string) string {
+	switch sev {
 	case "BREAKING":
 		return SeverityBreaking
-	case "DESCRIPTION":
+	case "WARNING":
 		return SeverityWarning
+	case "INFO":
+		return SeverityInfo
 	}
-	return SeverityInfo
+	return ""
 }
 
-// reportable reports whether a finding belongs on the page. NON_BREAKING is
-// excluded by design: a hub adding tools to its list is expected behaviour and
-// swamps everything that is not. The count of what was excluded is still shown.
-func reportable(class string) bool {
-	return severityFor(class) != SeverityInfo
+// sevRank orders the store's severities; "" ranks lowest.
+func sevRank(s string) int {
+	switch s {
+	case SeverityInfo:
+		return 1
+	case SeverityWarning:
+		return 2
+	case SeverityBreaking:
+		return 3
+	}
+	return 0
+}
+
+// reportable reports whether a line belongs on the page: it carries a ruled
+// severity. Since ruling R-B the record holds ONLY reported findings — a new
+// tool, a new optional param, a widened input or a newly declared output
+// schema never reaches changes.jsonl — so every line with a severity is shown,
+// INFO included. INFO rows matter here: Neon's 86 renamed parameters are INFO,
+// and they are the story of the largest event in the window.
+func reportable(sev string) bool {
+	return severityFor(sev) != ""
+}
+
+// isSignal reports whether a row counts toward the headline rate: WARNING or
+// BREAKING (R-D). INFO rows are shown but never make a day count.
+func isSignal(sev string) bool {
+	return sev == SeverityWarning || sev == SeverityBreaking
 }
 
 type ServerRow struct {
@@ -322,19 +374,16 @@ type ServerRow struct {
 	// how many of them declare an outputSchema.
 	Tools                int
 	CoverageN, CoverageD int
-	// Events, RowsBreaking and RowsWording are counted over the page's row
-	// set, so the table agrees with the events list and the tiles.
-	Events, RowsBreaking, RowsWording int
+	// Events and EventsBreaking / EventsWarning / EventsInfo (each event under
+	// its HIGHEST severity) and Rows are counted over the page's row set, so
+	// the table agrees with the events list and the tiles.
+	Events, EventsBreaking, EventsWarning, EventsInfo, Rows int
 	// ComparisonPairs counts observation transitions; ComparisonDays counts
 	// the DAYS that carried a comparison. They differ only where a day was
 	// re-observed, and the table shows days because the headline rate is
 	// measured over days.
 	ComparisonPairs int
 	ComparisonDays  int
-	Breaking        int
-	NonBreaking     int
-	Description     int
-	TotalChanges    int
 	Coverage        string
 	ProtocolVersion string
 }
@@ -342,20 +391,13 @@ type ServerRow struct {
 type RuleCount struct {
 	Rule  string
 	Count int
-	Class string
-	Pct   float64 // share of all findings, for the distribution bar
+	// Kind and Severity are the rule's two R-A fields, as the record carries
+	// them.
+	Kind, Severity string
+	Pct            float64 // share of all findings, for the distribution bar
 	// Consequence is the rule's one-sentence consequence for a caller, or
 	// "" for an id the page's table does not know.
 	Consequence string
-}
-
-// Concentration names the server responsible for the largest share of
-// findings. A young dataset is usually dominated by one noisy server, and a
-// headline rate that hides this is misleading — so the page states it.
-type Concentration struct {
-	Server   string
-	Findings int
-	Pct      string
 }
 
 type ReportedTotals struct {
@@ -368,10 +410,6 @@ type ReportedTotals struct {
 	ComparisonPairs  int
 	ComparisonDays   int
 	PairsWithChanges int
-	Changes          int
-	Breaking         int
-	NonBreaking      int
-	Description      int
 }
 
 type Candidates struct {
@@ -419,10 +457,10 @@ type SplitRate struct {
 	Vendor, LongTail TierRate
 }
 
-// TierRate is signal days over comparison days for one tier.
+// TierRate is signal events over comparison days for one tier.
 type TierRate struct {
-	Servers, SignalDays, ComparisonDays int
-	Pct                                 string
+	Servers, SignalEvents, ComparisonDays int
+	Pct                                   string
 }
 
 // KindCount is how many reported servers are of one kind.
@@ -440,8 +478,8 @@ var kindLabels = map[string]string{
 }
 
 // splitRate computes the headline statistic over each tier's servers.
-// signalDays is the row set's (server|date) set.
-func splitRate(servers []ServerRow, signalDays map[string]bool) SplitRate {
+// signalEvents is the (server|date) set of WARNING-or-BREAKING events.
+func splitRate(servers []ServerRow, signalEvents map[string]bool) SplitRate {
 	var out SplitRate
 	tier := map[string]string{}
 	for _, s := range servers {
@@ -453,16 +491,16 @@ func splitRate(servers []ServerRow, signalDays map[string]bool) SplitRate {
 		r.ComparisonDays += s.ComparisonDays
 		tier[s.Server] = s.Tier
 	}
-	for key := range signalDays {
+	for key := range signalEvents {
 		srv := key[:strings.IndexByte(key, '|')]
 		if tier[srv] == config.TierVendor {
-			out.Vendor.SignalDays++
+			out.Vendor.SignalEvents++
 		} else {
-			out.LongTail.SignalDays++
+			out.LongTail.SignalEvents++
 		}
 	}
-	out.Vendor.Pct = sharePct(out.Vendor.SignalDays, out.Vendor.ComparisonDays)
-	out.LongTail.Pct = sharePct(out.LongTail.SignalDays, out.LongTail.ComparisonDays)
+	out.Vendor.Pct = sharePct(out.Vendor.SignalEvents, out.Vendor.ComparisonDays)
+	out.LongTail.Pct = sharePct(out.LongTail.SignalEvents, out.LongTail.ComparisonDays)
 	return out
 }
 
@@ -485,6 +523,17 @@ func kindCounts(servers []ServerRow) []KindCount {
 	}
 	return out
 }
+
+// KindSeverityRow is one kind's row of the kind x severity matrix.
+type KindSeverityRow struct {
+	Kind                    string
+	Breaking, Warning, Info int
+	Total                   int
+}
+
+// kindOrder is the matrix's fixed row order. value and observed_failure are
+// collector-only kinds (they need observed responses) and never appear here.
+var kindOrder = []string{"catalog", "input", "output", "wording"}
 
 // VersionRow is one protocol revision in the census.
 type VersionRow struct {
@@ -510,44 +559,49 @@ type Page struct {
 	VendorServers     int
 	LongTailServers   int
 	// Everything below the line is derived from ONE row set — the folded
-	// breaking-or-wording findings over the reported servers — so the tiles,
-	// the tab count, the rule bar and the concentration caveat cannot disagree
-	// with each other or with the feed.
+	// reported findings over the reported servers — so the tiles, the tab
+	// count and the rule bar cannot disagree with each other or with the feed.
 	Findings      []Finding
 	FindingsShown int
 	FindingsTotal int
 	// FindingsCapped is set when the feed cap truncated what is SHOWN; the
 	// page then says so rather than letting the pager imply completeness.
 	FindingsCapped bool
-	// Breaking and Wording count rows by severity — the two tiles.
-	Breaking int
-	Wording  int
+	// RowsBreaking / RowsWarning / RowsInfo count ROWS by severity — detail,
+	// never the headline.
+	RowsBreaking, RowsWarning, RowsInfo int
+	// EventsBreaking / EventsWarning / EventsInfo partition the change events
+	// by each event's HIGHEST severity (R-D). EventsBreaking is the tile a
+	// reader reads as "how often did something break", shown plainly however
+	// small it is.
+	EventsBreaking, EventsWarning, EventsInfo int
+	// KindSeverity is the rows-by-kind-by-severity matrix, the detail table
+	// under the headline: kind and severity are separate axes (R-A), so the
+	// table has one row per kind and one column per severity.
+	KindSeverity []KindSeverityRow
+	// Exclusions lists every declared field-path exclusion with its reason,
+	// from data/summary.json, for the method section.
+	Exclusions []Exclusion
 	// FindingsPerPage and ServersPerPage are the client-side page sizes.
 	FindingsPerPage int
 	ServersPerPage  int
 	Rules           []RuleCount
-	Concentration   Concentration
 	// ComparisonsCollapsed is how many extra observations were folded into
 	// same-day rows (a flap contributes one). Stated on the page, never hidden.
 	ComparisonsCollapsed int
-	// SignalDays is how many server-days carried a breaking or wording change:
-	// the numerator of the headline rate. Its denominator is
-	// Reported.ComparisonDays, and the page prints exactly that pair.
-	SignalDays int
-	// Additive is how many additive (NON_BREAKING) lines the record holds —
-	// what the page deliberately leaves out, counted the way a reader would
-	// count them in data/changes.jsonl. AdditiveFolded is how many of those are
-	// nevertheless visible, as the return leg of a row that is shown.
-	Additive       int
-	AdditiveFolded int
-	// PairsChangedPct is SignalDays over Reported.ComparisonDays, in percent —
-	// the statistic that survives a lopsided dataset, unlike a mean per pair.
+	// SignalEvents is how many change events carried a WARNING or BREAKING
+	// finding: the numerator of the headline rate. Its denominator is
+	// Reported.ComparisonDays, and the page prints exactly that pair. Build
+	// refuses to render when it disagrees with data/summary.json.
+	SignalEvents int
+	// RatePct is SignalEvents over Reported.ComparisonDays, in percent — the
+	// statistic that survives a lopsided dataset, unlike a mean per pair.
 	// "—" when there is no denominator.
-	PairsChangedPct string
+	RatePct string
 	// NoRateYet is set when the reported set has no comparison days at all.
 	NoRateYet bool
 	// Events is the row set grouped per (server, day), newest first; Lead is
-	// the largest of them, chosen by the data (rows, then breaking rows, then
+	// the largest of them, chosen by the data (rows, then severity, then
 	// recency), or nil when there are no rows.
 	Events        []Event
 	EventsTotal   int
@@ -619,19 +673,32 @@ func (p *Page) JSONLD() (template.JS, error) {
 	// A coverage percentage that travels without one is the exact claim this
 	// dataset would be picked apart for, and structured data is precisely the
 	// form in which a number travels away from its caveats.
+	// The unit is the CHANGE EVENT — one server on one day with at least one
+	// reported finding (R-D). Rows are detail under it and are not published
+	// here, because a row count lets one server's one release masquerade as a
+	// trend.
 	measured := []any{
-		map[string]any{"@type": "PropertyValue", "name": "breaking changes",
-			"description": "Contract changes that can break a caller already in production.",
-			"value":       p.Breaking},
-		map[string]any{"@type": "PropertyValue", "name": "wording changes",
-			"description": "Changes to the tool description an agent reads when choosing a tool.",
-			"value":       p.Wording},
-		map[string]any{"@type": "PropertyValue", "name": "share of server-days changed",
-			"description": "Share of comparison days carrying a breaking or wording change, in percent.",
-			"value":       p.PairsChangedPct},
+		map[string]any{"@type": "PropertyValue", "name": "share of comparison days with a WARNING-or-BREAKING change event",
+			"description": "Change events carrying at least one WARNING or BREAKING finding, over comparison days, in percent.",
+			"value":       p.RatePct},
+		map[string]any{"@type": "PropertyValue", "name": "WARNING-or-BREAKING change events",
+			"description": "Numerator of the share above: server-days carrying at least one WARNING or BREAKING finding.",
+			"value":       p.SignalEvents},
 		map[string]any{"@type": "PropertyValue", "name": "comparison days",
 			"description": "Denominator of the share above: server-days with a previous observation to compare against.",
 			"value":       p.Reported.ComparisonDays},
+		map[string]any{"@type": "PropertyValue", "name": "change events",
+			"description": "Server-days carrying at least one reported finding, of any severity.",
+			"value":       p.EventsTotal},
+		map[string]any{"@type": "PropertyValue", "name": "BREAKING change events",
+			"description": "Change events whose highest finding is BREAKING: a tool removed, or a declared output field removed, renamed or retyped.",
+			"value":       p.EventsBreaking},
+		map[string]any{"@type": "PropertyValue", "name": "WARNING change events",
+			"description": "Change events whose highest finding is WARNING: a new required parameter, a reworded description, a new output enum value.",
+			"value":       p.EventsWarning},
+		map[string]any{"@type": "PropertyValue", "name": "INFO change events",
+			"description": "Change events whose highest finding is INFO: an input parameter renamed, narrowed or removed.",
+			"value":       p.EventsInfo},
 	}
 	if p.Coverage.Tools > 0 {
 		measured = append(measured,
@@ -723,6 +790,10 @@ func Build(root string) (*Page, error) {
 		return nil, fmt.Errorf("data/summary.json: schema_version %d is newer than this renderer supports (%d) — rebuild cmd/site",
 			sum.SchemaVersion, SupportedSummarySchema)
 	}
+	if sum.SchemaVersion < MinSummarySchema {
+		return nil, fmt.Errorf("data/summary.json: schema_version %d is older than this renderer reads (%d) — re-run classify",
+			sum.SchemaVersion, MinSummarySchema)
+	}
 	changes, err := readChanges(root)
 	if err != nil {
 		return nil, err
@@ -786,11 +857,9 @@ func Build(root string) (*Page, error) {
 	p.Reported = ReportedTotals{
 		Servers: r.Servers, ComparisonPairs: r.ComparisonPairs,
 		ComparisonDays:   r.ComparisonDays,
-		PairsWithChanges: r.PairsWithChanges, Changes: r.Changes,
-		Breaking:    r.ChangesByClass["BREAKING"],
-		NonBreaking: r.ChangesByClass["NON_BREAKING"],
-		Description: r.ChangesByClass["DESCRIPTION"],
+		PairsWithChanges: r.PairsWithChanges,
 	}
+	p.Exclusions = sum.Totals.Exclusions
 	c := sum.Totals.Candidates
 	p.Candidates = Candidates{c.Total, c.Reachable, c.AuthRequired, c.Dead, c.SnapshottingWithCredentials}
 
@@ -826,11 +895,8 @@ func Build(root string) (*Page, error) {
 			Server: s.Server, URL: s.URL, Tier: m.Tier, Operator: m.Operator, Kind: m.Kind,
 			Authed: s.Authed, Probe: probe,
 			DaysObserved: s.DaysObserved, ComparisonPairs: s.ComparisonPairs,
-			ComparisonDays: days,
-			Breaking:       s.ChangesByClass["BREAKING"],
-			NonBreaking:    s.ChangesByClass["NON_BREAKING"],
-			Description:    s.ChangesByClass["DESCRIPTION"],
-			TotalChanges:   s.TotalChanges, Coverage: cov,
+			ComparisonDays:  days,
+			Coverage:        cov,
 			ProtocolVersion: s.ProtocolVersion,
 		}
 		if s.ToolCount != nil {
@@ -855,8 +921,8 @@ func Build(root string) (*Page, error) {
 
 	// ---- the one row set ----------------------------------------------------
 	// Everything the page counts is derived from here: the reported servers'
-	// breaking and wording lines, folded so that several observations of the
-	// same field on the same day are one row. Filtering by reported server
+	// reported findings, folded so that several observations of the same
+	// field on the same day are one row. Filtering by reported server
 	// first matters — a server that refused the latest run still has history
 	// in the record, and a row from it would otherwise reach the feed while
 	// its server is absent from the table.
@@ -867,25 +933,34 @@ func Build(root string) (*Page, error) {
 	}
 	var signal []changeLine
 	for _, l := range changes {
-		if reportable(l.Class) && reportedServer[l.Server] {
+		if reportable(l.Severity) && reportedServer[l.Server] {
 			signal = append(signal, l)
 		}
 	}
 
-	// The rate is over SERVER-DAYS that carried signal, not over comparisons.
-	// Keying the numerator on (server, day) and the denominator on comparison
-	// days makes the headline independent of cadence: fetching more often buys
-	// resolution, and cannot move the number by itself. Signal is breaking or
-	// wording changes only — additive churn is not what breaks an agent.
+	// The rate is over change EVENTS (server, day) that carried a WARNING or
+	// BREAKING finding, over comparison days (R-D). Keying the numerator on
+	// (server, day) makes the headline independent of cadence: fetching more
+	// often buys resolution, and cannot move the number by itself. INFO rows
+	// are shown but never make a day count.
 	days := map[string]bool{}
 	for _, l := range signal {
-		days[l.Server+"|"+l.Date] = true
+		if isSignal(severityFor(l.Severity)) {
+			days[l.Server+"|"+l.Date] = true
+		}
 	}
-	p.SignalDays = len(days)
+	p.SignalEvents = len(days)
+	// The page and data/summary.json are computed by two programs from the
+	// same record. They MUST agree, and a page that disagrees with the file it
+	// cites is worse than no page — so a mismatch refuses to render.
+	if p.SignalEvents != r.SignalEvents {
+		return nil, fmt.Errorf("page counts %d WARNING-or-BREAKING events but data/summary.json says %d — refusing to publish two numbers",
+			p.SignalEvents, r.SignalEvents)
+	}
 	if p.NoRateYet {
-		p.PairsChangedPct = "—"
+		p.RatePct = "—"
 	} else {
-		p.PairsChangedPct = trimFloat(round2(100 * float64(p.SignalDays) / float64(p.Reported.ComparisonDays)))
+		p.RatePct = trimFloat(round2(100 * float64(p.SignalEvents) / float64(p.Reported.ComparisonDays)))
 	}
 
 	// Findings feed, newest first, file order preserved within a date.
@@ -896,10 +971,11 @@ func Build(root string) (*Page, error) {
 	// several: a server that changed and changed back within a day flapped
 	// once. The record keeps every comparison — only the presentation folds
 	// them — so the feed states what happened without double-counting it.
-	// Grouped over EVERY change, not just the reported ones: a field that goes
-	// away and comes back returns via an ADDITIVE step, which is filtered out
-	// of the feed. Grouping only the reported half would show the breakage and
-	// silently drop the recovery — the opposite of the honest reading.
+	// Grouped over every line of the record. Since R-B the record holds only
+	// reported findings, so a field that goes away and returns via an ADDITIVE
+	// step shows the departure without the return: the return was never
+	// classified as a finding. markFlaps still catches a value that moved back
+	// through a reported change.
 	groups := map[rowKey][]changeLine{}
 	for _, l := range changes {
 		k := keyOf(l)
@@ -956,16 +1032,8 @@ func Build(root string) (*Page, error) {
 	// Change events: one per (server, day), newest first; the largest is the
 	// lead. Built over the SHOWN rows so an anchor inside an event always
 	// resolves to a rendered row.
-	// The day's additive property additions, for pairing a removed property
-	// with an optional twin the page does not otherwise show.
-	additive := map[string][]changeLine{}
-	for _, l := range changes {
-		if l.Rule == "input-optional-property-added" && reportedServer[l.Server] {
-			additive[l.Server+"|"+l.Date] = append(additive[l.Server+"|"+l.Date], l)
-		}
-	}
 	var lead int
-	p.Events, lead = buildEvents(p.Findings, seed, additive)
+	p.Events, lead = buildEvents(p.Findings, seed)
 	p.EventsTotal = len(p.Events)
 	p.EventsPerPage = eventsPerPage
 	if lead >= 0 {
@@ -988,10 +1056,64 @@ func Build(root string) (*Page, error) {
 		perServer[p.Servers[i].Server] = &p.Servers[i]
 	}
 	for _, e := range p.Events {
+		switch e.Highest {
+		case SeverityBreaking:
+			p.EventsBreaking++
+		case SeverityWarning:
+			p.EventsWarning++
+		case SeverityInfo:
+			p.EventsInfo++
+		}
 		if row := perServer[e.Server]; row != nil {
 			row.Events++
-			row.RowsBreaking += e.Breaking
-			row.RowsWording += e.Wording
+			row.Rows += len(e.Rows)
+			switch e.Highest {
+			case SeverityBreaking:
+				row.EventsBreaking++
+			case SeverityWarning:
+				row.EventsWarning++
+			case SeverityInfo:
+				row.EventsInfo++
+			}
+		}
+	}
+	// Every published count must equal the one in data/summary.json, which
+	// the classifier computed independently from the same record. Only
+	// checkable while the feed is uncapped: a capped feed builds its events
+	// over the rows it SHOWS, and says so.
+	if !p.FindingsCapped {
+		want := map[string]int{
+			"change events":   r.ChangeEvents,
+			"BREAKING events": r.EventsBySeverity["BREAKING"],
+			"WARNING events":  r.EventsBySeverity["WARNING"],
+			"INFO events":     r.EventsBySeverity["INFO"],
+			"reported rows":   r.Rows,
+			"BREAKING rows":   r.RowsBySeverity["BREAKING"],
+			"WARNING rows":    r.RowsBySeverity["WARNING"],
+			"INFO rows":       r.RowsBySeverity["INFO"],
+		}
+		// Rows are counted from the raw lines, not the folded rows: a folded
+		// row takes its highest line's severity, and the summary counts every
+		// line under its own.
+		rowsBy := map[string]int{}
+		for _, l := range signal {
+			rowsBy[severityFor(l.Severity)]++
+		}
+		got := map[string]int{
+			"change events":   p.EventsTotal,
+			"BREAKING events": p.EventsBreaking,
+			"WARNING events":  p.EventsWarning,
+			"INFO events":     p.EventsInfo,
+			"reported rows":   rowsBy[SeverityBreaking] + rowsBy[SeverityWarning] + rowsBy[SeverityInfo],
+			"BREAKING rows":   rowsBy[SeverityBreaking],
+			"WARNING rows":    rowsBy[SeverityWarning],
+			"INFO rows":       rowsBy[SeverityInfo],
+		}
+		for _, k := range []string{"change events", "BREAKING events", "WARNING events", "INFO events",
+			"reported rows", "BREAKING rows", "WARNING rows", "INFO rows"} {
+			if got[k] != want[k] {
+				return nil, fmt.Errorf("page counts %d %s but data/summary.json says %d — refusing to publish two numbers", got[k], k, want[k])
+			}
 		}
 	}
 	sort.SliceStable(p.Servers, func(i, j int) bool {
@@ -999,8 +1121,8 @@ func Build(root string) (*Page, error) {
 		if a.Events != b.Events {
 			return a.Events > b.Events
 		}
-		if a.RowsBreaking != b.RowsBreaking {
-			return a.RowsBreaking > b.RowsBreaking
+		if a.EventsBreaking != b.EventsBreaking {
+			return a.EventsBreaking > b.EventsBreaking
 		}
 		return a.Server < b.Server
 	})
@@ -1016,42 +1138,59 @@ func Build(root string) (*Page, error) {
 	p.Split = splitRate(p.Servers, days)
 	p.Kinds = kindCounts(p.Servers)
 
-	// The tiles, the rule bar and the concentration caveat all count ROWS from
-	// the same set as the feed and its tab — one unit, one number.
-	ruleCount, ruleClass, byServer := map[string]int{}, map[string]string{}, map[string]int{}
+	// The row-level detail — severity counts, the kind x severity matrix and
+	// the rule bar — counts ROWS from the same set as the feed and its tab.
+	// There is deliberately NO per-server concentration figure: ruling 2
+	// (2026-09-17) keeps it off the page, and after the apify exclusion there
+	// is no concentration to report (one server with two BREAKING events, five
+	// with one each).
+	ruleCount, ruleKind, ruleSev := map[string]int{}, map[string]string{}, map[string]string{}
+	ks := map[string]*KindSeverityRow{}
+	for _, k := range kindOrder {
+		ks[k] = &KindSeverityRow{Kind: k}
+	}
+	// Row counts and the matrix count LINES of the record, each under its own
+	// kind and severity — the unit data/summary.json counts — not folded rows,
+	// which take their highest line's severity and would disagree with the file
+	// the page cites whenever two lines fold.
+	for _, l := range signal {
+		sev := severityFor(l.Severity)
+		row := ks[l.Kind]
+		if row == nil {
+			row = &KindSeverityRow{Kind: l.Kind}
+			ks[l.Kind] = row
+		}
+		switch sev {
+		case SeverityBreaking:
+			p.RowsBreaking++
+			row.Breaking++
+		case SeverityWarning:
+			p.RowsWarning++
+			row.Warning++
+		case SeverityInfo:
+			p.RowsInfo++
+			row.Info++
+		}
+		row.Total++
+	}
 	for i := range all {
 		f := &all[i]
-		switch f.Severity {
-		case SeverityBreaking:
-			p.Breaking++
-		case SeverityWarning:
-			p.Wording++
-		}
 		ruleCount[f.Rule]++
-		ruleClass[f.Rule] = f.Class
-		byServer[f.Server]++
+		ruleKind[f.Rule], ruleSev[f.Rule] = f.ChangeKind, f.Severity
 	}
-	// Additive churn is excluded from the feed. The count stated is the
-	// record's own — every NON_BREAKING line, the number a reader gets by
-	// counting data/changes.jsonl — and the ones that are visible anyway, as
-	// the return leg of a shown row, are stated beside it rather than
-	// subtracted in silence.
-	for _, l := range changes {
-		if reportable(l.Class) {
-			continue
-		}
-		p.Additive++
-		if rows[keyOf(l)] {
-			p.AdditiveFolded++
+	for _, k := range kindOrder {
+		if ks[k].Total > 0 {
+			p.KindSeverity = append(p.KindSeverity, *ks[k])
 		}
 	}
+	_ = rows
 
 	for rule, n := range ruleCount {
 		pct := 0.0
 		if p.FindingsTotal > 0 {
 			pct = round2(100 * float64(n) / float64(p.FindingsTotal))
 		}
-		rc := RuleCount{Rule: rule, Count: n, Class: ruleClass[rule], Pct: pct}
+		rc := RuleCount{Rule: rule, Count: n, Kind: ruleKind[rule], Severity: ruleSev[rule], Pct: pct}
 		if r, ok := ruleByID(rule); ok {
 			rc.Consequence = r.Consequence
 		}
@@ -1066,17 +1205,6 @@ func Build(root string) (*Page, error) {
 	// The rule filter offers every rule present, most frequent first.
 	for _, r := range p.Rules {
 		p.RuleOptions = append(p.RuleOptions, r.Rule)
-	}
-
-	for srv, n := range byServer {
-		if n > p.Concentration.Findings || (n == p.Concentration.Findings && srv < p.Concentration.Server) {
-			p.Concentration = Concentration{Server: srv, Findings: n}
-		}
-	}
-	if p.Concentration.Findings > 0 {
-		p.Concentration.Pct = trimFloat(round2(100 * float64(p.Concentration.Findings) / float64(p.FindingsTotal)))
-	} else {
-		p.Concentration = Concentration{}
 	}
 	return p, nil
 }
@@ -1107,8 +1235,7 @@ func readChanges(root string) ([]changeLine, error) {
 }
 
 // foldRow turns the classifier lines sharing one rowKey into one rendered row.
-// g is every line for that key, of every class: the additive return leg of a
-// flap belongs to the row even though it would never be shown on its own.
+// g is every line for that key, at every severity.
 func foldRow(k rowKey, g []changeLine) Finding {
 	// Within a day, order by observation so the sequence reads forwards.
 	sort.SliceStable(g, func(i, j int) bool { return g[i].obsKey() < g[j].obsKey() })
@@ -1124,8 +1251,8 @@ func foldRow(k rowKey, g []changeLine) Finding {
 	}
 
 	f := Finding{
-		Date: last.Date, PrevDate: first.PrevDate, Server: k.server, Class: last.Class,
-		Severity: severityFor(last.Class),
+		Date: last.Date, PrevDate: first.PrevDate, Server: k.server, ChangeKind: last.Kind,
+		Severity: severityFor(last.Severity),
 		Rule:     last.Rule, Tool: k.tool, FieldPath: k.path,
 		Before: fragment(first.Before), After: fragment(last.After),
 		BeforeValue: first.Before, AfterValue: last.After,
@@ -1136,12 +1263,12 @@ func foldRow(k rowKey, g []changeLine) Finding {
 	f.Snapshot = "snapshots/" + k.server + "/" + f.Key + ".json"
 	f.PrevSnapshot = "snapshots/" + k.server + "/" + f.PrevKey + ".json"
 	if len(g) > 1 {
-		// A breaking step anywhere in the day sets the row's severity: a
-		// field that was briefly incompatible broke callers while it was.
+		// The HIGHEST step anywhere in the day sets the row's severity (and
+		// its kind and rule go with it): a field that was briefly incompatible
+		// broke callers while it was.
 		for _, l := range g {
-			if severityFor(l.Class) == SeverityBreaking {
-				f.Severity, f.Class, f.Rule = SeverityBreaking, l.Class, l.Rule
-				break
+			if sv := severityFor(l.Severity); sevRank(sv) > sevRank(f.Severity) {
+				f.Severity, f.ChangeKind, f.Rule = sv, l.Kind, l.Rule
 			}
 		}
 	}

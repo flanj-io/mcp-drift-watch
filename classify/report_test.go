@@ -238,7 +238,12 @@ func TestReportMixedRoster(t *testing.T) {
 		{server: "delta", status: "unreachable", detail: "timeout after 1m30s"},
 	})
 
-	// alpha: 3 days, one added tool on day 2 → exactly one NON_BREAKING change.
+	// alpha: 3 days, one added tool on day 2. Under R-B an added tool is
+	// ADDITIVE and not reported at all, so alpha's history yields zero
+	// findings and zero change events while keeping its two comparison pairs.
+	// That combination is the assertion: the denominator survives even when
+	// the numerator is empty, so a quiet server dilutes the rate instead of
+	// disappearing from it.
 	writeSnapshot(t, root, "alpha", "2026-08-25", []map[string]any{tool("one")})
 	writeSnapshot(t, root, "alpha", "2026-08-26", []map[string]any{tool("one"), tool("two")})
 	writeSnapshot(t, root, "alpha", "2026-08-27", []map[string]any{tool("one"), tool("two")})
@@ -257,14 +262,14 @@ func TestReportMixedRoster(t *testing.T) {
 	mustNotContain(t, md, "| bravo |", "| delta |")
 
 	mustContain(t, md,
-		"| alpha | 3 | 2 | 0 | 1 | 0 |",
-		"| credit | 2 | 1 | 0 | 0 | 0 |",
-		// 1 additive change over 3 server-days: the published rate (breaking or
-		// wording, per day) is 0 of 3; the all-classes pair share is 1 of 3, and
-		// no mean per server-day is stated anywhere.
-		"**0 of 3 comparison days carried a breaking or wording change (0%)**",
-		"1 of 3 comparison pairs carried a change of any class (33.33%)",
-		"**1 classified changes across 3 server-days compared**",
+		"| alpha | 3 | 2 | 0 | 0 | 0 | 0 | 0 |",
+		"| credit | 2 | 1 | 0 | 0 | 0 | 0 | 0 |",
+		// The only change in the record is additive, so the published rate is
+		// 0 of 3 and there is no row to sit under it. No mean per server-day
+		// is stated anywhere.
+		"**0 of 3 comparison days carried a WARNING-or-BREAKING change event (0%)**",
+		"Of the 0 change events in the record, **0 are BREAKING**, 0 WARNING and 0 INFO",
+		"Underneath them sit 0 reported findings: none.",
 		// Two servers contribute 3 server-days over only 3 calendar days.
 		"Watching since **2026-08-25**, 3 calendar days",
 		"2 of 4 candidate servers refuse unauthenticated `tools/list` (OAuth/401/403). 1 unreachable.",
@@ -277,11 +282,12 @@ func TestReportMixedRoster(t *testing.T) {
 			sum.FirstDate, sum.Totals.CalendarDays)
 	}
 	rep := sum.Totals.Reported
-	if rep.Servers != 2 || rep.ComparisonPairs != 3 || rep.Changes != 1 || rep.PairsWithChanges != 1 {
-		t.Errorf("reported = %+v, want 2 servers / 3 pairs / 1 change / 1 pair-with-changes", rep)
+	if rep.Servers != 2 || rep.ComparisonPairs != 3 || rep.ComparisonDays != 3 {
+		t.Errorf("reported = %+v, want 2 servers / 3 pairs / 3 days", rep)
 	}
-	if rep.SignalDays != 0 {
-		t.Errorf("signal days = %d, want 0 — an additive change is not signal", rep.SignalDays)
+	if rep.Rows != 0 || rep.ChangeEvents != 0 || rep.SignalEvents != 0 || rep.PairsWithChanges != 0 {
+		t.Errorf("an added tool is additive and must produce nothing: rows=%d events=%d signal=%d pairs=%d",
+			rep.Rows, rep.ChangeEvents, rep.SignalEvents, rep.PairsWithChanges)
 	}
 	c := sum.Totals.Candidates
 	if c.Total != 4 || c.AuthRequired != 2 || c.Dead != 1 || c.SnapshottingWithCredentials != 1 {
@@ -308,9 +314,14 @@ func TestReportDropsServerThatWentAuthRequired(t *testing.T) {
 	}
 	mustContain(t, md, "**No drift rate computable yet**")
 	// The history is retained as data even though it is not reported on.
-	if sum.Totals.ComparisonPairs != 1 || sum.Totals.TotalChanges != 1 {
-		t.Errorf("dataset-wide totals lost history: pairs=%d changes=%d",
-			sum.Totals.ComparisonPairs, sum.Totals.TotalChanges)
+	// The history is retained as data — the comparison pair is still counted —
+	// even though the only change in it was additive and so reports nothing.
+	if sum.Totals.ComparisonPairs != 1 {
+		t.Errorf("dataset-wide totals lost history: pairs=%d, want 1", sum.Totals.ComparisonPairs)
+	}
+	if sum.Totals.TotalRows != 0 || sum.Totals.ChangeEvents != 0 {
+		t.Errorf("an added tool is additive: rows=%d events=%d, want 0/0",
+			sum.Totals.TotalRows, sum.Totals.ChangeEvents)
 	}
 	if sum.Totals.Reported.ComparisonPairs != 0 {
 		t.Errorf("reported pairs = %d, want 0", sum.Totals.Reported.ComparisonPairs)

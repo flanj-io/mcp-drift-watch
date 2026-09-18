@@ -41,7 +41,16 @@ import (
 //	                 Absent at daily cadence, which keeps every existing line
 //	                 byte-identical to the schema published before.
 //	server      servers.yaml name == snapshots/<server>/
-//	class       BREAKING | NON_BREAKING | DESCRIPTION (diff.Class)
+//	kind        wording | input | output | catalog (diff.Kind) — WHAT moved
+//	severity    INFO | WARNING | BREAKING (diff.Severity) — HOW MUCH it matters
+//
+//	            The two REPLACE the single `class` field (ruling R-A, Idan
+//	            2026-09-17), which mixed them: "DESCRIPTION" named a kind
+//	            while "BREAKING" named a severity. A kind never implies a
+//	            severity. Consumers that read `class` must move; the field is
+//	            gone rather than kept as a derived alias, because any mapping
+//	            back onto it would have to pick one axis and drop the other,
+//	            which is the bug R-A was issued to end.
 //	rule        the classifier's stable rule id (diff.Rule*)
 //	tool        the operation id (MCP: the tool name; renames: the OLD name)
 //	field_path  dotted path into the schema ("input.currency", "output.amount");
@@ -53,7 +62,8 @@ type Line struct {
 	ObservedAt     string `json:"observed_at,omitempty"`
 	PrevObservedAt string `json:"prev_observed_at,omitempty"`
 	Server         string `json:"server"`
-	Class          string `json:"class"`
+	Kind           string `json:"kind"`
+	Severity       string `json:"severity"`
 	Rule           string `json:"rule"`
 	Tool           string `json:"tool"`
 	FieldPath      string `json:"field_path,omitempty"`
@@ -142,7 +152,7 @@ func loadContract(root, server, key string) (*contract.Contract, *snapFile, erro
 // classifyServer classifies every consecutive observation pair of one server —
 // each snapshot against the one immediately before it, regardless of how many
 // fall on the same day.
-func classifyServer(root, server string, keys []string) ([]Line, error) {
+func classifyServer(root, server string, keys []string, excl exclusions) ([]Line, error) {
 	var out []Line
 	if len(keys) < 2 {
 		return nil, nil
@@ -163,14 +173,29 @@ func classifyServer(root, server string, keys []string) ([]Line, error) {
 		if curDate != keys[i] || prevDate != keys[i-1] {
 			obs, prevObs = keys[i], keys[i-1]
 		}
-		for _, ch := range diff.Classify(prev, cur) {
+		for _, ch := range diff.Reportable(diff.Classify(prev, cur)) {
+			// R-B's additive cells are dropped by Reportable, not filtered
+			// here: a new tool, a new optional param, a widened input and a
+			// newly declared output schema are real changes but not findings,
+			// and they must never reach a published count. They were 1,507 of
+			// the 1,934 rows this file used to carry.
+			if excl.excluded(server, ch.FieldPath) {
+				continue
+			}
+			if ch.Kind == diff.KindWording && diff.TrivialWordingChange(str(ch.Before), str(ch.After)) {
+				// R-B: a diff that is whitespace-, case- or punctuation-only
+				// is not a wording change. One published finding's entire
+				// content was an em dash becoming a hyphen.
+				continue
+			}
 			out = append(out, Line{
 				Date:           curDate,
 				PrevDate:       prevDate,
 				ObservedAt:     obs,
 				PrevObservedAt: prevObs,
 				Server:         server,
-				Class:          string(ch.Class),
+				Kind:           string(ch.Kind),
+				Severity:       string(ch.Severity),
 				Rule:           ch.Rule,
 				Tool:           ch.OperationID,
 				FieldPath:      ch.FieldPath,
@@ -206,13 +231,18 @@ func Run(root string) (*Result, error) {
 	}
 	sort.Strings(servers)
 
+	excl, err := loadExclusions(root)
+	if err != nil {
+		return nil, err
+	}
+
 	var lines []Line
 	for _, s := range servers {
 		keys, err := snapshotKeys(root, s)
 		if err != nil {
 			return nil, err
 		}
-		ls, err := classifyServer(root, s, keys)
+		ls, err := classifyServer(root, s, keys, excl)
 		if err != nil {
 			return nil, err
 		}
@@ -227,11 +257,21 @@ func Run(root string) (*Result, error) {
 		return lines[i].Server < lines[j].Server
 	})
 
+	// R-B's wording cap is applied LAST, because it is the only rule that
+	// spans comparisons: "at most ONE wording finding per tool per day". A day
+	// can hold several observations of one server (an unreachable re-fetch, a
+	// same-day retry), so two edits to one description can arrive as two
+	// separate comparison pairs on the same date. The cap must therefore run
+	// over the whole day's lines in chronological order, which is exactly what
+	// the sort above just produced — the FIRST wording finding for a
+	// (server, date, tool) is kept and any later one that day is dropped.
+	lines = capWordingPerToolPerDay(lines)
+
 	added, removed, err := writeChanges(root, lines)
 	if err != nil {
 		return nil, err
 	}
-	sum, err := buildSummary(root)
+	sum, err := buildSummary(root, excl)
 	if err != nil {
 		return nil, err
 	}
@@ -334,4 +374,41 @@ func readChanges(root string) ([]Line, error) {
 		out = append(out, l)
 	}
 	return out, sc.Err()
+}
+
+// capWordingPerToolPerDay enforces R-B's "at most ONE wording finding per tool
+// per day". Input must already be in chronological order; the first finding
+// for a (server, date, tool) survives and later ones that day are dropped.
+//
+// Two description edits on one day would otherwise read as two days' worth of
+// drift on the published rate for a provider who simply revised their wording
+// twice before lunch.
+func capWordingPerToolPerDay(lines []Line) []Line {
+	type key struct{ server, date, tool string }
+	seen := map[key]bool{}
+	out := make([]Line, 0, len(lines))
+	for _, l := range lines {
+		if l.Kind == string(diff.KindWording) {
+			k := key{l.Server, l.Date, l.Tool}
+			if seen[k] {
+				continue
+			}
+			seen[k] = true
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+// str renders a classifier fragment as the string it was. A description
+// fragment is always a string; anything else compares as its Go rendering,
+// which can never make two different values look equal.
+func str(v any) string {
+	if s, ok := v.(string); ok {
+		return s
+	}
+	if v == nil {
+		return ""
+	}
+	return fmt.Sprintf("%v", v)
 }

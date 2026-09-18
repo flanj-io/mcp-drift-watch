@@ -280,6 +280,33 @@ servers:
     operator: "Apify"
     kind: hub
     status: auth_required
+    # Excluded from classification (Idan, 2026-09-17). EXPLICIT, per server and
+    # per subtree — never a heuristic, and never inferred from how noisy a
+    # subtree looks. The reason is the provider's own words: the subtree's
+    # `description` says, verbatim,
+    #
+    #   "JSON Schema for rows in the dataset at `storages.datasets.default.id`
+    #    — describes row shape only; the rows themselves are NOT returned
+    #    inline in this response. Inferred from this Actor's historical
+    #    successful runs."
+    #
+    # So (a) it is INFERRED from past crawls rather than declared, and (b) the
+    # data it describes is not in this response at all, which means no consumer
+    # of this response can break on it. What moved under it was third-party web
+    # page content re-sampled daily — `jsonLd…@graph.items.articleSection`
+    # flipping string -> array, `logo.height` flipping string -> number.
+    #
+    # It was 1,256 of the dataset's 1,935 rows (64.9%) and, once R-D counts
+    # change EVENTS instead of rows, it would have been 12 of 19 BREAKING
+    # events (63%) — a headline concentration claim that was really a statement
+    # about crawled HTML. Left in, it is a false RED, and "verifiable or
+    # silent" cuts the same way against reds as against greens.
+    #
+    # apify's rows OUTSIDE this subtree are kept and classified normally.
+    # Published in the site's methodology note, per the same ruling.
+    exclude_field_paths:
+      - path: output.storages.datasets.default.itemsSchema
+        reason: "provider declares this subtree inferred from historical runs, and the rows it describes are not in the response"
 
   - name: zoominfo
     url: https://mcp.zoominfo.com/mcp

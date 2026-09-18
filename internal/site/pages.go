@@ -38,12 +38,12 @@ type ServerPage struct {
 	Tools       []ToolRow
 	ToolsKnown  bool
 	SnapshotKey string
-	// Breaking and Wording count this server's rows; Path is the page's
+	// Breaking, Warning and Info count this server's rows by severity; Path is the page's
 	// site-relative path.
-	Breaking, Wording int
-	Path              string
-	Title             string
-	Description       string
+	Breaking, Warning, Info int
+	Path                    string
+	Title                   string
+	Description             string
 }
 
 // RuleExample is the worked example beside a rule in the glossary: the newest
@@ -163,13 +163,14 @@ func ServerPages(root string, p *Page) []ServerPage {
 		touched := map[string]int{}
 		for _, e := range sp.Events {
 			sp.Breaking += e.Breaking
-			sp.Wording += e.Wording
+			sp.Warning += e.Warning
+			sp.Info += e.Info
 			for _, f := range e.Rows {
 				touched[f.Tool]++
 			}
 		}
-		sp.Description = fmt.Sprintf("%s (%s): %d change events, %d breaking and %d wording findings over %d comparison days, with the contracts as served behind every one.",
-			sp.Row.Operator, row.Server, len(sp.Events), sp.Breaking, sp.Wording, row.ComparisonDays)
+		sp.Description = fmt.Sprintf("%s (%s): %d change events over %d comparison days — %d BREAKING, %d WARNING and %d INFO findings — with the contracts as served behind every one.",
+			sp.Row.Operator, row.Server, len(sp.Events), row.ComparisonDays, sp.Breaking, sp.Warning, sp.Info)
 		if key := latestSnapshotKey(root, row.Server); key != "" {
 			sp.SnapshotKey = key
 			sp.Tools, sp.ToolsKnown = inventory(root, row.Server, key, touched)

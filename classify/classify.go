@@ -69,6 +69,17 @@ type Line struct {
 	FieldPath      string `json:"field_path,omitempty"`
 	Before         any    `json:"before,omitempty"`
 	After          any    `json:"after,omitempty"`
+	// Detail is the classifier's one sentence where the rule id alone does
+	// not say it: "renamed <old> → <new>" on a rename, the consequence on an
+	// optional input removal.
+	Detail string `json:"detail,omitempty"`
+	// RestoredSameDay marks a REMOVAL whose subject came back later on the
+	// same snapshot day (Idan, 2026-09-17). The restore itself is never
+	// recorded; this flag is how the record says the removal did not last.
+	// Its severity is capped at WARNING: by the day's end the contract is
+	// unchanged, but for part of the day callers saw it gone — the flap is
+	// real. The cap only lowers: an INFO removal stays INFO.
+	RestoredSameDay bool `json:"restored_same_day,omitempty"`
 }
 
 // snapFile is the subset of the snapshot format the classifier and report
@@ -173,15 +184,41 @@ func classifyServer(root, server string, keys []string, excl exclusions) ([]Line
 		if curDate != keys[i] || prevDate != keys[i-1] {
 			obs, prevObs = keys[i], keys[i-1]
 		}
-		for _, ch := range diff.Reportable(diff.Classify(prev, cur)) {
+		// Exclusions first, counted over the raw diff (additive included), so
+		// an excluded subtree can neither be reported nor take part in a
+		// same-day restore.
+		var all []diff.Change
+		for _, ch := range diff.Classify(prev, cur) {
+			if !excl.drop(server, ch.FieldPath, ch.Reported) {
+				all = append(all, ch)
+			}
+		}
+		// A same-day restore is decided on the RAW diff, before Reportable:
+		// the change that brings a field back is usually additive (a tool or
+		// an optional property added), which Reportable would drop before we
+		// could see it.
+		restoring := map[int]bool{}
+		for j, ch := range all {
+			if i := findRestorable(out, server, curDate, ch); i >= 0 {
+				out[i].RestoredSameDay = true
+				if rank(out[i].Severity) > rank(sevWarning) {
+					out[i].Severity = sevWarning
+				}
+				restoring[j] = true
+			}
+		}
+		var kept []diff.Change
+		for j, ch := range all {
+			if !restoring[j] {
+				kept = append(kept, ch)
+			}
+		}
+		for _, ch := range diff.Reportable(kept) {
 			// R-B's additive cells are dropped by Reportable, not filtered
 			// here: a new tool, a new optional param, a widened input and a
 			// newly declared output schema are real changes but not findings,
 			// and they must never reach a published count. They were 1,507 of
 			// the 1,934 rows this file used to carry.
-			if excl.excluded(server, ch.FieldPath) {
-				continue
-			}
 			if ch.Kind == diff.KindWording && diff.TrivialWordingChange(str(ch.Before), str(ch.After)) {
 				// R-B: a diff that is whitespace-, case- or punctuation-only
 				// is not a wording change. One published finding's entire
@@ -201,6 +238,7 @@ func classifyServer(root, server string, keys []string, excl exclusions) ([]Line
 				FieldPath:      ch.FieldPath,
 				Before:         ch.Before,
 				After:          ch.After,
+				Detail:         ch.Detail,
 			})
 		}
 		prev = cur
@@ -411,4 +449,39 @@ func str(v any) string {
 		return ""
 	}
 	return fmt.Sprintf("%v", v)
+}
+
+// restoredBy maps each REMOVAL rule to the rules that bring its subject back.
+// An output property can only come back as an optional addition (the diff has
+// no "required output added" cell), and a required input can come back
+// either way.
+var restoredBy = map[string][]string{
+	diff.RuleOperationRemoved:              {diff.RuleOperationAdded},
+	diff.RuleInputRequiredPropertyRemoved:  {diff.RuleInputRequiredPropertyAdded, diff.RuleInputOptionalPropertyAdded},
+	diff.RuleInputOptionalPropertyRemoved:  {diff.RuleInputOptionalPropertyAdded, diff.RuleInputRequiredPropertyAdded},
+	diff.RuleOutputRequiredPropertyRemoved: {diff.RuleOutputOptionalPropertyAdded},
+	diff.RuleOutputOptionalPropertyRemoved: {diff.RuleOutputOptionalPropertyAdded},
+	diff.RuleOutputSchemaRemoved:           {diff.RuleOutputSchemaDeclared},
+}
+
+// findRestorable returns the index of the most recent line in out that ch
+// restores — a removal of the same server, date, tool and field path, not
+// already marked restored — or -1. "Same snapshot day" is the line's Date:
+// a restore observed on the next day is a separate change on a separate day.
+func findRestorable(out []Line, server, date string, ch diff.Change) int {
+	for i := len(out) - 1; i >= 0; i-- {
+		l := out[i]
+		if l.Server != server || l.Date != date {
+			break // out is per-server and chronological: nothing earlier is the same day
+		}
+		if l.RestoredSameDay || l.Tool != ch.OperationID || l.FieldPath != ch.FieldPath {
+			continue
+		}
+		for _, r := range restoredBy[l.Rule] {
+			if r == ch.Rule {
+				return i
+			}
+		}
+	}
+	return -1
 }

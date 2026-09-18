@@ -2646,3 +2646,69 @@ func TestIndexLinksToThePages(t *testing.T) {
 		}
 	}
 }
+
+// TestHeroCarriesTheLeadSentence: positioning §9 puts the lead sentence on
+// drift.flanj.io; Idan (2026-09-17) placed it in the hero, ABOVE the headline
+// figures. Verbatim — the string is canonical in positioning-2026-09.md §2.
+func TestHeroCarriesTheLeadSentence(t *testing.T) {
+	out := renderPage(t, buildFixture(t, fixtureRoot(t)))
+	const lead = "Nothing threw. Nothing 500&rsquo;d. The response was 200 OK and a field was renamed."
+	i, h := strings.Index(out, lead), strings.Index(out, `id="h-headline"`)
+	if i < 0 {
+		t.Fatal("hero lacks the lead sentence")
+	}
+	if h < 0 || i > h {
+		t.Errorf("lead sentence at %d must come before the headline figures at %d", i, h)
+	}
+}
+
+// TestRestoredSameDayIsLabelled: a removal the classifier marked restored the
+// same day renders with the label, at the (already capped) warning severity.
+func TestRestoredSameDayIsLabelled(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	appendChanges(t, root,
+		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"quiet","kind":"catalog","severity":"WARNING","restored_same_day":true,"rule":"operation-removed","tool":"flaky"}`)
+	p := buildFixture(t, root)
+	var row *Finding
+	for i := range p.Findings {
+		if p.Findings[i].Tool == "flaky" {
+			row = &p.Findings[i]
+		}
+	}
+	if row == nil || !row.RestoredSameDay || row.Severity != SeverityWarning {
+		t.Fatalf("row = %+v, want a warning row marked restored same day", row)
+	}
+	if !strings.Contains(renderPage(t, p), `>restored same day</span>`) {
+		t.Error("the restored-same-day label is not rendered")
+	}
+	// An unmarked removal carries no such label.
+	if strings.Count(renderPage(t, p), `>restored same day</span>`) != 1 {
+		t.Error("the label appears on a row that was not restored")
+	}
+}
+
+// TestExclusionNoteSitsByTheHeadline: an exclusion that removes most of the
+// record must be visible from the headline, not only in the method section
+// (Idan, 2026-09-17), with its size computed from the record.
+func TestExclusionNoteSitsByTheHeadline(t *testing.T) {
+	root := fixtureRoot(t)
+	patchSummary(t, root, func(sum map[string]any) {
+		sum["totals"].(map[string]any)["exclusions"] = []any{map[string]any{
+			"server": "loud", "path": "output.x", "reason": "inferred",
+			"changes_excluded": 20, "findings_excluded": 9,
+		}}
+	})
+	out := renderPage(t, buildFixture(t, root))
+	note := strings.Index(out, `class="note excl-note"`)
+	stats := strings.Index(out, `<div class="stats">`)
+	if note < 0 || stats < 0 || note > stats || note < strings.Index(out, `id="h-headline"`) {
+		t.Fatalf("exclusion note at %d, headline stats at %d: want it in the headline section, before the figures", note, stats)
+	}
+	// 9 excluded against the fixture's 3 reported findings = 9 / 12 = 75%.
+	for _, want := range []string{"9 findings that would otherwise be 75% of all findings", `<a href="#exclusions">Why it is excluded &rarr;</a>`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing %q", want)
+		}
+	}
+}

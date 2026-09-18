@@ -43,10 +43,15 @@ import (
 type exclusion struct {
 	Path   string `yaml:"path"`
 	Reason string `yaml:"reason"`
+	// What the exclusion removed in this run, so the published note can state
+	// its size from the record instead of from memory: every classified change
+	// under the subtree, and how many of those would have been reported
+	// findings (the rest were additive).
+	changes, findings int
 }
 
 // exclusions is the loaded set, keyed by server name.
-type exclusions map[string][]exclusion
+type exclusions map[string][]*exclusion
 
 // loadExclusions reads every server's `exclude_field_paths` from servers.yaml.
 // A missing file is not an error (the classifier runs over snapshots/ alone in
@@ -62,8 +67,8 @@ func loadExclusions(root string) (exclusions, error) {
 	}
 	var f struct {
 		Servers []struct {
-			Name    string      `yaml:"name"`
-			Exclude []exclusion `yaml:"exclude_field_paths"`
+			Name    string       `yaml:"name"`
+			Exclude []*exclusion `yaml:"exclude_field_paths"`
 		} `yaml:"servers"`
 	}
 	if err := yaml.Unmarshal(b, &f); err != nil {
@@ -92,15 +97,32 @@ func loadExclusions(root string) (exclusions, error) {
 // boundary: "output.a" excludes "output.a" and "output.a.b" but never
 // "output.ab".
 func (x exclusions) excluded(server, fieldPath string) bool {
+	return x.match(server, fieldPath) != nil
+}
+
+func (x exclusions) match(server, fieldPath string) *exclusion {
 	if fieldPath == "" {
-		return false // an operation-level change has no path to exclude
+		return nil // an operation-level change has no path to exclude
 	}
 	for _, e := range x[server] {
 		if fieldPath == e.Path || strings.HasPrefix(fieldPath, e.Path+".") {
-			return true
+			return e
 		}
 	}
-	return false
+	return nil
+}
+
+// drop reports whether a classified change is excluded, and counts it.
+func (x exclusions) drop(server, fieldPath string, reported bool) bool {
+	e := x.match(server, fieldPath)
+	if e == nil {
+		return false
+	}
+	e.changes++
+	if reported {
+		e.findings++
+	}
+	return true
 }
 
 // Declared returns every exclusion, server-sorted then path-sorted, for the
@@ -111,7 +133,8 @@ func (x exclusions) Declared() []DeclaredExclusion {
 	var out []DeclaredExclusion
 	for server, es := range x {
 		for _, e := range es {
-			out = append(out, DeclaredExclusion{Server: server, Path: e.Path, Reason: e.Reason})
+			out = append(out, DeclaredExclusion{Server: server, Path: e.Path, Reason: e.Reason,
+				ChangesExcluded: e.changes, FindingsExcluded: e.findings})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -129,4 +152,11 @@ type DeclaredExclusion struct {
 	Server string `json:"server"`
 	Path   string `json:"path"`
 	Reason string `json:"reason"`
+	// ChangesExcluded counts every classified change under the subtree over
+	// the whole history, additive included; FindingsExcluded counts those
+	// that would otherwise have been reported findings. Stated beside the
+	// headline so the size of what is left out is never smaller in the
+	// reader's head than in the record.
+	ChangesExcluded  int `json:"changes_excluded"`
+	FindingsExcluded int `json:"findings_excluded"`
 }

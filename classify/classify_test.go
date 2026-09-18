@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 
@@ -697,4 +698,83 @@ func TestApifyInferredSubtreeIsExcluded(t *testing.T) {
 	if len(lines) == 0 {
 		t.Error("the exclusion silenced apify entirely; its rows outside the subtree must survive")
 	}
+}
+
+// withInput is a tool whose input declares the given optional string props.
+func withInput(name string, props ...string) map[string]any {
+	p := map[string]any{}
+	for _, n := range props {
+		p[n] = map[string]any{"type": "string"}
+	}
+	return map[string]any{"name": name, "description": name + " does a thing",
+		"inputSchema": map[string]any{"type": "object", "properties": p}}
+}
+
+// restoreCase classifies one server over the given observations and returns
+// its lines.
+func restoreCase(t *testing.T, obs map[string][]map[string]any) []Line {
+	t.Helper()
+	root := t.TempDir()
+	var keys []string
+	for k, tools := range obs {
+		writeSnapshot(t, root, "srv", k, tools)
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	lines, err := classifyServer(root, "srv", keys, exclusions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return lines
+}
+
+// TestSameDayRestore is Idan's ruling of 2026-09-17: a removal restored within
+// the same snapshot day is marked `restored_same_day`, its severity drops to
+// WARNING (by the day's end the contract is unchanged, but callers saw it gone
+// for part of the day), and the restore itself is never recorded.
+func TestSameDayRestore(t *testing.T) {
+	t.Run("a tool removed and restored the same day: one line, marked, WARNING", func(t *testing.T) {
+		lines := restoreCase(t, map[string][]map[string]any{
+			"2026-08-01":         {tool("keep"), tool("flaky")},
+			"2026-08-02":         {tool("keep")},                // flaky removed (BREAKING)
+			"2026-08-02T164100Z": {tool("keep"), tool("flaky")}, // … and back, same day
+		})
+		if len(lines) != 1 {
+			t.Fatalf("got %d lines, want exactly the one removal:\n%+v", len(lines), lines)
+		}
+		l := lines[0]
+		if l.Rule != "operation-removed" || l.Tool != "flaky" || !l.RestoredSameDay || l.Severity != "WARNING" || l.Kind != "catalog" {
+			t.Errorf("line = %+v, want catalog/WARNING operation-removed marked restored_same_day", l)
+		}
+	})
+	t.Run("restored on the NEXT day: not marked, keeps BREAKING", func(t *testing.T) {
+		lines := restoreCase(t, map[string][]map[string]any{
+			"2026-08-01": {tool("keep"), tool("flaky")},
+			"2026-08-02": {tool("keep")},
+			"2026-08-03": {tool("keep"), tool("flaky")},
+		})
+		if len(lines) != 1 || lines[0].RestoredSameDay || lines[0].Severity != "BREAKING" {
+			t.Fatalf("lines = %+v, want one unmarked BREAKING removal — a next-day return is a separate day", lines)
+		}
+	})
+	t.Run("an INFO input removal restored the same day stays INFO: the cap only lowers", func(t *testing.T) {
+		lines := restoreCase(t, map[string][]map[string]any{
+			"2026-08-01":         {withInput("t", "a", "b")},
+			"2026-08-02":         {withInput("t", "a")},
+			"2026-08-02T164100Z": {withInput("t", "a", "b")},
+		})
+		if len(lines) != 1 || !lines[0].RestoredSameDay || lines[0].Severity != "INFO" || lines[0].FieldPath != "input.b" {
+			t.Fatalf("lines = %+v, want one INFO input removal marked restored", lines)
+		}
+	})
+	t.Run("a different field coming back does not restore this one", func(t *testing.T) {
+		lines := restoreCase(t, map[string][]map[string]any{
+			"2026-08-01":         {tool("keep"), tool("flaky")},
+			"2026-08-02":         {tool("keep")},
+			"2026-08-02T164100Z": {tool("keep"), tool("other")},
+		})
+		if len(lines) != 1 || lines[0].RestoredSameDay || lines[0].Severity != "BREAKING" {
+			t.Fatalf("lines = %+v, want the removal unmarked", lines)
+		}
+	})
 }

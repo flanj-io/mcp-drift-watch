@@ -2,6 +2,8 @@ github.com/flanj-io/collector v0.0.0-20260829134804-535cad808f3c h1:1IGVXg7qx73C
 github.com/flanj-io/collector v0.0.0-20260829134804-535cad808f3c/go.mod h1:ZLVkDFz34+GOy+Xh4o25YNroEHCBM/Jl6WxYVlegpr8=
 github.com/flanj-io/collector v0.1.1-0.20260917154637-1fa7e8f92b8d h1:M4F8zy3gaBp4moYhUiGX+sScY2xMyt3Pda+8jz8YwTc=
 github.com/flanj-io/collector v0.1.1-0.20260917154637-1fa7e8f92b8d/go.mod h1:iOzSPKyMIdRcdPAgW5pLQ43qsaBy+jDsD33y6o29mm8=
+github.com/flanj-io/collector v0.1.1-0.20260918122736-9ffaf092af97 h1:86nZEBAfb/lJug0LV31QE9L3YBVWpU6z9+9V/uAfeao=
+github.com/flanj-io/collector v0.1.1-0.20260918122736-9ffaf092af97/go.mod h1:iOzSPKyMIdRcdPAgW5pLQ43qsaBy+jDsD33y6o29mm8=
 github.com/getkin/kin-openapi v0.147.0 h1:s+Xsm9gUMPJbgCnABZ2to3zSQQ5A9dyj/zo62VVsldY=
 github.com/getkin/kin-openapi v0.147.0/go.mod h1:3BH9M9XDe/y9M5DSvEocVYAYq1w0qrhJHjC/vZi0AaY=
 github.com/getkin/kin-openapi v0.149.0 h1:ZbhmVJ4yq5RZDUsyP8lcBcGMsjsaTqXEFt6isdtMDfA=

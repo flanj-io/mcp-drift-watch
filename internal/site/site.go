@@ -163,9 +163,14 @@ type summaryFile struct {
 // Ruling 2 (2026-09-17): an exclusion nobody can see is indistinguishable from
 // a silent filter, so the page lists every one.
 type Exclusion struct {
-	Server string `json:"server"`
-	Path   string `json:"path"`
-	Reason string `json:"reason"`
+	Server           string `json:"server"`
+	Path             string `json:"path"`
+	Reason           string `json:"reason"`
+	ChangesExcluded  int    `json:"changes_excluded"`
+	FindingsExcluded int    `json:"findings_excluded"`
+	// Pct is FindingsExcluded as a share of every finding there would be
+	// without the exclusion — the size stated beside the headline.
+	Pct string `json:"-"`
 }
 
 // changeLine mirrors one data/changes.jsonl record.
@@ -176,9 +181,10 @@ type changeLine struct {
 	ObservedAt     string `json:"observed_at"`
 	PrevObservedAt string `json:"prev_observed_at"`
 	Server         string `json:"server"`
-	Kind           string `json:"kind"`
-	Severity       string `json:"severity"`
-	Rule           string `json:"rule"`
+	Kind            string `json:"kind"`
+	Severity        string `json:"severity"`
+	RestoredSameDay bool   `json:"restored_same_day"`
+	Rule            string `json:"rule"`
 	Tool           string `json:"tool"`
 	FieldPath      string `json:"field_path"`
 	Before         any    `json:"before"`
@@ -198,6 +204,10 @@ type Finding struct {
 	// a different thing.)
 	ChangeKind    string
 	Severity      string
+	// RestoredSameDay marks a removal whose subject came back later the same
+	// snapshot day (Idan, 2026-09-17). The classifier has already capped its
+	// severity at warning; the page shows the label.
+	RestoredSameDay bool
 	Before, After string
 	// DescDiff is the word-level diff of a description change; nil otherwise.
 	// A reworded description is invisible unless the exact edit is shown.
@@ -860,6 +870,10 @@ func Build(root string) (*Page, error) {
 		PairsWithChanges: r.PairsWithChanges,
 	}
 	p.Exclusions = sum.Totals.Exclusions
+	for i := range p.Exclusions {
+		e := &p.Exclusions[i]
+		e.Pct = sharePct(e.FindingsExcluded, e.FindingsExcluded+r.Rows)
+	}
 	c := sum.Totals.Candidates
 	p.Candidates = Candidates{c.Total, c.Reachable, c.AuthRequired, c.Dead, c.SnapshottingWithCredentials}
 
@@ -1270,6 +1284,11 @@ func foldRow(k rowKey, g []changeLine) Finding {
 			if sv := severityFor(l.Severity); sevRank(sv) > sevRank(f.Severity) {
 				f.Severity, f.ChangeKind, f.Rule = sv, l.Kind, l.Rule
 			}
+		}
+	}
+	for _, l := range g {
+		if l.RestoredSameDay {
+			f.RestoredSameDay = true
 		}
 	}
 	if r, ok := ruleByID(f.Rule); ok {

@@ -3,7 +3,7 @@
   "as_of_date": "2026-09-17",
   "first_date": "2026-08-24",
   "classifier_module": "github.com/flanj-io/collector",
-  "classifier_version": "v0.1.1-0.20260917154637-1fa7e8f92b8d",
+  "classifier_version": "v0.1.1-0.20260918122736-9ffaf092af97",
   "servers": [
     {
       "server": "a2awire-weather",
@@ -2532,7 +2532,9 @@
       {
         "server": "apify",
         "path": "output.storages.datasets.default.itemsSchema",
-        "reason": "provider declares this subtree inferred from historical runs, and the rows it describes are not in the response"
+        "reason": "provider declares this subtree inferred from historical runs, and the rows it describes are not in the response",
+        "changes_excluded": 2466,
+        "findings_excluded": 1264
       }
     ]
   }

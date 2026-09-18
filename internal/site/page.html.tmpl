@@ -132,7 +132,8 @@
   table.ks th, table.ks td { white-space: normal; }
   table.ks code { overflow-wrap: anywhere; white-space: normal; }
   #exclusions table.ks { width: 100%; table-layout: fixed; }
-  #exclusions table.ks th:first-child { width: 22%; }
+  #exclusions table.ks th:first-child { width: 18%; }
+  .lede.lead-sentence { margin-bottom: 0; }
 
   /* ---- layout ----
      Every column-flex child gets min-width: 0: a flex item's default minimum
@@ -603,8 +604,9 @@
   <div class="f-seq">{{range $i, $v := $f.Sequence}}{{if $i}}<span class="arrow">&rarr;</span>{{end}}<span class="frag {{if eq $i 0}}was{{else if isLast $i $f.Sequence}}now{{else}}mid{{end}}">{{$v}}</span>{{end}}</div>
   {{end}}
   {{end}}
-  {{if or (gt .Observations 1) (gt .Lines 1) .Unstable .Flap}}
+  {{if or (gt .Observations 1) (gt .Lines 1) .Unstable .Flap .RestoredSameDay}}
   <div class="f-marks">
+    {{if .RestoredSameDay}}<span class="chip is-unstable" title="What this row removed came back later the same day. By the day's end the contract was unchanged, but callers saw it gone in between, so the severity is capped at warning.">restored same day</span>{{end}}
     {{if .Unstable}}<span class="chip is-unstable" title="The surface changed and changed back within the day: callers broke intermittently, depending on which response they got.">unstable</span>{{end}}
     {{if .Flap}}<span class="chip is-flap" title="This value is one the field already had: the surface oscillated rather than moved.">flap</span> <span>returned to the {{.Flap.Date}} shape &mdash; <a href="#{{.Flap.Anchor}}">the earlier change</a></span>{{end}}
     {{if gt .Observations 1}}<span>{{.Observations}} observations on {{.Date}}{{if .LatestTime}}, latest {{.LatestTime}} UTC{{end}}</span>{{else if gt .Lines 1}}<span>{{.Lines}} classifier lines on one observation, shown as one row</span>{{end}}
@@ -668,6 +670,7 @@
     <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>Fig. 01 &mdash; daily contract watch &middot; integration reliability</span></p>
     <h1>Flanj &mdash; Daily MCP Contract Drift Watch</h1>
     {{if not .Public}}<p class="private">Preview &middot; not yet announced, excluded from search</p>{{end}}
+    <p class="lede lead-sentence"><b>Nothing threw. Nothing 500&rsquo;d. The response was 200 OK and a field was renamed.</b></p>
     <p class="lede">
       Every day this watch calls <code>tools/list</code> against {{.Candidates.Total}} remote MCP servers,
       keeps the tool contracts exactly as served, and reports the day-over-day changes that can break
@@ -755,6 +758,7 @@
     <h2 id="h-headline">{{.RatePct}}% of comparison days carried a warning-or-breaking change event &mdash; {{.SignalEvents}} of {{.Reported.ComparisonDays}}.</h2>
     <p class="note">A change event is one server, on one day, with at least one finding. It counts once however many fields it touched, and takes the severity of its most serious finding. A comparison day is one server, on one day, diffed against its previous observation, so observing a server twice in a day cannot move the number.{{if ne .Reported.ComparisonPairs .Reported.ComparisonDays}} ({{.Reported.ComparisonPairs}} observation pairs sit behind the {{.Reported.ComparisonDays}} days.){{end}}</p>
     {{end}}
+    {{range .Exclusions}}<p class="note excl-note">Excludes {{.Server}}&rsquo;s <code>{{.Path}}</code> &mdash; {{.FindingsExcluded}} finding{{if ne .FindingsExcluded 1}}s{{end}} that would otherwise be {{.Pct}} of all findings. The provider&rsquo;s own schema says it is inferred from past crawls and not returned in the response. <a href="#exclusions">Why it is excluded &rarr;</a></p>{{end}}
     <div class="headline">
       <div class="stats">
         <div class="stat is-key">
@@ -1015,8 +1019,8 @@
       <div id="exclusions">
       <p><b>Excluded from classification.</b> Declared per server in <code>servers.yaml</code>, never inferred from how noisy a subtree looks. Each reason is checkable against the server&rsquo;s own published schema.</p>
       <table class="ks">
-        <thead><tr><th scope="col">server</th><th scope="col">subtree</th><th scope="col">why</th></tr></thead>
-        <tbody>{{range .Exclusions}}<tr><td>{{.Server}}</td><td><code>{{.Path}}</code></td><td>{{.Reason}}</td></tr>{{end}}</tbody>
+        <thead><tr><th scope="col">server</th><th scope="col">subtree</th><th scope="col">why</th><th scope="col" class="num">findings excluded</th></tr></thead>
+        <tbody>{{range .Exclusions}}<tr><td>{{.Server}}</td><td><code>{{.Path}}</code></td><td>{{.Reason}}</td><td class="num">{{.FindingsExcluded}} <span class="zero">({{.ChangesExcluded}} changes incl. additive)</span></td></tr>{{end}}</tbody>
       </table>
       </div>
       {{end}}

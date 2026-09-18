@@ -2647,18 +2647,41 @@ func TestIndexLinksToThePages(t *testing.T) {
 	}
 }
 
-// TestHeroCarriesTheLeadSentence: positioning §9 puts the lead sentence on
-// drift.flanj.io; Idan (2026-09-17) placed it in the hero, ABOVE the headline
-// figures. Verbatim — the string is canonical in positioning-2026-09.md §2.
-func TestHeroCarriesTheLeadSentence(t *testing.T) {
+// TestHeroCarriesTheRuledStandfirst: the hero's standfirst is ruled copy
+// (Idan, 2026-09-17), verbatim, above the headline figures — and the line it
+// replaced ("Nothing threw. Nothing 500'd. The response was 200 OK and a field
+// was renamed.") is RETIRED everywhere, in any of its variants: it restated
+// one point three times, spoke REST (threw, 500) on an MCP page, and buried
+// its one new idea at the end. The retired-line half is the guard: it fails
+// the moment any variant comes back, anywhere on the page.
+func TestHeroCarriesTheRuledStandfirst(t *testing.T) {
 	out := renderPage(t, buildFixture(t, fixtureRoot(t)))
-	const lead = "Nothing threw. Nothing 500&rsquo;d. The response was 200 OK and a field was renamed."
-	i, h := strings.Index(out, lead), strings.Index(out, `id="h-headline"`)
-	if i < 0 {
-		t.Fatal("hero lacks the lead sentence")
+	h := strings.Index(out, `id="h-headline"`)
+	prev := -1
+	for _, line := range []string{
+		"Your integration didn&rsquo;t break. It started being wrong.",
+		"Every call succeeded. That&rsquo;s why nothing caught it.",
+		"Flanj watches the calls your agents and services already make &mdash; agents most of all, since an",
+		"agent reads a tool&rsquo;s description to decide what to do. It catches the moment the other",
+		"side&rsquo;s contract moves, and carries evidence that organization can check against its own systems.",
+	} {
+		i := strings.Index(out, line)
+		if i < 0 {
+			t.Fatalf("hero lacks the ruled standfirst line %q", line)
+		}
+		if i < prev || (h >= 0 && i > h) {
+			t.Errorf("standfirst line %q is out of order or below the headline figures", line)
+		}
+		prev = i
 	}
-	if h < 0 || i > h {
-		t.Errorf("lead sentence at %d must come before the headline figures at %d", i, h)
+	if !strings.Contains(out, "<h1>Flanj &mdash; Daily MCP Contract Drift Watch</h1>") {
+		t.Error("the headline changed; the ruling keeps it exactly as it was")
+	}
+	lower := strings.ToLower(out)
+	for _, retired := range []string{"nothing threw", "500&rsquo;d", "500'd", "nothing 500", "200 ok and a field", "a field was renamed"} {
+		if strings.Contains(lower, strings.ToLower(retired)) {
+			t.Errorf("the retired lead line is back (%q)", retired)
+		}
 	}
 }
 

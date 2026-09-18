@@ -133,7 +133,7 @@
   table.ks code { overflow-wrap: anywhere; white-space: normal; }
   #exclusions table.ks { width: 100%; table-layout: fixed; }
   #exclusions table.ks th:first-child { width: 18%; }
-  .lede.lead-sentence { margin-bottom: 0; }
+  .lede.standfirst { margin-bottom: 0; }
 
   /* ---- layout ----
      Every column-flex child gets min-width: 0: a flex item's default minimum
@@ -670,13 +670,14 @@
     <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>Fig. 01 &mdash; daily contract watch &middot; integration reliability</span></p>
     <h1>Flanj &mdash; Daily MCP Contract Drift Watch</h1>
     {{if not .Public}}<p class="private">Preview &middot; not yet announced, excluded from search</p>{{end}}
-    <p class="lede lead-sentence"><b>Nothing threw. Nothing 500&rsquo;d. The response was 200 OK and a field was renamed.</b></p>
+    <!-- The standfirst is ruled copy (Idan, 2026-09-17), verbatim. It replaced the retired
+         "Nothing threw…" lead everywhere; TestHeroCarriesTheRuledStandfirst keeps it that way. -->
+    <p class="lede standfirst"><b>Your integration didn&rsquo;t break. It started being wrong.</b></p>
+    <p class="lede">Every call succeeded. That&rsquo;s why nothing caught it.</p>
     <p class="lede">
-      Every day this watch calls <code>tools/list</code> against {{.Candidates.Total}} remote MCP servers,
-      keeps the tool contracts exactly as served, and reports the day-over-day changes that can break
-      or mislead an agent already in production. Every finding carries two separate labels: its
-      <b>kind</b> &mdash; what moved: the catalog of tools, an input, a declared output, or the wording &mdash;
-      and its <b>severity</b> &mdash; how much it matters: <b>breaking</b>, <b>warning</b> or <b>info</b>.
+      Flanj watches the calls your agents and services already make &mdash; agents most of all, since an
+      agent reads a tool&rsquo;s description to decide what to do. It catches the moment the other
+      side&rsquo;s contract moves, and carries evidence that organization can check against its own systems.
     </p>
     <p class="cta-row"><a class="btn cta" href="#add-server">Add a server to the watch</a></p>
     <p class="lede">

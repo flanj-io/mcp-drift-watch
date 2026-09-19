@@ -9,6 +9,6 @@ module github.com/flanj-io/mcp-drift-watch/classify
 go 1.27.0
 
 require (
-	github.com/flanj-io/collector v0.1.1-0.20260918132403-659e0b0198ab
+	github.com/flanj-io/collector v0.1.1-0.20260919060923-be6283b7ffcf
 	gopkg.in/yaml.v3 v3.0.1
 )

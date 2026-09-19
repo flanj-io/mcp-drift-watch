@@ -1,5 +1,5 @@
-github.com/flanj-io/collector v0.1.1-0.20260918132403-659e0b0198ab h1:iiggTe1p4uYjtlTRlvy8OWzrzpKbErn4C4DpX4OQEmA=
-github.com/flanj-io/collector v0.1.1-0.20260918132403-659e0b0198ab/go.mod h1:iOzSPKyMIdRcdPAgW5pLQ43qsaBy+jDsD33y6o29mm8=
+github.com/flanj-io/collector v0.1.1-0.20260919060923-be6283b7ffcf h1:J4183a5doTJLidmule8Sz2p08/vbgCVdnH86T60VEcU=
+github.com/flanj-io/collector v0.1.1-0.20260919060923-be6283b7ffcf/go.mod h1:iOzSPKyMIdRcdPAgW5pLQ43qsaBy+jDsD33y6o29mm8=
 github.com/getkin/kin-openapi v0.149.0 h1:ZbhmVJ4yq5RZDUsyP8lcBcGMsjsaTqXEFt6isdtMDfA=
 github.com/getkin/kin-openapi v0.149.0/go.mod h1:1+BHDzstro+P5CKtPy1X4PfofnFgmRe6uvMy9+r9fKY=
 github.com/go-openapi/jsonpointer v0.22.5 h1:8on/0Yp4uTb9f4XvTrM2+1CPrV05QPZXu+rvu2o9jcA=

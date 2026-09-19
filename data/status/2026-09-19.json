@@ -103,10 +103,15 @@
   {
     "server": "burnesatelier-ops",
     "url": "https://x402.burnesatelier.com/mcp",
-    "status": "ok",
-    "tier": "ok",
-    "toolCount": 1,
-    "authed": false
+    "status": "unreachable",
+    "tier": "unreachable",
+    "detail": "calling \"initialize\": sending \"initialize\": ",
+    "authed": false,
+    "discover": {
+      "outcome": "unreachable",
+      "detail": "JSON-RPC response carried neither result nor error",
+      "httpStatus": 530
+    }
   },
   {
     "server": "bykaranteli",
@@ -379,7 +384,7 @@
     "url": "https://loro.bot/mcp",
     "status": "unreachable",
     "tier": "unreachable",
-    "detail": "calling \"initialize\": sending \"initialize\": rejected by transport: Post \"https://loro.bot/mcp\": read tcp 10.1.0.177:38826-\u003e130.211.8.130:443: read: connection reset by peer",
+    "detail": "calling \"initialize\": sending \"initialize\": rejected by transport: Post \"https://loro.bot/mcp\": read tcp 10.1.0.135:51818-\u003e130.211.8.130:443: read: connection reset by peer",
     "authed": false,
     "discover": {
       "outcome": "unreachable",
@@ -485,7 +490,7 @@
     "url": "https://docs.redpanda.com/mcp",
     "status": "unreachable",
     "tier": "unsupported",
-    "detail": "calling \"initialize\": mismatching session IDs \"61870615-9fbf-4aa1-b7b7-44d7638c9998\" and \"mcp~mcp-drift-watch~0.1.0~b095d02f-f0de-4ecd-879c-4d469d5c33ad\"",
+    "detail": "calling \"initialize\": mismatching session IDs \"1cdf5281-ea88-4faf-8d2b-bc2357127c18\" and \"mcp~mcp-drift-watch~0.1.0~2d492066-28c1-48a1-8ce5-9754c48a32b0\"",
     "authed": false,
     "discover": {
       "outcome": "unsupported",
@@ -639,10 +644,16 @@
   {
     "server": "visa-doc",
     "url": "https://mcp.visa.com/mcp/doc",
-    "status": "ok",
-    "tier": "ok",
-    "toolCount": 1,
-    "authed": false
+    "status": "unreachable",
+    "tier": "unreachable",
+    "detail": "calling \"initialize\": rejected by transport: sending \"initialize\": Internal Server Error",
+    "authed": false,
+    "discover": {
+      "outcome": "unreachable",
+      "detail": "Bad Request: Mcp-Session-Id header is required",
+      "httpStatus": 400,
+      "jsonrpcCode": -32000
+    }
   },
   {
     "server": "vonage-docs",

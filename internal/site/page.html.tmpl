@@ -112,6 +112,28 @@
   }
   .btn.primary { background: var(--ink); color: var(--ground); }
   .btn.primary:hover { color: var(--ground); box-shadow: var(--shadow-lift-soft); }
+  /* The one call to action above the fold. Brand accent, never a severity
+     colour: breaking / warning / info mean something on this page, and a
+     button painted in one of them would read as a finding. */
+  .cta-row { margin: var(--space-4) 0 0; }
+  .btn.cta { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+  .btn.cta:hover { color: var(--accent-contrast); }
+  .btn.cta:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+  /* The kind x severity matrix and the exclusions list. */
+  table.ks { border-collapse: collapse; margin: var(--space-5) 0 0; font-size: var(--text-sm); max-width: 100%; }
+  table.ks caption { caption-side: top; text-align: left; color: var(--ink-soft); padding-bottom: var(--space-2); }
+  table.ks th, table.ks td { border-bottom: var(--border-w-hair) solid var(--rule); padding: 6px 12px 6px 0; text-align: left; vertical-align: top; }
+  table.ks th[scope="col"] { font-family: var(--f-mono); font-size: var(--text-xs); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--ink-faint); font-weight: var(--weight-regular); }
+  table.ks .num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.ks .zero { color: var(--ink-faint); }
+  /* Page-wide table cells are nowrap (the servers table sorts on them); these
+     two tables carry prose and long paths, so they wrap — and never push the
+     page past the viewport at 390px. */
+  table.ks th, table.ks td { white-space: normal; }
+  table.ks code { overflow-wrap: anywhere; white-space: normal; }
+  #exclusions table.ks { width: 100%; table-layout: fixed; }
+  #exclusions table.ks th:first-child { width: 18%; }
+  .lede.standfirst { margin-bottom: 0; }
 
   /* ---- layout ----
      Every column-flex child gets min-width: 0: a flex item's default minimum
@@ -560,7 +582,8 @@
 {{define "finding"}}
 <article class="finding s-{{.Severity}}" id="{{.Anchor}}" data-sev="{{.Severity}}" data-rule="{{.Rule}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-q="{{.Server}} {{.Operator}} {{.Tool}} {{.Rule}} {{.FieldPath}}">
   <div class="f-head">
-    <span class="chip s-{{.Severity}}"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Severity}}<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>
+    <span class="chip s-{{.Severity}}" title="Severity: how much it matters."><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Severity}}<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>
+    {{if .ChangeKind}}<span class="chip is-kind" title="Kind: what moved. A kind never implies a severity.">{{.ChangeKind}}</span>{{end}}
     <a class="f-rule" href="{{$.Base}}rules/#{{.Rule}}">{{.Rule}}</a>
     {{if .Consequence}}<span class="f-why">{{.Consequence}}</span>{{end}}
     {{if .Authed}}<span class="chip is-cred" title="This server answers tools/list only with a credential attached, so this finding cannot be reproduced anonymously.">credentialed</span>{{end}}
@@ -581,12 +604,12 @@
   <div class="f-seq">{{range $i, $v := $f.Sequence}}{{if $i}}<span class="arrow">&rarr;</span>{{end}}<span class="frag {{if eq $i 0}}was{{else if isLast $i $f.Sequence}}now{{else}}mid{{end}}">{{$v}}</span>{{end}}</div>
   {{end}}
   {{end}}
-  {{if or (gt .Observations 1) (gt .Lines 1) .Unstable .Flap .Twin}}
+  {{if or (gt .Observations 1) (gt .Lines 1) .Unstable .Flap .RestoredSameDay}}
   <div class="f-marks">
+    {{if .RestoredSameDay}}<span class="chip is-unstable" title="What this row removed came back later the same day. By the day's end the contract was unchanged, but callers saw it gone in between, so the severity is capped at warning.">restored same day</span>{{end}}
     {{if .Unstable}}<span class="chip is-unstable" title="The surface changed and changed back within the day: callers broke intermittently, depending on which response they got.">unstable</span>{{end}}
     {{if .Flap}}<span class="chip is-flap" title="This value is one the field already had: the surface oscillated rather than moved.">flap</span> <span>returned to the {{.Flap.Date}} shape &mdash; <a href="#{{.Flap.Anchor}}">the earlier change</a></span>{{end}}
     {{if gt .Observations 1}}<span>{{.Observations}} observations on {{.Date}}{{if .LatestTime}}, latest {{.LatestTime}} UTC{{end}}</span>{{else if gt .Lines 1}}<span>{{.Lines}} classifier lines on one observation, shown as one row</span>{{end}}
-    {{if .Twin}}<span>a property with the same type was {{.TwinKind}} on this tool the same day as <code>{{.Twin}}</code></span>{{end}}
   </div>
   {{end}}
   <div class="f-keys">
@@ -647,11 +670,16 @@
     <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>Fig. 01 &mdash; daily contract watch &middot; integration reliability</span></p>
     <h1>Flanj &mdash; Daily MCP Contract Drift Watch</h1>
     {{if not .Public}}<p class="private">Preview &middot; not yet announced, excluded from search</p>{{end}}
+    <!-- The standfirst is ruled copy (Idan, 2026-09-17), verbatim. It replaced the retired
+         "Nothing threw…" lead everywhere; TestHeroCarriesTheRuledStandfirst keeps it that way. -->
+    <p class="lede standfirst"><b>Your integration didn&rsquo;t break. It started being wrong.</b></p>
+    <p class="lede">Every call succeeded. That&rsquo;s why nothing caught it.</p>
     <p class="lede">
-      Every day this watch calls <code>tools/list</code> against {{.Candidates.Total}} remote MCP servers,
-      keeps the tool contracts exactly as served, and reports the day-over-day changes that can break
-      or mislead an agent already in production &mdash; <b>breaking</b> changes and <b>wording</b> changes.
+      Flanj watches the calls your agents and services already make &mdash; agents most of all, since an
+      agent reads a tool&rsquo;s description to decide what to do. It catches the moment the other
+      side&rsquo;s contract moves, and carries evidence that organization can check against its own systems.
     </p>
+    <p class="cta-row"><a class="btn cta" href="#add-server">Add a server to the watch</a></p>
     <p class="lede">
       The classifier was not written for this page. It is <code>{{.ClassifierModule}}</code>&rsquo;s own
       <code>contract</code> and <code>diff</code> packages &mdash; the code the Flanj collector runs against
@@ -686,27 +714,33 @@
   <section id="lead" aria-labelledby="h-lead">
     <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>02 / the largest change event in the window &mdash; chosen by the data</span></p>
     <div class="lead">
-      <h2 id="h-lead">{{.Operator}} on {{.Date}}: {{len .Rows}} breaking or wording changes across {{.Tools}} tool{{if ne .Tools 1}}s{{end}}, overnight, with no version bump.</h2>
+      {{if and .Renames .HasHeaders .VersionAfter (eq .VersionBefore .VersionAfter)}}
+      <h2 id="h-lead">{{.Operator}} on {{.Date}}: {{len .Renames}} parameter{{if ne (len .Renames) 1}}s{{end}} renamed while <code>serverInfo.version</code> stayed <code>{{.VersionAfter}}</code>.</h2>
+      <p class="note">The version string is the one thing a server publishes to say &ldquo;this changed&rdquo;. Here it did not move while {{len .Renames}} argument names did, across {{.Tools}} tool{{if ne .Tools 1}}s{{end}}. A renamed input is graded <b>info</b> &mdash; the parameter still exists under a new spelling &mdash; so this is not a breakage count: it is a record of a contract that changed under a version that said it had not.</p>
+      {{else}}
+      <h2 id="h-lead">{{.Operator}} on {{.Date}}: {{len .Rows}} finding{{if ne (len .Rows) 1}}s{{end}} across {{.Tools}} tool{{if ne .Tools 1}}s{{end}}{{if and .HasHeaders (eq .VersionBefore .VersionAfter)}}, with no version bump{{end}}.</h2>
+      {{end}}
       <div class="facts">
         {{if .HasHeaders}}
         <div class="fact"><span class="v"><span class="was">{{.ToolsBefore}}</span> &rarr; {{.ToolsAfter}}</span><span class="k">tools listed</span></div>
         <div class="fact"><span class="v">{{if eq .VersionBefore .VersionAfter}}{{if .VersionAfter}}{{.VersionAfter}}{{else}}&mdash;{{end}}{{else}}<span class="was">{{.VersionBefore}}</span> &rarr; {{.VersionAfter}}{{end}}</span><span class="k">serverInfo.version{{if eq .VersionBefore .VersionAfter}} &middot; unchanged{{end}}</span></div>
         <div class="fact"><span class="v">{{if eq .ProtocolBefore .ProtocolAfter}}{{.ProtocolAfter}}{{else}}<span class="was">{{.ProtocolBefore}}</span> &rarr; {{.ProtocolAfter}}{{end}}</span><span class="k">protocol revision</span></div>
         {{end}}
+        {{if .Renames}}<div class="fact"><span class="v">{{len .Renames}}</span><span class="k">parameters renamed &middot; info</span></div>{{end}}
         <div class="fact"><span class="v" style="color:var(--sev-breaking)">{{.Breaking}}</span><span class="k">breaking rows</span></div>
-        <div class="fact"><span class="v" style="color:var(--sev-warning)">{{.Wording}}</span><span class="k">wording rows</span></div>
-        {{if .Renames}}<div class="fact"><span class="v">{{len .Renames}}</span><span class="k">parameters renamed</span></div>{{end}}
+        <div class="fact"><span class="v" style="color:var(--sev-warning)">{{.Warning}}</span><span class="k">warning rows</span></div>
+        <div class="fact"><span class="v" style="color:var(--sev-info)">{{.Info}}</span><span class="k">info rows</span></div>
       </div>
       <div class="rulecounts">{{range .RuleCounts}}<span title="{{.Consequence}}"><b>{{.Count}}</b> {{.Rule}}</span>{{end}}</div>
       {{if .Renames}}
-      <p class="note">A removed input property and a same-typed property added to the same tool the same day under a normalised name, read side by side. The classifier recorded each as its own line &mdash; a removal, and a required or optional addition &mdash; and every line keeps its rule id and class; the pairing is only a reading of them. An optional twin is an additive line, stored and counted but not otherwise shown.</p>
+      <p class="note">Each pair is one <code>input-property-renamed</code> row from the classifier: a property that left a tool and a same-typed one that arrived on the same tool in the same comparison, under a name that folds to the same key (<code>branchId</code>, <code>branch_id</code> and <code>branch-id</code> are one name).</p>
       <div class="renames">
-        {{range $i, $r := .Renames}}{{if lt $i 12}}<div><span class="t">{{$r.Tool}}</span> <a class="was" href="#{{$r.FromAnchor}}">{{$r.From}}</a> <span class="arrow">&rarr;</span> {{if $r.ToAnchor}}<a class="now" href="#{{$r.ToAnchor}}">{{$r.To}}</a>{{else}}<span class="now">{{$r.To}}</span>{{end}} <span class="t">{{if $r.Required}}required{{else}}optional{{end}}</span></div>{{end}}{{end}}
+        {{range $i, $r := .Renames}}{{if lt $i 12}}<div><span class="t">{{$r.Tool}}</span> <a class="was" href="#{{$r.Anchor}}">{{$r.From}}</a> <span class="arrow">&rarr;</span> <span class="now">{{$r.To}}</span></div>{{end}}{{end}}
       </div>
       {{if gt (len .Renames) 12}}
       <details class="more"><summary>all {{len .Renames}} pairs</summary>
         <div class="renames" style="margin-top:8px">
-          {{range $i, $r := .Renames}}{{if ge $i 12}}<div><span class="t">{{$r.Tool}}</span> <a class="was" href="#{{$r.FromAnchor}}">{{$r.From}}</a> <span class="arrow">&rarr;</span> {{if $r.ToAnchor}}<a class="now" href="#{{$r.ToAnchor}}">{{$r.To}}</a>{{else}}<span class="now">{{$r.To}}</span>{{end}} <span class="t">{{if $r.Required}}required{{else}}optional{{end}}</span></div>{{end}}{{end}}
+          {{range $i, $r := .Renames}}{{if ge $i 12}}<div><span class="t">{{$r.Tool}}</span> <a class="was" href="#{{$r.Anchor}}">{{$r.From}}</a> <span class="arrow">&rarr;</span> <span class="now">{{$r.To}}</span></div>{{end}}{{end}}
         </div>
       </details>
       {{end}}
@@ -722,31 +756,42 @@
     <h2 id="h-headline">No drift rate is computable yet.</h2>
     <p class="note">No server has been observed on two days, so there is no denominator. Zeros below mean &ldquo;no history&rdquo;, not &ldquo;no drift&rdquo;.</p>
     {{else}}
-    <h2 id="h-headline">{{.PairsChangedPct}}% of comparison days carried a breaking or wording change &mdash; {{.SignalDays}} of {{.Reported.ComparisonDays}}.</h2>
-    <p class="note">A comparison day is one server, on one day, diffed against its previous observation. The count is per server per day, so one release that touches a hundred fields counts once, and observing a server twice in a day cannot move the number.{{if ne .Reported.ComparisonPairs .Reported.ComparisonDays}} ({{.Reported.ComparisonPairs}} observation pairs sit behind the {{.Reported.ComparisonDays}} days.){{end}}</p>
+    <h2 id="h-headline">{{.RatePct}}% of comparison days carried a warning-or-breaking change event &mdash; {{.SignalEvents}} of {{.Reported.ComparisonDays}}.</h2>
+    <p class="note">A change event is one server, on one day, with at least one finding. It counts once however many fields it touched, and takes the severity of its most serious finding. A comparison day is one server, on one day, diffed against its previous observation, so observing a server twice in a day cannot move the number.{{if ne .Reported.ComparisonPairs .Reported.ComparisonDays}} ({{.Reported.ComparisonPairs}} observation pairs sit behind the {{.Reported.ComparisonDays}} days.){{end}}</p>
     {{end}}
+    {{range .Exclusions}}<p class="note excl-note">Excludes {{.Server}}&rsquo;s <code>{{.Path}}</code> &mdash; {{.FindingsExcluded}} finding{{if ne .FindingsExcluded 1}}s{{end}} that would otherwise be {{.Pct}} of all findings. The provider&rsquo;s own schema says it is inferred from past crawls and not returned in the response. <a href="#exclusions">Why it is excluded &rarr;</a></p>{{end}}
     <div class="headline">
       <div class="stats">
         <div class="stat is-key">
-          <span class="stat-num">{{.PairsChangedPct}}%</span>
-          <span class="stat-label">of comparison days changed</span>
-          <span class="stat-sub">{{.SignalDays}} of {{.Reported.ComparisonDays}} server-days with a previous observation</span>
+          <span class="stat-num">{{.RatePct}}%</span>
+          <span class="stat-label">of comparison days carried a warning-or-breaking event</span>
+          <span class="stat-sub">{{.SignalEvents}} of {{.Reported.ComparisonDays}} server-days with a previous observation</span>
         </div>
         <div class="stat">
-          <span class="stat-num is-breaking">{{.Breaking}}</span>
-          <span class="stat-label">breaking</span>
-          <span class="stat-sub">rows that can break a caller already in production</span>
+          <span class="stat-num is-breaking">{{.EventsBreaking}}</span>
+          <span class="stat-label">breaking event{{if ne .EventsBreaking 1}}s{{end}}</span>
+          <span class="stat-sub">a tool removed, or a declared output field removed, renamed or retyped</span>
         </div>
         <div class="stat">
-          <span class="stat-num is-warning">{{.Wording}}</span>
-          <span class="stat-label">wording</span>
-          <span class="stat-sub">rows that reword what an agent steers on</span>
+          <span class="stat-num is-warning">{{.EventsWarning}}</span>
+          <span class="stat-label">warning event{{if ne .EventsWarning 1}}s{{end}}</span>
+          <span class="stat-sub">a new required parameter, reworded description or new output value, and nothing worse</span>
         </div>
       </div>
+      {{if .KindSeverity}}
+      <table class="ks">
+        <caption>Findings under the {{.EventsTotal}} events, by kind and severity{{if gt .EventsInfo 0}}. {{.EventsInfo}} event{{if ne .EventsInfo 1}}s{{end}} carried info findings only.{{else}}. No event carried info findings only: every info finding arrived alongside a warning or breaking one.{{end}}</caption>
+        <thead><tr><th scope="col">kind</th><th scope="col" class="num">breaking</th><th scope="col" class="num">warning</th><th scope="col" class="num">info</th><th scope="col" class="num">rows</th></tr></thead>
+        <tbody>
+          {{range .KindSeverity}}<tr><th scope="row">{{.Kind}}</th><td class="num{{if eq .Breaking 0}} zero{{end}}">{{.Breaking}}</td><td class="num{{if eq .Warning 0}} zero{{end}}">{{.Warning}}</td><td class="num{{if eq .Info 0}} zero{{end}}">{{.Info}}</td><td class="num">{{.Total}}</td></tr>{{end}}
+        </tbody>
+      </table>
+      {{end}}
       <aside class="caveat" aria-labelledby="h-trust">
         <h3 id="h-trust">How far to trust these numbers</h3>
-        {{if .Lead}}<p><strong>One server on one day</strong> &mdash; {{.Lead.Operator}} on {{.Lead.Date}} &mdash; is {{len .Lead.Rows}} of the {{.FindingsTotal}} rows on this page. The rate counts that day once, which is why it is a share of days and not a mean.</p>{{end}}
-        {{if gt .Additive 0}}<p>A further <strong>{{.Additive}} additive changes</strong> (new tools, new optional fields) are classified and stored but not reported: a hub expanding its tool list is expected behaviour, and it swamps everything that is not.{{if gt .AdditiveFolded 0}} {{.AdditiveFolded}} of them {{if eq .AdditiveFolded 1}}is{{else}}are{{end}} visible anyway, as the return leg of a row that changed and changed back.{{end}}</p>{{end}}
+        {{if .Lead}}<p><strong>One server on one day</strong> &mdash; {{.Lead.Operator}} on {{.Lead.Date}} &mdash; is {{len .Lead.Rows}} of the {{.FindingsTotal}} rows on this page. It is one event, which is why every number above counts events and not rows.</p>{{end}}
+        <p><strong>Additive changes are not reported at all</strong> &mdash; a new tool, a new optional parameter, a widened input, a newly declared output schema. A hub expanding its tool list is expected behaviour, and it would swamp everything that is not.</p>
+        {{if .Exclusions}}<p><strong>{{len .Exclusions}} declared exclusion{{if ne (len .Exclusions) 1}}s{{end}}</strong> keep{{if eq (len .Exclusions) 1}}s{{end}} a schema subtree out of classification, each with its reason: see <a href="#exclusions">the method section</a>.</p>{{end}}
         <p>The watch is <strong>{{.DaysSpan}} calendar days old</strong>, {{.DaysObserved}} of them observed; most servers joined in two batches and have few comparison days yet. Treat this as a working measurement, not a published finding.</p>
         {{if gt .CredentialedRows 0}}<p><strong>{{.CredentialedRows}} of {{.FindingsTotal}} rows</strong> come from the {{.CredentialedServers}} servers the watch reaches only with a credential attached. They are marked, and cannot be reproduced anonymously.</p>{{end}}
         {{if gt .ComparisonsCollapsed 0}}<p>{{.ComparisonsCollapsed}} further observation{{if ne .ComparisonsCollapsed 1}}s{{end}} of an already-changed field on the same day {{if eq .ComparisonsCollapsed 1}}is{{else}}are{{end}} folded into the rows above rather than counted again.</p>{{end}}
@@ -761,10 +806,10 @@
     {{if .Rules}}
     <div class="dist">
       <div class="dist-bar">
-        {{range .Rules}}<div class="dist-seg s-{{severity .Class}}" style="width:{{.Pct}}%" title="{{.Rule}}: {{.Count}}"></div>{{end}}
+        {{range .Rules}}<div class="dist-seg s-{{.Severity}}" style="width:{{.Pct}}%" title="{{.Rule}} ({{.Kind}}, {{.Severity}}): {{.Count}}"></div>{{end}}
       </div>
       <div class="dist-legend">
-        {{range .Rules}}<span title="{{.Consequence}}"><svg class="hx sm sw s-{{severity .Class}}" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Rule}} <b>{{.Count}}</b></span>{{end}}
+        {{range .Rules}}<span title="{{.Consequence}}"><svg class="hx sm sw s-{{.Severity}}" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Rule}} <b>{{.Count}}</b></span>{{end}}
       </div>
     </div>
     {{end}}
@@ -775,7 +820,8 @@
       <div class="chips" role="group" aria-label="Filter by severity">
         <button type="button" class="chipf" data-sev="" aria-pressed="true">All</button>
         <button type="button" class="chipf" data-sev="breaking" aria-pressed="false">Breaking only</button>
-        <button type="button" class="chipf" data-sev="warning" aria-pressed="false">Wording</button>
+        <button type="button" class="chipf" data-sev="warning" aria-pressed="false">Warning</button>
+        <button type="button" class="chipf" data-sev="info" aria-pressed="false">Info</button>
       </div>
       <label class="vh" for="rule-filter">Filter by rule</label>
       <select id="rule-filter" class="filter-select"><option value="">Every rule</option>{{range .RuleOptions}}<option value="{{.}}">{{.}}</option>{{end}}</select>
@@ -784,7 +830,7 @@
     </div>
     <div class="events" id="eventlist" data-page-size="{{.EventsPerPage}}">
       {{range .Events}}{{$e := .}}
-      <details class="event{{if gt .Breaking 0}} has-breaking{{end}}{{if gt .Wording 0}} has-warning{{end}}" id="{{.Anchor}}" data-auth="{{if .Authed}}1{{else}}0{{end}}">
+      <details class="event{{if gt .Breaking 0}} has-breaking{{end}}{{if gt .Warning 0}} has-warning{{end}}" id="{{.Anchor}}" data-auth="{{if .Authed}}1{{else}}0{{end}}">
         <summary>
           <span class="e-date">{{.PrevDate}} &rarr; {{.Date}}</span>
           <span class="e-server"><a href="{{$.Base}}s/{{.Server}}/">{{.Operator}}</a><small>{{.Server}}</small></span>
@@ -792,7 +838,8 @@
           {{if .Authed}}<span class="chip is-cred">credentialed</span>{{end}}
           <span class="e-counts">
             {{if gt .Breaking 0}}<span class="chip s-breaking"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Breaking}} breaking<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
-            {{if gt .Wording 0}}<span class="chip s-warning"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Wording}} wording<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
+            {{if gt .Warning 0}}<span class="chip s-warning"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Warning}} warning<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
+            {{if gt .Info 0}}<span class="chip s-info"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Info}} info<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
             <span class="e-tools">{{.Tools}} tool{{if ne .Tools 1}}s{{end}}</span>
           </span>
         </summary>
@@ -835,7 +882,7 @@
     </div>
     <div class="table-scroll">
       <table id="servertable">
-        <caption class="vh">Servers reporting data: operator, kind, access, tools, days observed, comparison days, change events, breaking and wording rows, outputSchema coverage and negotiated MCP revision</caption>
+        <caption class="vh">Servers reporting data: operator, kind, access, tools, days observed, comparison days, change events, breaking and warning events, outputSchema coverage and negotiated MCP revision</caption>
         <thead>
           <tr>
             <th scope="col" data-key="server" data-type="text"><button type="button" class="sort-btn">Server</button></th>
@@ -846,16 +893,16 @@
             <th scope="col" class="num" data-key="days" data-type="num"><button type="button" class="sort-btn">Days</button></th>
             <th scope="col" class="num" data-key="cdays" data-type="num" title="Days on which this server had a previous observation to compare against."><button type="button" class="sort-btn">Comparison days</button></th>
             <th scope="col" class="num" data-key="events" data-type="num" aria-sort="descending"><button type="button" class="sort-btn">Events</button></th>
-            <th scope="col" class="num" data-key="breaking" data-type="num"><button type="button" class="sort-btn">Breaking</button></th>
-            <th scope="col" class="num" data-key="wording" data-type="num"><button type="button" class="sort-btn">Wording</button></th>
+            <th scope="col" class="num" data-key="breaking" data-type="num" title="Change events whose most serious finding is breaking."><button type="button" class="sort-btn">Breaking events</button></th>
+            <th scope="col" class="num" data-key="warning" data-type="num" title="Change events whose most serious finding is a warning."><button type="button" class="sort-btn">Warning events</button></th>
             <th scope="col" class="num" data-key="coverage" data-type="num" title="Tools in the latest snapshot that declare an outputSchema, of all its tools. {} is not counted."><button type="button" class="sort-btn">outputSchema</button></th>
             <th scope="col" data-key="protocol" data-type="text" title="The revision a session negotiated — a floor, not a ceiling: the server may support a newer one than this client settled on."><button type="button" class="sort-btn">MCP revision</button></th>
           </tr>
         </thead>
         <tbody id="srows" data-page-size="{{.ServersPerPage}}">
           {{range .Servers}}
-          <tr{{if gt .RowsBreaking 0}} class="has-hot"{{end}} data-q="{{.Server}} {{.Operator}}" data-kind="{{.Kind}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-changed="{{if gt .Events 0}}1{{else}}0{{end}}"
-              data-server="{{.Server}}" data-operator="{{.Operator}}" data-tools="{{.Tools}}" data-days="{{.DaysObserved}}" data-cdays="{{.ComparisonDays}}" data-events="{{.Events}}" data-breaking="{{.RowsBreaking}}" data-wording="{{.RowsWording}}" data-coverage="{{if gt .CoverageD 0}}{{.CoverageN}}{{else}}-1{{end}}" data-protocol="{{.ProtocolVersion}}">
+          <tr{{if gt .EventsBreaking 0}} class="has-hot"{{end}} data-q="{{.Server}} {{.Operator}}" data-kind="{{.Kind}}" data-auth="{{if .Authed}}1{{else}}0{{end}}" data-changed="{{if gt .Events 0}}1{{else}}0{{end}}"
+              data-server="{{.Server}}" data-operator="{{.Operator}}" data-tools="{{.Tools}}" data-days="{{.DaysObserved}}" data-cdays="{{.ComparisonDays}}" data-events="{{.Events}}" data-breaking="{{.EventsBreaking}}" data-warning="{{.EventsWarning}}" data-coverage="{{if gt .CoverageD 0}}{{.CoverageN}}{{else}}-1{{end}}" data-protocol="{{.ProtocolVersion}}">
             <td class="name"><a href="{{$.Base}}s/{{.Server}}/">{{.Server}}</a><a class="endpoint" href="{{.URL}}" title="{{.URL}}">{{.URL}}</a>{{if .Probe}}<details class="probe"><summary>probe</summary><pre>{{.Probe}}</pre></details>{{end}}</td>
             <td>{{if .Operator}}{{.Operator}}{{else}}&mdash;{{end}}</td>
             <td>{{if .Kind}}<span class="chip is-kind">{{.Kind}}</span>{{else}}&mdash;{{end}}</td>
@@ -864,8 +911,8 @@
             <td class="num">{{.DaysObserved}}</td>
             <td class="num{{if eq .ComparisonDays 0}} zero{{end}}">{{.ComparisonDays}}</td>
             <td class="num{{if eq .Events 0}} zero{{end}}">{{.Events}}</td>
-            <td class="num{{if gt .RowsBreaking 0}} hot{{else}} zero{{end}}">{{.RowsBreaking}}</td>
-            <td class="num{{if gt .RowsWording 0}} warn{{else}} zero{{end}}">{{.RowsWording}}</td>
+            <td class="num{{if gt .EventsBreaking 0}} hot{{else}} zero{{end}}">{{.EventsBreaking}}</td>
+            <td class="num{{if gt .EventsWarning 0}} warn{{else}} zero{{end}}">{{.EventsWarning}}</td>
             <td class="num{{if eq .CoverageN 0}} zero{{end}}">{{if gt .CoverageD 0}}{{.CoverageN}} / {{.CoverageD}}{{else}}&mdash;{{end}}</td>
             <td class="mono">{{if .ProtocolVersion}}{{.ProtocolVersion}}{{else}}&mdash;{{end}}</td>
           </tr>
@@ -966,8 +1013,18 @@
     <div class="method">
       <p><b>The filter.</b> Servers enter the watch by answering <code>initialize</code> + <code>tools/list</code> with <b>no credentials</b>. That is a filter on auth posture, not on importance, and what survives it skews toward small operators and documentation servers: of the {{.Reported.Servers}} reporting today, {{range $i, $k := .Kinds}}{{if $i}}, {{end}}<b>{{$k.Servers}}</b> {{if $k.Kind}}are {{$k.Label}}{{else}}are {{$k.Label}}{{end}}{{end}}. Documentation servers are over-represented because they are what answers anonymously. A handful of operators are watched with a credential the vendor documents for machine access; their rows are marked.</p>
       <p><b>Curation.</b> Reachability gets a candidate reviewed, not watched. Entries are dropped on review for: no tools (a contract with no tools cannot drift); no identifiable operator behind the domain; content-farm publishing (one of dozens of near-identical registry entries from one account); an anonymous operator with a large tool surface, which would dominate the findings the way a hub does without a name anyone can check. Promotions from the registry are chosen by recency, one per registrable domain, and <b>without looking at outputSchema</b>, so the coverage number stays unbiased. Reachability is confirmed from a real Actions run, not a laptop: two servers that answered a residential IP returned 403 to the runner and were dropped the same day.</p>
-      <p><b>Ecosystem, not vendors.</b> A rate measured over the long tail is a claim about the ecosystem, not about the operators a reader recognises. Computed separately, the headline is <b>{{.Split.Vendor.Pct}}</b> over the {{.Split.Vendor.Servers}} recognisable operators ({{.Split.Vendor.SignalDays}} of {{.Split.Vendor.ComparisonDays}} comparison days) and <b>{{.Split.LongTail.Pct}}</b> over the {{.Split.LongTail.Servers}} long-tail servers ({{.Split.LongTail.SignalDays}} of {{.Split.LongTail.ComparisonDays}}). Both are collected because sample size is the scarce thing; the split is stated here, once, and nothing else on the page ranks a server by how well known it is.</p>
-      <p><b>What is reported.</b> Only <code>BREAKING</code> and <code>DESCRIPTION</code> classes reach the page; <code>NON_BREAKING</code> (a new tool, a new optional field) is stored and counted but not shown. Severity is the collector&rsquo;s own: <b>breaking</b> for a change that can break a caller, <b>warning</b> &mdash; called wording here &mdash; for a change to the description an agent steers on. The classifier is the collector&rsquo;s public <code>contract/diff</code> package, unmodified; nothing on this page re-interprets a rule, and every rule id is explained beside its rows.</p>
+      <p><b>Ecosystem, not vendors.</b> A rate measured over the long tail is a claim about the ecosystem, not about the operators a reader recognises. Computed separately, the headline is <b>{{.Split.Vendor.Pct}}</b> over the {{.Split.Vendor.Servers}} recognisable operators ({{.Split.Vendor.SignalEvents}} of {{.Split.Vendor.ComparisonDays}} comparison days) and <b>{{.Split.LongTail.Pct}}</b> over the {{.Split.LongTail.Servers}} long-tail servers ({{.Split.LongTail.SignalEvents}} of {{.Split.LongTail.ComparisonDays}}). Both are collected because sample size is the scarce thing; the split is stated here, once, and nothing else on the page ranks a server by how well known it is.</p>
+      <p><b>What is reported.</b> Every finding has a <b>kind</b> &mdash; <code>catalog</code>, <code>input</code>, <code>output</code> or <code>wording</code> &mdash; and, separately, a <b>severity</b>. A kind never implies a severity. <b>Breaking</b>: a tool removed, or a declared output field removed, renamed or retyped. <b>Warning</b>: a new required parameter, an optional output field no longer declared, a new value in an output enum, or a reworded description. <b>Info</b>: an input parameter renamed, narrowed or removed &mdash; the caller controls their own arguments, so this is information for them rather than a promise broken to them. Additive changes (a new tool, a new optional parameter) are not reported. A description counts once per tool per day, and an edit that only changes whitespace, case or punctuation does not count at all. The classifier is the collector&rsquo;s public <code>contract/diff</code> package, unmodified; nothing on this page re-interprets a rule, and every rule id is explained beside its rows.</p>
+      <p><b>The unit.</b> Every number above counts <b>change events</b>: one server on one day with at least one finding, taking the severity of its most serious finding. Rows are the detail underneath. One release that touches a hundred fields is one event.</p>
+      {{if .Exclusions}}
+      <div id="exclusions">
+      <p><b>Excluded from classification.</b> Declared per server in <code>servers.yaml</code>, never inferred from how noisy a subtree looks. Each reason is checkable against the server&rsquo;s own published schema.</p>
+      <table class="ks">
+        <thead><tr><th scope="col">server</th><th scope="col">subtree</th><th scope="col">why</th><th scope="col" class="num">findings excluded</th></tr></thead>
+        <tbody>{{range .Exclusions}}<tr><td>{{.Server}}</td><td><code>{{.Path}}</code></td><td>{{.Reason}}</td><td class="num">{{.FindingsExcluded}} <span class="zero">({{.ChangesExcluded}} changes incl. additive)</span></td></tr>{{end}}</tbody>
+      </table>
+      </div>
+      {{end}}
       <p><b>Units.</b> Snapshots are per server per day (a second observation the same day gets its own key). A comparison is one observation against the previous one; the record keeps every comparison and the page folds several observations of one field on one day into one row, saying so. The rate is a share of comparison <b>days</b>: a day observed twice cannot count twice, and a release that touches a hundred fields counts once.</p>
     </div>
   </section>
@@ -1240,7 +1297,7 @@
     <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>Server sheet &middot; {{$s.Row.Kind}}{{if $s.Row.Authed}} &middot; credentialed{{else}} &middot; anonymous{{end}}</span></p>
     <h1>{{if $s.Row.Operator}}{{$s.Row.Operator}}{{else}}{{$s.Row.Server}}{{end}} <span class="mono" style="font-size:.5em;font-weight:400">{{$s.Row.Server}}</span></h1>
     {{if not .Public}}<p class="private">Preview &middot; not yet announced, excluded from search</p>{{end}}
-    <p class="lede">{{len $s.Events}} change event{{if ne (len $s.Events) 1}}s{{end}} over {{$s.Row.ComparisonDays}} comparison days: <b>{{$s.Breaking}}</b> breaking and <b>{{$s.Wording}}</b> wording findings, each with the two contracts as served behind it.</p>
+    <p class="lede">{{len $s.Events}} change event{{if ne (len $s.Events) 1}}s{{end}} over {{$s.Row.ComparisonDays}} comparison days: <b>{{$s.Breaking}}</b> breaking, <b>{{$s.Warning}}</b> warning and <b>{{$s.Info}}</b> info findings, each with the two contracts as served behind it.</p>
     <p class="meta">
       <span>watched since {{.FirstDate}}</span>
       <span>as of {{.AsOfDate}}</span>
@@ -1277,12 +1334,13 @@
     {{if $s.Events}}
     <div class="events">
       {{range $s.Events}}
-      <details class="event{{if gt .Breaking 0}} has-breaking{{end}}{{if gt .Wording 0}} has-warning{{end}}" id="{{.Anchor}}" open>
+      <details class="event{{if gt .Breaking 0}} has-breaking{{end}}{{if gt .Warning 0}} has-warning{{end}}" id="{{.Anchor}}" open>
         <summary>
           <span class="e-date">{{.PrevDate}} &rarr; {{.Date}}</span>
           <span class="e-counts">
             {{if gt .Breaking 0}}<span class="chip s-breaking"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Breaking}} breaking<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
-            {{if gt .Wording 0}}<span class="chip s-warning"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Wording}} wording<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
+            {{if gt .Warning 0}}<span class="chip s-warning"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Warning}} warning<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
+            {{if gt .Info 0}}<span class="chip s-info"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Info}} info<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{end}}
             <span class="e-tools">{{.Tools}} tool{{if ne .Tools 1}}s{{end}}</span>
           </span>
         </summary>
@@ -1294,7 +1352,7 @@
       {{end}}
     </div>
     {{else}}
-    <p class="note">No breaking or wording change recorded for this server yet.</p>
+    <p class="note">No finding recorded for this server yet.</p>
     {{end}}
   </section>
 
@@ -1374,14 +1432,14 @@
   <section id="glossary" aria-labelledby="h-glossary">
     <p class="eyebrow"><svg class="hx" style="color:var(--accent);--l:var(--accent-bolt)" aria-hidden="true"><use href="#hxbolt"/></svg><span>01 / rules, in the order the classifier declares them</span></p>
     <h2 id="h-glossary">Operations, inputs, outputs, wording.</h2>
-    <p class="note"><b>breaking</b> can break a caller already in production; <b>warning</b> &mdash; called wording on the index &mdash; changes the description an agent steers on; <b>info</b> is additive and is stored and counted but not reported on the index.</p>
+    <p class="note">Every rule has a <b>kind</b> (what moved) and a <b>severity</b> (how much it matters), and one does not imply the other. <b>breaking</b> can break a caller already in production; <b>warning</b> is worth a caller&rsquo;s attention before it bites; <b>info</b> is information a caller acts on in their own code. Additive rules are listed for completeness and never reach the record.</p>
     <div class="glossary">
       {{range .Rules.Entries}}
-      <article class="rule s-{{.Severity}}" id="{{.ID}}">
+      <article class="rule s-{{if .Reported}}{{.Severity}}{{else}}additive{{end}}" id="{{.ID}}">
         <h3><span>{{.ID}}</span>
-          <span class="chip s-{{.Severity}}"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Severity}}<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>
-          <span class="tier">{{.Class}}</span>
-          {{if .Reported}}<span class="e-tools">{{.Count}} row{{if ne .Count 1}}s{{end}} on the index</span>{{else}}<span class="e-tools">stored, not reported</span>{{end}}
+          {{if .Reported}}<span class="chip s-{{.Severity}}"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>{{.Severity}}<svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg></span>{{else}}<span class="tier">additive</span>{{end}}
+          <span class="chip is-kind">{{.Kind}}</span>
+          {{if .Reported}}<span class="e-tools">{{.Count}} row{{if ne .Count 1}}s{{end}} on the index</span>{{else}}<span class="e-tools">not reported</span>{{end}}
           <a class="f-anchor" href="#{{.ID}}" aria-label="Link to this rule">#</a>
         </h3>
         <p><b>Triggers when</b> {{.Trigger}}</p>

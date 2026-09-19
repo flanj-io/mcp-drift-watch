@@ -366,32 +366,55 @@ the index's own shell.
 **Published beside `index.html`** (default; `-exports=false` to skip):
 `changes.jsonl` and `summary.json` verbatim, `findings.json` (the rendered row
 set with anchors, snapshot keys and raw fragments), `servers.json`,
-`rules.json` (every classifier rule id with class, trigger and consequence),
+`rules.json` (every classifier rule id with kind, severity, trigger and consequence),
 `status/<date>.json` for every run, and the two snapshots behind every rendered
 finding under `snapshots/<server>/<key>.json` — nothing else from `snapshots/`.
 
-**The page reports BREAKING and DESCRIPTION only.** `NON_BREAKING` — a hub
-adding tools or optional fields — is expected behaviour and swamps everything
-else, so it is classified and stored but not reported; the count of what was
-excluded is shown, never silently dropped. Severity mirrors the collector's own
-mapping for a definition change (`internal/drift.definitionChangeFinding`):
+**Every finding carries two separate fields** (ruling R-A, 2026-09-17): a
+**kind** — what moved: `catalog`, `input`, `output` or `wording` — and a
+**severity** — how much it matters: `BREAKING`, `WARNING` or `INFO`. A kind never
+implies a severity. They replace the single `class` (BREAKING / NON_BREAKING /
+DESCRIPTION), which mixed the two. Severity comes from ONE table in the
+collector (`contract/diff/severity.go`, ruling R-B); the page lower-cases it to
+the collector store's vocabulary and renders kind and severity as two labels:
 
-| classifier class | severity | rendered as |
+| severity | rendered as | examples |
 |---|---|---|
-| `BREAKING` | `breaking` | red, bolted chip |
-| `DESCRIPTION` | `warning` | copper, bolted chip; called "wording" in copy |
-| `NON_BREAKING` | `info` | not reported |
+| `BREAKING` | red, bolted chip | a tool removed; a declared output field removed, renamed or retyped |
+| `WARNING` | copper, bolted chip | a new required param; a reworded description; a new output enum value; an optional output field no longer declared |
+| `INFO` | info chip | an input param renamed, narrowed or removed |
 
-Note the store's red tier is `breaking`, not `error` — `model.SeverityBreaking`.
+**Additive changes are not reported at all** — a new tool, a new optional
+param, a widened input, a newly declared output schema. They never reach
+`data/changes.jsonl`. A description counts **once per tool per day**, and an edit
+that changes only whitespace, case or punctuation does not count.
 
-A `DESCRIPTION` finding renders as a **word-level diff of the wording**, with
+**The unit is the change event** (ruling R-D): one server on one day with at
+least one finding, taking the severity of its most serious one. The headline is
+the share of comparison days carrying a WARNING-or-BREAKING event; the BREAKING
+event count is its own tile. Rows are detail. There is no per-server
+concentration figure on the page, by ruling.
+
+**Declared exclusions.** A server may list schema subtrees in `servers.yaml`
+(`exclude_field_paths`, each with a mandatory `reason`) whose changes are not
+classified. Config only, never a heuristic; every exclusion is published in the
+page's method section and in `summary.json`. Today: apify's
+`output.storages.datasets.default.itemsSchema`, which the provider itself
+describes as inferred from past crawls and not returned in the response.
+
+**The page refuses to publish two numbers.** `cmd/site` recomputes the event
+and row counts from `changes.jsonl` and fails the build if they disagree with
+`summary.json`, and it refuses any `summary.json` older or newer than the shape
+it reads (`schema_version` 3).
+
+A `wording` finding renders as a **word-level diff of the wording**, with
 long unchanged stretches collapsed, because a reworded description is invisible
 otherwise. This is the class that surfaces things like Sentry renaming
 `search_ai_conversations` to `search_agent_conversations` inside prose an agent
 steers on.
 
-**Every count on the page comes from one row set** — the breaking and wording
-lines of the reported servers, folded so that several observations of one field
+**Every count on the page comes from one row set** — the reported findings
+of the reported servers, folded so that several observations of one field
 on one day are one row — so the tiles, the events, the rule bar and the servers
 table cannot disagree. **The rate is a share of comparison days**, not a mean
 per server-day: one release that touches a hundred fields counts once, and a
@@ -399,19 +422,63 @@ day observed twice cannot count twice. Calendar age is stated as "N of M days
 observed" with the missed days named. The full design notes and the
 `changes.jsonl` field contract are in the docs vault: `mcp-drift-dataset.md`.
 
+## Meta-gated servers (discovery meta-tools)
+
+Some servers answer `tools/list` with a few discovery **meta-tools** — a search
+tool, a toolset switch, a generic dispatcher — instead of their catalog.
+Baselining that surface baselines the wrapper, not the product. A server is
+treated as meta-gated **only** when `servers.yaml` gives it a `discovery:` block
+(heuristics nominate candidates internally; they never reclassify anything):
+
+```yaml
+discovery:
+  strategy: full_endpoint | connect_selection | toolset_enable | search_enumerate | none
+  meta_tools: [search_tools, call_tool]   # excluded from the domain catalog
+  dispatcher: call_tool                   # named so the guard refuses it
+  # full_endpoint / selection: {header, value} / toolset_list_tool + toolset_enable_tool
+  # search_tool, search_queries (wildcard "" first), search_limit / lookup_tool
+  budget: 50                              # every request counted; default 50
+  reason: "…"                             # mandatory for strategy none
+```
+
+`internal/expand` resolves the catalog and the snapshot gains an `expanded` block
+(`strategy`, `completeness: complete | partial | none`, `reason`, `meta_tools`,
+`tools`, per-tool `via`, `confirmed_absent`) beside the untouched surface
+`tools`. Guarantees, each asserted in tests against a real MCP mock server:
+only discovery meta-tools are ever called (the dispatcher and domain tools are
+refused by name, and never appear on the wire); every request — surface
+included — counts against the budget, and exhausting it makes the result
+`partial`; `toolset_enable` runs only on public, unauthenticated servers, within
+one connection, and is recorded unavailable when the enable does not persist; a
+connection carrying a credential is never expanded.
+
+The classifier diffs the **effective** catalog (surface ∪ expanded). A catalog
+that moves behind meta-tools is **one** `catalog-moved-behind-meta-tools` event
+(catalog/INFO), never a removal per hidden tool, and a tool removal is reported
+only between two **complete** catalogs or when an exact-name lookup confirmed
+the absence. The census counts the expanded catalog where there is one
+(`catalog_source`). Which servers are meta-gated is **tracked, never
+published**: it lives in `data/internal/meta-gated.json`, which the site never
+exports, and the fetcher's per-server meta fields are stripped from the
+published `status/` files. Today: `sentry` is `meta_gated_unexpanded` (the only
+strategy is search, and it is credentialed).
+
 ## Classification (v0.5 Step F)
 
 `driftwatch classify` classifies each server's snapshots against the previous
 day's — **using the collector repo's transport-neutral `Contract` + diff
 packages** (`contract.ParseToolsList` → `contract.FromToolsList` →
 `diff.Classify`), the SINGLE implementation of the definition-diff classifier
-(BREAKING / NON_BREAKING / DESCRIPTION, v0.5 spec §4 Step A, §5). Nothing in
+(kind + severity per ruling R-A/R-B, v0.5 spec §4 Step A, §5) — including the
+rename pairing: a removed and an added input property on the same tool, in the
+same comparison, with the same declared type and names equal after folding case
+and `_`/`-`, are ONE `input-property-renamed` row. Nothing in
 this repo re-implements any classification rule; the pinned collector
 pseudo-version is recorded in every report.
 
 Each run walks the **full stored history** (classification is retroactive by
 design), and per classified change appends one line to `data/changes.jsonl` —
-stable schema: `date`, `prev_date`, `server`, `class`, `rule`, `tool`,
+stable schema: `date`, `prev_date`, `server`, `kind`, `severity`, `rule`, `tool`,
 `field_path`, `before`/`after` schema *fragments* (never whole schemas). The
 file is append-only with exact-line dedup, and everything downstream is derived
 deterministically from disk, so a re-run within a day changes nothing. It then
@@ -450,14 +517,18 @@ Tests:
   `"tools": []`, never `null` — a null there is not a valid `tools/list`
   payload and fails the whole classify pass), and the site rollup + render
   (evidence survives into the page, `auth_required` servers never appear,
-  `NON_BREAKING` never appears, severity maps to the collector's vocabulary, the
-  concentration caveat is stated, tiers order the table, a malformed seed list
+  every row carries a kind and a severity, INFO-only days are events but never
+  move the rate, declared exclusions are published, the build refuses a page
+  that disagrees with `summary.json`, tiers order the table, a malformed seed list
   fails loudly, the tabs and pager are wired, and an empty dataset still
   renders), plus the
   description word-diff (isolates a one-word edit, collapses untouched text,
   and degrades to a block replacement on a full rewrite).
 - `cd classify && go test ./...` — a synthetic previous-snapshot fixture battery
-  (every class, including a rename with co-occurring changes), an
+  (kind and severity on every line, additive changes absent, a rename with
+  co-occurring changes), the Neon 2026-08-29 pair (86 renames, 7 removals),
+  the apify exclusion on the real snapshots, the wording cap and the
+  punctuation-only filter, an
   idempotent-re-run test, a parse test over every stored real vendor snapshot
   (wrapped and bare `tools` shapes), and report-generation tests over three
   rosters — zero reachable servers, reachable with zero comparison pairs, and

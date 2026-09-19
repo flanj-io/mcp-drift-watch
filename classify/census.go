@@ -201,20 +201,36 @@ func decodeObject(raw json.RawMessage) (map[string]any, bool) {
 	return obj, true
 }
 
-// snapshotTools reads the raw published tools out of one stored snapshot.
-func snapshotTools(root, server, key string) ([]rawTool, error) {
+// Catalog sources for the census (brief §2.5): which layer a server's
+// coverage was counted over.
+const (
+	CatalogSurface  = "surface"
+	CatalogExpanded = "expanded"
+)
+
+// censusTools is the tool set a server's census is counted over: the
+// EXPANDED domain catalog when the snapshot has one with tools, else the
+// surface as served. Counting a meta-gated server's surface would measure
+// its three wrappers, not its product.
+func censusTools(root, server, key string) ([]rawTool, string, error) {
 	rel := filepath.Join("snapshots", server, key+".json")
 	b, err := os.ReadFile(filepath.Join(root, rel))
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	var f struct {
-		Tools []rawTool `json:"tools"`
+		Tools    []rawTool `json:"tools"`
+		Expanded *struct {
+			Tools []rawTool `json:"tools"`
+		} `json:"expanded"`
 	}
 	if err := json.Unmarshal(b, &f); err != nil {
-		return nil, fmt.Errorf("%s: %w", rel, err)
+		return nil, "", fmt.Errorf("%s: %w", rel, err)
 	}
-	return f.Tools, nil
+	if f.Expanded != nil && len(f.Expanded.Tools) > 0 {
+		return f.Expanded.Tools, CatalogExpanded, nil
+	}
+	return f.Tools, CatalogSurface, nil
 }
 
 // newestVersion picks the highest version from a declared supportedVersions

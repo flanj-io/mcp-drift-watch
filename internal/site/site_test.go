@@ -18,7 +18,7 @@ func renderFixture(t *testing.T, standalone, public bool) string {
 	t.Helper()
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,6 +28,106 @@ func renderFixture(t *testing.T, standalone, public bool) string {
 		t.Fatal(err)
 	}
 	return buf.String()
+}
+
+// reconciled derives the event and row totals of a fixture's summary.json from
+// its own changes.jsonl, exactly as classify computes them, and returns root.
+//
+// Build refuses to render when the page's counts disagree with the summary's
+// (a page that disagrees with the file it cites is worse than no page), so
+// every hand-built fixture has to carry a summary consistent with its lines.
+// Deriving the totals here keeps each fixture about what it tests rather than
+// about arithmetic; classify's own tests pin that arithmetic, and
+// TestBuildRefusesSummaryDisagreement pins the guard itself. schema_version
+// is deliberately left alone so the version-guard tests still test the guard.
+func reconciled(t *testing.T, root string) string {
+	t.Helper()
+	sumPath := filepath.Join(root, "data", "summary.json")
+	b, err := os.ReadFile(sumPath)
+	if err != nil {
+		return root // a fixture without a summary is testing that failure
+	}
+	var sum map[string]any
+	if err := json.Unmarshal(b, &sum); err != nil {
+		return root
+	}
+	reported := map[string]bool{}
+	if servers, ok := sum["servers"].([]any); ok {
+		for _, raw := range servers {
+			m, _ := raw.(map[string]any)
+			days, _ := m["days_observed"].(float64)
+			if m["status"] == "reachable" && days >= 1 {
+				name, _ := m["server"].(string)
+				reported[name] = true
+			}
+		}
+	}
+	rank := map[string]int{"INFO": 1, "WARNING": 2, "BREAKING": 3}
+	highest := map[string]string{}
+	rowsBy, rowsKS := map[string]any{}, map[string]any{}
+	rows := 0
+	signal := map[string]bool{}
+	if cb, err := os.ReadFile(filepath.Join(root, "data", "changes.jsonl")); err == nil {
+		for _, ln := range strings.Split(string(cb), "\n") {
+			if strings.TrimSpace(ln) == "" {
+				continue
+			}
+			var l struct{ Server, Date, Kind, Severity string }
+			if json.Unmarshal([]byte(ln), &l) != nil || !reported[l.Server] || rank[l.Severity] == 0 {
+				continue
+			}
+			rows++
+			rowsBy[l.Severity] = intOf(rowsBy[l.Severity]) + 1
+			rowsKS[l.Kind+"/"+l.Severity] = intOf(rowsKS[l.Kind+"/"+l.Severity]) + 1
+			k := l.Server + "|" + l.Date
+			if rank[l.Severity] > rank[highest[k]] {
+				highest[k] = l.Severity
+			}
+			if l.Severity != "INFO" {
+				signal[k] = true
+			}
+		}
+	}
+	evBy := map[string]any{}
+	for _, sev := range highest {
+		evBy[sev] = intOf(evBy[sev]) + 1
+	}
+	totals, _ := sum["totals"].(map[string]any)
+	if totals == nil {
+		totals = map[string]any{}
+		sum["totals"] = totals
+	}
+	rep, _ := totals["reported"].(map[string]any)
+	if rep == nil {
+		rep = map[string]any{}
+		totals["reported"] = rep
+	}
+	rep["change_events"] = len(highest)
+	rep["events_by_severity"] = evBy
+	rep["signal_events"] = len(signal)
+	rep["rows"] = rows
+	rep["rows_by_severity"] = rowsBy
+	rep["rows_by_kind_severity"] = rowsKS
+	out, _ := json.MarshalIndent(sum, "", " ")
+	if err := os.WriteFile(sumPath, out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+func intOf(v any) int {
+	n, _ := v.(int)
+	return n
+}
+
+// buildFixture reconciles and builds, failing the test on error.
+func buildFixture(t *testing.T, root string) *Page {
+	t.Helper()
+	p, err := Build(reconciled(t, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 func write(t *testing.T, path, body string) {
@@ -47,6 +147,7 @@ func fixtureRoot(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 	summary := map[string]any{
+		"schema_version":     SupportedSummarySchema,
 		"as_of_date":         "2026-08-27",
 		"first_date":         "2026-08-25",
 		"classifier_module":  "github.com/flanj-io/collector",
@@ -54,22 +155,18 @@ func fixtureRoot(t *testing.T) string {
 		"servers": []map[string]any{
 			{"server": "loud", "url": "https://loud.example/mcp", "status": "reachable", "days_observed": 4, "comparison_pairs": 3,
 				"output_schema_coverage_pct": 100.0, "protocol_version": "2025-11-25",
-				"changes_by_class": map[string]int{"BREAKING": 2, "NON_BREAKING": 6}, "total_changes": 8},
+			},
 			{"server": "quiet", "url": "https://quiet.example/mcp", "status": "reachable", "days_observed": 4, "comparison_pairs": 3,
 				"output_schema_coverage_pct": 0.0, "protocol_version": "2025-06-18",
-				"changes_by_class": map[string]int{}, "total_changes": 0},
-			{"server": "fresh", "url": "https://fresh.example/mcp", "status": "reachable", "days_observed": 1, "comparison_pairs": 0,
-				"changes_by_class": map[string]int{}, "total_changes": 0},
-			{"server": "locked", "status": "auth_required", "days_observed": 0, "comparison_pairs": 0,
-				"changes_by_class": map[string]int{}, "total_changes": 0},
+			},
+			{"server": "fresh", "url": "https://fresh.example/mcp", "status": "reachable", "days_observed": 1, "comparison_pairs": 0},
+			{"server": "locked", "status": "auth_required", "days_observed": 0, "comparison_pairs": 0},
 		},
 		"totals": map[string]any{
 			"servers": 4, "reachable": 3, "auth_required": 1, "dead": 0,
 			"calendar_days": 3,
-			"snapshot_days": 9, "comparison_pairs": 6, "total_changes": 8,
-			"changes_by_class": map[string]int{"BREAKING": 2, "NON_BREAKING": 6},
-			"reported": map[string]any{"servers": 3, "comparison_pairs": 6, "pairs_with_changes": 2,
-				"changes": 8, "changes_by_class": map[string]int{"BREAKING": 2, "NON_BREAKING": 6}},
+			"snapshot_days": 9, "comparison_pairs": 6,
+			"reported": map[string]any{"servers": 3, "comparison_pairs": 6, "pairs_with_changes": 2},
 			"candidates": map[string]any{"total": 4, "reachable": 3, "auth_required": 1, "dead": 0,
 				"snapshotting_with_credentials": 1},
 		},
@@ -78,12 +175,9 @@ func fixtureRoot(t *testing.T) string {
 	write(t, filepath.Join(root, "data", "summary.json"), string(b))
 
 	lines := []string{
-		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"loud","class":"NON_BREAKING","rule":"output-optional-property-added","tool":"a","field_path":"output.x"}`,
-		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"loud","class":"BREAKING","rule":"output-property-type-changed","tool":"a","field_path":"output.y","before":{"type":"number"},"after":{"type":"string"}}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"BREAKING","rule":"operation-removed","tool":"gone"}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"NON_BREAKING","rule":"output-optional-property-added","tool":"b","field_path":"output.z"}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"NON_BREAKING","rule":"output-optional-property-added","tool":"c","field_path":"output.z"}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"DESCRIPTION","rule":"description-changed","tool":"save_document","field_path":"description","before":"Create or update a document. If id is provided, updates the existing document.","after":"Create or update a document. If id is provided, edits the existing document."}`,
+		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"loud","kind":"output","severity":"BREAKING","rule":"output-property-type-changed","tool":"a","field_path":"output.y","before":{"type":"number"},"after":{"type":"string"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","kind":"catalog","severity":"BREAKING","rule":"operation-removed","tool":"gone"}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","kind":"wording","severity":"WARNING","rule":"description-changed","tool":"save_document","field_path":"description","before":"Create or update a document. If id is provided, updates the existing document.","after":"Create or update a document. If id is provided, edits the existing document."}`,
 	}
 	body := ""
 	for _, l := range lines {
@@ -94,7 +188,7 @@ func fixtureRoot(t *testing.T) string {
 }
 
 func TestBuildRollup(t *testing.T) {
-	p, err := Build(fixtureRoot(t))
+	p, err := Build(reconciled(t, fixtureRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +197,7 @@ func TestBuildRollup(t *testing.T) {
 		t.Errorf("as-of = %q", p.AsOfDate)
 	}
 	// Headline numbers come from the reported set, never the whole roster.
-	if p.Reported.Servers != 3 || p.Reported.ComparisonPairs != 6 || p.Reported.Changes != 8 {
+	if p.Reported.Servers != 3 || p.Reported.ComparisonPairs != 6 {
 		t.Errorf("reported = %+v", p.Reported)
 	}
 	// 3 calendar days across 3 servers yields 6 server-days: the age and the
@@ -111,53 +205,54 @@ func TestBuildRollup(t *testing.T) {
 	if p.CalendarDays != 3 || p.FirstDate != "2026-08-25" {
 		t.Errorf("calendar age = %s / %d days, want 2026-08-25 / 3", p.FirstDate, p.CalendarDays)
 	}
-	// The rate counts comparisons carrying a BREAKING or DESCRIPTION change,
-	// not any change at all: additive churn is not what breaks an agent.
-	// loud 25->26, loud 26->27, quiet 26->27 = 3 of 6.
-	if p.SignalDays != 3 {
-		t.Errorf("signal days = %d, want 3", p.SignalDays)
+	// The rate counts change EVENTS (server, day) carrying a WARNING or
+	// BREAKING finding (R-D): loud 25->26, loud 26->27, quiet 26->27 = 3 of 6.
+	if p.SignalEvents != 3 {
+		t.Errorf("signal events = %d, want 3", p.SignalEvents)
 	}
-	if got := p.PairsChangedPct; got != "50" {
-		t.Errorf("pairs-changed pct = %q, want 50", got)
+	if got := p.RatePct; got != "50" {
+		t.Errorf("rate pct = %q, want 50", got)
+	}
+	// Events are partitioned by their HIGHEST severity; rows are detail.
+	if p.EventsTotal != 3 || p.EventsBreaking != 2 || p.EventsWarning != 1 || p.EventsInfo != 0 {
+		t.Errorf("events = %d (%d breaking / %d warning / %d info), want 3 (2 / 1 / 0)",
+			p.EventsTotal, p.EventsBreaking, p.EventsWarning, p.EventsInfo)
+	}
+	if p.RowsBreaking != 2 || p.RowsWarning != 1 || p.RowsInfo != 0 || p.FindingsTotal != 3 {
+		t.Errorf("rows = %d breaking / %d warning / %d info over %d, want 2 / 1 / 0 over 3",
+			p.RowsBreaking, p.RowsWarning, p.RowsInfo, p.FindingsTotal)
 	}
 
-	// NON_BREAKING is excluded from the page but its volume is still stated —
-	// as the record's own count, the number a reader gets from changes.jsonl.
-	if p.Additive != 3 || p.AdditiveFolded != 0 {
-		t.Errorf("additive = %d (%d folded), want 3 (0)", p.Additive, p.AdditiveFolded)
-	}
-	// The tiles count the same rows the feed shows.
-	if p.Breaking != 2 || p.Wording != 1 || p.FindingsTotal != 3 {
-		t.Errorf("tiles = %d breaking / %d wording over %d rows, want 2 / 1 / 3", p.Breaking, p.Wording, p.FindingsTotal)
-	}
+	// Kind and severity are TWO fields on every row (R-A), and the severity is
+	// the classifier's, lower-cased to the collector store's vocabulary.
 	for _, f := range p.Findings {
-		if f.Class == "NON_BREAKING" {
-			t.Errorf("NON_BREAKING finding %s reached the page", f.Rule)
+		if f.ChangeKind == "" || f.Severity == "" {
+			t.Errorf("%s carries kind %q severity %q; both are required", f.Rule, f.ChangeKind, f.Severity)
 		}
 	}
-
-	// Severity mirrors the collector's local store, not the class name.
-	sev := map[string]string{}
+	got := map[string]string{}
 	for _, f := range p.Findings {
-		sev[f.Class] = f.Severity
+		got[f.Rule] = f.ChangeKind + "/" + f.Severity
 	}
-	if sev["BREAKING"] != SeverityBreaking || sev["DESCRIPTION"] != SeverityWarning {
-		t.Errorf("severity mapping = %v", sev)
+	for rule, want := range map[string]string{
+		"output-property-type-changed": "output/breaking",
+		"operation-removed":            "catalog/breaking",
+		"description-changed":          "wording/warning",
+	} {
+		if got[rule] != want {
+			t.Errorf("%s = %q, want %q", rule, got[rule], want)
+		}
 	}
-
-	// Concentration is the honesty stat, computed over what is reported.
-	if p.Concentration.Server != "loud" || p.Concentration.Findings != 2 {
-		t.Errorf("concentration = %+v", p.Concentration)
-	}
-	if p.Concentration.Pct != "66.67" {
-		t.Errorf("concentration pct = %q, want 66.67", p.Concentration.Pct)
+	// The kind x severity matrix lists only kinds that occur, in fixed order.
+	if len(p.KindSeverity) != 3 || p.KindSeverity[0].Kind != "catalog" || p.KindSeverity[2].Kind != "wording" {
+		t.Errorf("kind x severity = %+v", p.KindSeverity)
 	}
 
 	// A description change carries a word diff instead of JSON fragments, and
 	// isolates the edited word.
 	var desc *Finding
 	for i := range p.Findings {
-		if p.Findings[i].Class == "DESCRIPTION" {
+		if p.Findings[i].ChangeKind == "wording" {
 			desc = &p.Findings[i]
 		}
 	}
@@ -202,10 +297,10 @@ func TestBuildRollup(t *testing.T) {
 		t.Errorf("fragments rendered as %q -> %q", typed.Before, typed.After)
 	}
 
-	// Rules ranked by frequency.
+	// Rules ranked by frequency, each with its kind and severity.
 	for _, r := range p.Rules {
-		if r.Rule == "output-optional-property-added" {
-			t.Errorf("additive rule reached the distribution: %+v", r)
+		if r.Kind == "" || r.Severity == "" {
+			t.Errorf("rule without kind/severity in the distribution: %+v", r)
 		}
 	}
 	if len(p.Rules) != 3 {
@@ -231,22 +326,22 @@ func TestBuildRollup(t *testing.T) {
 func TestBuildEmptyDataset(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, "data", "summary.json"), `{
-	  "as_of_date":"2026-08-27","classifier_module":"m","classifier_version":"v",
+	  "schema_version":3,"as_of_date":"2026-08-27","classifier_module":"m","classifier_version":"v",
 	  "servers":[],
 	  "totals":{"servers":0,"reported":{"servers":0,"comparison_pairs":0,"pairs_with_changes":0,"changes":0},
 	            "candidates":{"total":0,"auth_required":0,"dead":0}}}`)
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !p.NoRateYet {
 		t.Error("an empty dataset must flag that no rate is computable")
 	}
-	if p.PairsChangedPct != "—" {
-		t.Errorf("pct = %q, want em dash", p.PairsChangedPct)
+	if p.RatePct != "—" {
+		t.Errorf("pct = %q, want em dash", p.RatePct)
 	}
-	if p.Concentration.Server != "" {
-		t.Errorf("concentration on empty dataset: %+v", p.Concentration)
+	if p.EventsTotal != 0 || p.EventsBreaking != 0 {
+		t.Errorf("events on an empty dataset: %d (%d breaking)", p.EventsTotal, p.EventsBreaking)
 	}
 }
 
@@ -255,7 +350,7 @@ func TestBuildEmptyDataset(t *testing.T) {
 // carry the tool, the field path and the before/after fragments, and it must
 // state the concentration caveat rather than leading with a bare mean.
 func TestRenderCarriesTheEvidence(t *testing.T) {
-	p, err := Build(fixtureRoot(t))
+	p, err := Build(reconciled(t, fixtureRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -273,8 +368,11 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 		`{&#34;type&#34;:&#34;string&#34;}`,
 		`class="finding s-breaking"`,
 		`class="finding s-warning"`,
-		`<span class="chip s-breaking"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>breaking<svg`,
-		`<span class="chip s-warning"><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>warning<svg`,
+		// Severity and kind are two separate labels on every row (R-A).
+		`<span class="chip s-breaking" title="Severity: how much it matters."><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>breaking<svg`,
+		`<span class="chip s-warning" title="Severity: how much it matters."><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>warning<svg`,
+		`<span class="chip is-kind" title="Kind: what moved. A kind never implies a severity.">output</span>`,
+		`<span class="chip is-kind" title="Kind: what moved. A kind never implies a severity.">wording</span>`,
 		"<del>updates</del>",
 		"<ins>edits</ins>",
 		// Rows are grouped into one event per server per day.
@@ -298,12 +396,17 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 		// The honesty block names the one server on one day, not a mean.
 		"<strong>One server on one day</strong> &mdash; loud on 2026-08-27 &mdash; is 1 of the 3 rows",
 		// The headline states the fraction the rate divides.
-		"50% of comparison days carried a breaking or wording change &mdash; 3 of 6.",
+		"50% of comparison days carried a warning-or-breaking change event &mdash; 3 of 6.",
+		// The BREAKING event count is its own tile, shown plainly.
+		`<span class="stat-num is-breaking">2</span>`,
+		`<span class="stat-label">breaking events</span>`,
 		"3 of 6 server-days with a previous observation",
 		// Calendar age is shown as its own number, not implied by a sum.
 		"<span>watching since 2026-08-25</span>",
 		"3 of 3 days observed",
-		"<strong>3 additive changes</strong>",
+		"<strong>Additive changes are not reported at all</strong>",
+		// The add-a-server path is linked from the masthead, above the fold.
+		`<p class="cta-row"><a class="btn cta" href="#add-server">Add a server to the watch</a></p>`,
 		"1 of 4</strong> watched servers refuse",
 	} {
 		if !strings.Contains(out, want) {
@@ -334,10 +437,10 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 func TestRenderEmptyDataset(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, "data", "summary.json"), `{
-	  "as_of_date":"2026-08-27","classifier_module":"m","classifier_version":"v","servers":[],
+	  "schema_version":3,"as_of_date":"2026-08-27","classifier_module":"m","classifier_version":"v","servers":[],
 	  "totals":{"servers":0,"reported":{"servers":0,"comparison_pairs":0,"pairs_with_changes":0,"changes":0},
 	            "candidates":{"total":0,"auth_required":0,"dead":0}}}`)
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -386,7 +489,7 @@ func TestMethodStatesTheSplitRateOnce(t *testing.T) {
 	writeSeedList(t, root, map[string]string{
 		"loud": "long-tail", "quiet": "vendor", "fresh": "vendor",
 	})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -394,10 +497,10 @@ func TestMethodStatesTheSplitRateOnce(t *testing.T) {
 		t.Errorf("tier counts = %d vendor / %d long-tail, want 2/1", p.VendorServers, p.LongTailServers)
 	}
 	v, l := p.Split.Vendor, p.Split.LongTail
-	if v.Servers != 2 || v.SignalDays != 1 || v.ComparisonDays != 3 || v.Pct != "33.33%" {
+	if v.Servers != 2 || v.SignalEvents != 1 || v.ComparisonDays != 3 || v.Pct != "33.33%" {
 		t.Errorf("vendor split = %+v, want 2 servers, 1 of 3 (33.33%%)", v)
 	}
-	if l.Servers != 1 || l.SignalDays != 2 || l.ComparisonDays != 3 || l.Pct != "66.67%" {
+	if l.Servers != 1 || l.SignalEvents != 2 || l.ComparisonDays != 3 || l.Pct != "66.67%" {
 		t.Errorf("long-tail split = %+v, want 1 server, 2 of 3 (66.67%%)", l)
 	}
 
@@ -433,7 +536,7 @@ func TestBuildRejectsBrokenSeedList(t *testing.T) {
 	root := fixtureRoot(t)
 	write(t, filepath.Join(root, "servers.yaml"),
 		"servers:\n  - name: loud\n    url: https://loud.example/mcp\n    auth: none\n    tier: nonsense\n    status: reachable\n")
-	if _, err := Build(root); err == nil {
+	if _, err := Build(reconciled(t, root)); err == nil {
 		t.Fatal("expected an error for an invalid tier")
 	}
 }
@@ -445,7 +548,7 @@ func TestBuildRejectsBrokenSeedList(t *testing.T) {
 func TestEventsListAndServersSection(t *testing.T) {
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -495,7 +598,7 @@ func TestEventsListAndServersSection(t *testing.T) {
 func TestWaitlistCapture(t *testing.T) {
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -822,9 +925,9 @@ func flapRoot(t *testing.T) string {
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
 	extra := []string{
 		// object -> string in the morning...
-		`{"date":"2026-08-27","prev_date":"2026-08-26","observed_at":"2026-08-27","prev_observed_at":"2026-08-26","server":"loud","class":"BREAKING","rule":"output-property-type-changed","tool":"flip","field_path":"output.k","before":{"type":"object"},"after":{"type":"string"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","observed_at":"2026-08-27","prev_observed_at":"2026-08-26","server":"loud","kind":"output","severity":"BREAKING","rule":"output-property-type-changed","tool":"flip","field_path":"output.k","before":{"type":"object"},"after":{"type":"string"}}`,
 		// ...and back again by the evening.
-		`{"date":"2026-08-27","prev_date":"2026-08-27","observed_at":"2026-08-27T164100Z","prev_observed_at":"2026-08-27","server":"loud","class":"BREAKING","rule":"output-property-type-changed","tool":"flip","field_path":"output.k","before":{"type":"string"},"after":{"type":"object"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-27","observed_at":"2026-08-27T164100Z","prev_observed_at":"2026-08-27","server":"loud","kind":"output","severity":"BREAKING","rule":"output-property-type-changed","tool":"flip","field_path":"output.k","before":{"type":"string"},"after":{"type":"object"}}`,
 	}
 	path := filepath.Join(root, "data", "changes.jsonl")
 	b, err := os.ReadFile(path)
@@ -842,7 +945,7 @@ func flapRoot(t *testing.T) string {
 // server's weight in the concentration caveat, and would make a server that
 // ended the day exactly where it started look like the noisiest on the page.
 func TestFlapCollapsesToOneRow(t *testing.T) {
-	p, err := Build(flapRoot(t))
+	p, err := Build(reconciled(t, flapRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -903,24 +1006,24 @@ func TestFlapCollapsesToOneRow(t *testing.T) {
 // must not count as two changed days — otherwise running the job more often
 // moves the published number on its own.
 func TestRateIsCadenceInvariant(t *testing.T) {
-	base, err := Build(fixtureRoot(t))
+	base, err := Build(reconciled(t, fixtureRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	flap, err := Build(flapRoot(t))
+	flap, err := Build(reconciled(t, flapRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	// loud already carries signal on 2026-08-27 in the fixture, so observing it
 	// twice more that day must not move the headline at all. That is the whole
 	// property: fetching more often buys resolution, never a bigger number.
-	if flap.SignalDays != base.SignalDays {
+	if flap.SignalEvents != base.SignalEvents {
 		t.Errorf("signal days = %d, want %d — an extra observation of an already-changed day moved the rate",
-			flap.SignalDays, base.SignalDays)
+			flap.SignalEvents, base.SignalEvents)
 	}
-	if flap.PairsChangedPct != base.PairsChangedPct {
+	if flap.RatePct != base.RatePct {
 		t.Errorf("headline rate moved from %s%% to %s%% on cadence alone",
-			base.PairsChangedPct, flap.PairsChangedPct)
+			base.RatePct, flap.RatePct)
 	}
 	if flap.Reported.ComparisonDays != base.Reported.ComparisonDays {
 		t.Errorf("denominator moved with cadence: %d -> %d",
@@ -931,8 +1034,8 @@ func TestRateIsCadenceInvariant(t *testing.T) {
 	for _, f := range flap.Findings {
 		seen[f.Server+"|"+f.Date] = true
 	}
-	if n := len(seen); n != flap.SignalDays {
-		t.Errorf("rendered %d distinct server-days but the rate counted %d", n, flap.SignalDays)
+	if n := len(seen); n != flap.SignalEvents {
+		t.Errorf("rendered %d distinct server-days but the rate counted %d", n, flap.SignalEvents)
 	}
 }
 
@@ -945,30 +1048,26 @@ func renderPage(t *testing.T, p *Page) string {
 	return buf.String()
 }
 
-// TestFlapViaAdditiveReturn: the real shape of the 2026-08-28 neon case — a
-// required input disappears (breaking) and comes back (additive). The return
-// leg is filtered out of the feed by design, so grouping only the reported half
-// would show the breakage and silently drop the recovery.
-func TestFlapViaAdditiveReturn(t *testing.T) {
+// TestFlapWithinDay: a field that changes and changes BACK within one day is
+// one row, marked unstable, at the severity it had while it lasted.
+//
+// This test used to exercise the 2026-08-28 neon shape — a required input
+// removed, then restored by an ADDITIVE line the same day, the restore joining
+// the row as its return leg. Since ruling R-B (2026-09-17) additive changes
+// never reach the record, so that return leg no longer exists to join, and a
+// field removed and restored within a day now reads as a plain removal. That
+// gap is recorded as an open question for the ruling's owner (docs session
+// note 2026-09-17, "same-day restore"), not papered over here: this test pins
+// what the page can still do honestly, which is fold a flap whose BOTH legs are
+// reported findings.
+func TestFlapWithinDay(t *testing.T) {
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
-	extra := []string{
-		`{"date":"2026-08-27","prev_date":"2026-08-26","observed_at":"2026-08-27","prev_observed_at":"2026-08-26","server":"loud","class":"BREAKING","rule":"input-property-removed","tool":"charge","field_path":"input.branchId","before":{"type":"string"}}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-27","observed_at":"2026-08-27T164100Z","prev_observed_at":"2026-08-27","server":"loud","class":"NON_BREAKING","rule":"input-optional-property-added","tool":"charge","field_path":"input.branchId","after":{"type":"string"}}`,
-	}
-	path := filepath.Join(root, "data", "changes.jsonl")
-	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, append(b, []byte(strings.Join(extra, "\n")+"\n")...), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	p, err := Build(root)
-	if err != nil {
-		t.Fatal(err)
-	}
+	appendChanges(t, root,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","observed_at":"2026-08-27","prev_observed_at":"2026-08-26","server":"loud","kind":"output","severity":"BREAKING","rule":"output-property-type-changed","tool":"charge","field_path":"output.amount","before":{"type":"number"},"after":{"type":"string"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-27","observed_at":"2026-08-27T164100Z","prev_observed_at":"2026-08-27","server":"loud","kind":"output","severity":"BREAKING","rule":"output-property-type-changed","tool":"charge","field_path":"output.amount","before":{"type":"string"},"after":{"type":"number"}}`,
+	)
+	p := buildFixture(t, root)
 	var row *Finding
 	for i := range p.Findings {
 		if p.Findings[i].Tool == "charge" {
@@ -976,30 +1075,16 @@ func TestFlapViaAdditiveReturn(t *testing.T) {
 		}
 	}
 	if row == nil {
-		t.Fatal("the breaking half produced no row")
+		t.Fatal("the flap produced no row")
 	}
 	if row.Observations != 2 {
-		t.Errorf("Observations = %d, want 2 — the additive return must join the row", row.Observations)
+		t.Errorf("Observations = %d, want 2 — both legs of the flap are one row", row.Observations)
 	}
 	if !row.Unstable {
-		t.Error("a field that was removed and restored the same day is unstable")
+		t.Error("a field that changed and changed back the same day is unstable")
 	}
-	if row.Severity != SeverityBreaking {
-		t.Errorf("severity = %q, want breaking — it was incompatible while it lasted", row.Severity)
-	}
-	// The additive count stays the record's count — a reader counting
-	// NON_BREAKING lines in changes.jsonl must get the same number — and the
-	// line that joined a shown row is stated as folded, not subtracted.
-	base, err := Build(fixtureRoot(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if p.Additive != base.Additive+1 || p.AdditiveFolded != 1 {
-		t.Errorf("additive = %d (%d folded), base %d — the return leg is counted AND stated as folded",
-			p.Additive, p.AdditiveFolded, base.Additive)
-	}
-	if out := renderPage(t, p); !strings.Contains(out, "1 of them is visible anyway") {
-		t.Error("the page does not say that a folded additive line is visible as a return leg")
+	if row.Severity != SeverityBreaking || row.ChangeKind != "output" {
+		t.Errorf("row = %s/%s, want output/breaking — it was incompatible while it lasted", row.ChangeKind, row.Severity)
 	}
 }
 
@@ -1040,7 +1125,7 @@ func TestCoverageCarriesItsDenominator(t *testing.T) {
 		},
 		"census_servers": 20,
 	})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1088,7 +1173,7 @@ func TestSmallDenominatorIsFlagged(t *testing.T) {
 		"schema_census":  map[string]any{"tools": 12, "with_output_schema": 6},
 		"census_servers": 3,
 	})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1099,7 +1184,7 @@ func TestSmallDenominatorIsFlagged(t *testing.T) {
 
 // No census at all must render as "—", never as a measured 0%.
 func TestAbsentCoverageIsNotZeroPercent(t *testing.T) {
-	p, err := Build(fixtureRoot(t))
+	p, err := Build(reconciled(t, fixtureRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1125,7 +1210,7 @@ func TestVersionCensusOrderedAndDescribed(t *testing.T) {
 			"servers":    17, "declared": 2,
 		},
 	})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1161,33 +1246,106 @@ func TestBuildRefusesNewerSchemaVersion(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "data", "summary.json"), out, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Build(root); err == nil {
+	if _, err := Build(reconciled(t, root)); err == nil {
 		t.Fatal("want an error for a summary shape from the future")
 	} else if !strings.Contains(err.Error(), "schema_version") {
 		t.Errorf("error = %v, want it to name schema_version", err)
 	}
 }
 
-// The current shape must render, and an old unversioned file must too.
-func TestBuildAcceptsCurrentAndUnversionedSchema(t *testing.T) {
-	for _, v := range []any{nil, SupportedSummarySchema} {
+// Only the current shape renders. An unversioned (v1) or v2 file is REFUSED:
+// its changes_by_class mixed kind and severity in one label, and reading it
+// under the R-A model would mean guessing which axis each class belonged to.
+func TestBuildAcceptsOnlyTheCurrentSchema(t *testing.T) {
+	for _, tc := range []struct {
+		v    any // nil = remove the field
+		want bool
+	}{{SupportedSummarySchema, true}, {nil, false}, {2, false}} {
 		root := censusRoot(t, nil)
-		path := filepath.Join(root, "data", "summary.json")
-		b, _ := os.ReadFile(path)
-		var sum map[string]any
-		if err := json.Unmarshal(b, &sum); err != nil {
-			t.Fatal(err)
+		patchSummary(t, root, func(sum map[string]any) {
+			if tc.v == nil {
+				delete(sum, "schema_version")
+			} else {
+				sum["schema_version"] = tc.v
+			}
+		})
+		_, err := Build(reconciled(t, root))
+		if tc.want && err != nil {
+			t.Errorf("schema_version %v: %v", tc.v, err)
 		}
-		if v != nil {
-			sum["schema_version"] = v
+		if !tc.want && (err == nil || !strings.Contains(err.Error(), "schema_version")) {
+			t.Errorf("schema_version %v: want a refusal naming schema_version, got %v", tc.v, err)
 		}
-		out, _ := json.Marshal(sum)
-		if err := os.WriteFile(path, out, 0o644); err != nil {
-			t.Fatal(err)
+	}
+}
+
+// TestBuildRefusesSummaryDisagreement: the page and data/summary.json are
+// computed by two programs from one record, and the page cites the file. When
+// they disagree the build refuses rather than publish two numbers.
+func TestBuildRefusesSummaryDisagreement(t *testing.T) {
+	for _, field := range []string{"signal_events", "change_events", "rows"} {
+		root := reconciled(t, fixtureRoot(t))
+		patchSummary(t, root, func(sum map[string]any) {
+			rep := sum["totals"].(map[string]any)["reported"].(map[string]any)
+			rep[field] = rep[field].(float64) + 1
+		})
+		_, err := Build(root) // NOT reconciled: the disagreement is the point
+		if err == nil || !strings.Contains(err.Error(), "refusing to publish two numbers") {
+			t.Errorf("%s off by one: want a refusal, got %v", field, err)
 		}
-		if _, err := Build(root); err != nil {
-			t.Errorf("schema_version %v: %v", v, err)
+	}
+}
+
+// TestInfoOnlyEventIsAnEventButNotSignal: R-D counts an event for any
+// reported finding, but the headline rate counts only WARNING-or-BREAKING
+// events. An INFO-only day is shown and counted as an event, never in the rate.
+func TestInfoOnlyEventIsAnEventButNotSignal(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	appendChanges(t, root,
+		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"quiet","kind":"input","severity":"INFO","rule":"input-property-renamed","tool":"t","field_path":"input.fooBar","before":{"name":"fooBar","schema":{"type":"string"}},"after":{"name":"foo_bar","schema":{"type":"string"}}}`,
+	)
+	p := buildFixture(t, root)
+	base := buildFixture(t, fixtureRoot(t))
+	if p.EventsTotal != base.EventsTotal+1 || p.EventsInfo != 1 {
+		t.Errorf("events = %d (%d info), base %d — an INFO-only day is an event", p.EventsTotal, p.EventsInfo, base.EventsTotal)
+	}
+	if p.SignalEvents != base.SignalEvents || p.RatePct != base.RatePct {
+		t.Errorf("rate = %s (%d), base %s (%d) — an INFO-only day moved the headline", p.RatePct, p.SignalEvents, base.RatePct, base.SignalEvents)
+	}
+	if !strings.Contains(renderPage(t, p), "1 event carried info findings only.") {
+		t.Error("the matrix caption must say when an event carried info findings only")
+	}
+}
+
+// TestExclusionsArePublished: every declared exclusion is listed in the
+// method section with its server, subtree and reason (ruling 2) — an
+// exclusion nobody can see is indistinguishable from a silent filter.
+func TestExclusionsArePublished(t *testing.T) {
+	root := fixtureRoot(t)
+	patchSummary(t, root, func(sum map[string]any) {
+		sum["totals"].(map[string]any)["exclusions"] = []any{map[string]any{
+			"server": "loud", "path": "output.storages.datasets.default.itemsSchema",
+			"reason": "provider declares this subtree inferred from historical runs",
+		}}
+	})
+	p := buildFixture(t, root)
+	if len(p.Exclusions) != 1 {
+		t.Fatalf("exclusions = %+v", p.Exclusions)
+	}
+	out := renderPage(t, p)
+	for _, want := range []string{
+		`<div id="exclusions">`,
+		"<b>Excluded from classification.</b>",
+		"<td>loud</td><td><code>output.storages.datasets.default.itemsSchema</code></td><td>provider declares this subtree inferred from historical runs</td>",
+		`<strong>1 declared exclusion</strong> keeps a schema subtree out of classification`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing %q", want)
 		}
+	}
+	if strings.Contains(renderPage(t, buildFixture(t, fixtureRoot(t))), `<div id="exclusions">`) {
+		t.Error("the exclusions block renders with no exclusions declared")
 	}
 }
 
@@ -1205,16 +1363,16 @@ func TestDenominatorIsTheOnePrinted(t *testing.T) {
 		rep["comparison_pairs"] = 6
 		rep["comparison_days"] = 5
 	})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Reported.ComparisonDays != 5 || p.PairsChangedPct != "60" {
-		t.Fatalf("rate = %s%% over %d days, want 60%% over 5", p.PairsChangedPct, p.Reported.ComparisonDays)
+	if p.Reported.ComparisonDays != 5 || p.RatePct != "60" {
+		t.Fatalf("rate = %s%% over %d days, want 60%% over 5", p.RatePct, p.Reported.ComparisonDays)
 	}
 	out := renderPage(t, p)
 	for _, want := range []string{
-		"60% of comparison days carried a breaking or wording change &mdash; 3 of 5.",
+		"60% of comparison days carried a warning-or-breaking change event &mdash; 3 of 5.",
 		"3 of 5 server-days with a previous observation",
 		"<span>5 comparison days</span>",
 		"(6 observation pairs sit behind the 5 days.)",
@@ -1266,7 +1424,7 @@ func TestServersTableShowsComparisonDays(t *testing.T) {
 			}
 		}
 	})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1306,26 +1464,27 @@ func TestOneRowSet(t *testing.T) {
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
 	// "locked" is auth_required in the summary but has an old wording change.
 	appendChanges(t, root,
-		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"locked","class":"DESCRIPTION","rule":"description-changed","tool":"secret","field_path":"description","before":"Old words.","after":"New words."}`,
-		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"locked","class":"BREAKING","rule":"operation-removed","tool":"gone-too"}`,
+		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"locked","kind":"wording","severity":"WARNING","rule":"description-changed","tool":"secret","field_path":"description","before":"Old words.","after":"New words."}`,
+		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"locked","kind":"catalog","severity":"BREAKING","rule":"operation-removed","tool":"gone-too"}`,
 	)
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
-	base, err := Build(fixtureRoot(t))
+	base, err := Build(reconciled(t, fixtureRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.FindingsTotal != base.FindingsTotal || p.Breaking != base.Breaking || p.Wording != base.Wording {
+	if p.FindingsTotal != base.FindingsTotal || p.RowsBreaking != base.RowsBreaking || p.RowsWarning != base.RowsWarning {
 		t.Errorf("rows = %d (%d/%d), base %d (%d/%d) — an unreported server's lines reached the row set",
-			p.FindingsTotal, p.Breaking, p.Wording, base.FindingsTotal, base.Breaking, base.Wording)
+			p.FindingsTotal, p.RowsBreaking, p.RowsWarning, base.FindingsTotal, base.RowsBreaking, base.RowsWarning)
 	}
-	if p.SignalDays != base.SignalDays {
-		t.Errorf("signal days = %d, base %d — an unreported server moved the rate", p.SignalDays, base.SignalDays)
+	if p.SignalEvents != base.SignalEvents {
+		t.Errorf("signal events = %d, base %d — an unreported server moved the rate", p.SignalEvents, base.SignalEvents)
 	}
-	if p.Concentration != base.Concentration {
-		t.Errorf("concentration = %+v, base %+v", p.Concentration, base.Concentration)
+	if p.EventsTotal != base.EventsTotal || p.EventsBreaking != base.EventsBreaking {
+		t.Errorf("events = %d (%d breaking), base %d (%d) — an unreported server added events",
+			p.EventsTotal, p.EventsBreaking, base.EventsTotal, base.EventsBreaking)
 	}
 	total := 0
 	for _, r := range p.Rules {
@@ -1363,10 +1522,10 @@ func TestObservationsCountSnapshotKeys(t *testing.T) {
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
 	appendChanges(t, root,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"output-enum-value-removed","tool":"list_cities","field_path":"output.kind","before":{"enum":["city","region"]},"after":{"enum":["city","state"]}}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"NON_BREAKING","rule":"output-enum-value-added","tool":"list_cities","field_path":"output.kind","before":{"enum":["city","region"]},"after":{"enum":["city","state"]}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","kind":"output","severity":"BREAKING","rule":"output-enum-value-removed","tool":"list_cities","field_path":"output.kind","before":{"enum":["city","region"]},"after":{"enum":["city","state"]}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","kind":"output","severity":"WARNING","rule":"output-enum-value-added","tool":"list_cities","field_path":"output.kind","before":{"enum":["city","region"]},"after":{"enum":["city","state"]}}`,
 	)
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1394,10 +1553,10 @@ func TestObservationsCountSnapshotKeys(t *testing.T) {
 	if p.ComparisonsCollapsed != 0 {
 		t.Errorf("ComparisonsCollapsed = %d, want 0 — nothing was observed twice", p.ComparisonsCollapsed)
 	}
-	// The additive twin is folded, and the caveat says so rather than
-	// subtracting it from the record's count.
-	if p.Additive != 4 || p.AdditiveFolded != 1 {
-		t.Errorf("additive = %d (%d folded), want 4 (1)", p.Additive, p.AdditiveFolded)
+	// Both lines are counted under their own severity in the rows, while the
+	// folded row shows the higher one.
+	if p.RowsBreaking != 3 || p.RowsWarning != 2 {
+		t.Errorf("rows = %d breaking / %d warning, want 3 / 2 — each line counts under its own severity", p.RowsBreaking, p.RowsWarning)
 	}
 	out := renderPage(t, p)
 	if strings.Contains(out, "2 observations on 2026-08-27") {
@@ -1425,7 +1584,7 @@ func TestCalendarCoverageNamesTheMissedDay(t *testing.T) {
 	}
 	// Not a run record: must be ignored.
 	write(t, filepath.Join(root, "data", "status", "notes.txt"), "x")
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1445,7 +1604,7 @@ func TestCalendarCoverageNamesTheMissedDay(t *testing.T) {
 
 	// Without a status directory the summary's count stands in and no day is
 	// named — never a fabricated one.
-	bare, err := Build(fixtureRoot(t))
+	bare, err := Build(reconciled(t, fixtureRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1506,10 +1665,10 @@ func TestFeedCapIsStated(t *testing.T) {
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
 	var lines []string
 	for i := 0; i < maxFindings+5; i++ {
-		lines = append(lines, fmt.Sprintf(`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"BREAKING","rule":"operation-removed","tool":"t%d"}`, i))
+		lines = append(lines, fmt.Sprintf(`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","kind":"catalog","severity":"BREAKING","rule":"operation-removed","tool":"t%d"}`, i))
 	}
 	appendChanges(t, root, lines...)
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1546,11 +1705,11 @@ func snapshotFixture(t *testing.T, root string) {
 // alone, so a link to a row keeps resolving as the record grows, and two
 // fields of one server on one day never share one.
 func TestAnchorsAreDeterministic(t *testing.T) {
-	a, err := Build(fixtureRoot(t))
+	a, err := Build(reconciled(t, fixtureRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := Build(fixtureRoot(t))
+	b, err := Build(reconciled(t, fixtureRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1577,7 +1736,7 @@ func TestAnchorsAreDeterministic(t *testing.T) {
 // classified between — the full observation key when a day held several,
 // else the date — and the published path of each.
 func TestRowsNameTheirSnapshots(t *testing.T) {
-	p, err := Build(flapRoot(t))
+	p, err := Build(reconciled(t, flapRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1606,7 +1765,7 @@ func TestExportsArePublished(t *testing.T) {
 	write(t, filepath.Join(root, "snapshots", "loud", "2026-08-24.json"), `{"server":"loud","date":"2026-08-24","tools":[]}`)
 
 	out := filepath.Join(t.TempDir(), "site")
-	p, err := WriteFile(root, filepath.Join(out, "index.html"), true, false)
+	p, err := WriteFile(reconciled(t, root), filepath.Join(out, "index.html"), true, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1642,8 +1801,8 @@ func TestExportsArePublished(t *testing.T) {
 	var fj struct {
 		RowsTotal      int    `json:"rows_total"`
 		ComparisonDays int    `json:"comparison_days"`
-		SignalDays     int    `json:"signal_days"`
-		Pct            string `json:"days_changed_pct"`
+		SignalEvents   int    `json:"signal_events"`
+		Pct            string `json:"signal_events_pct"`
 		Rows           []struct {
 			Anchor, Server, Rule, Tool, Snapshot, Severity, URL string
 			Key                                                 string `json:"snapshot_key"`
@@ -1656,7 +1815,7 @@ func TestExportsArePublished(t *testing.T) {
 	if err := json.Unmarshal(b, &fj); err != nil {
 		t.Fatalf("findings.json: %v", err)
 	}
-	if fj.RowsTotal != 3 || len(fj.Rows) != 3 || fj.ComparisonDays != 6 || fj.SignalDays != 3 || fj.Pct != "50" {
+	if fj.RowsTotal != 3 || len(fj.Rows) != 3 || fj.ComparisonDays != 6 || fj.SignalEvents != 3 || fj.Pct != "50" {
 		t.Errorf("findings.json header = %+v", fj)
 	}
 	for _, r := range fj.Rows {
@@ -1696,9 +1855,9 @@ func TestExportsArePublished(t *testing.T) {
 
 	// rules.json: the whole vocabulary, with counts from the rendered rows.
 	var rj []struct {
-		Rule, Class, Severity, Trigger, Consequence string
-		Reported                                    bool
-		Count                                       int
+		Rule, Kind, Severity, Trigger, Consequence string
+		Reported                                   bool
+		Count                                      int
 	}
 	b, _ = os.ReadFile(filepath.Join(out, "rules.json"))
 	if err := json.Unmarshal(b, &rj); err != nil {
@@ -1709,7 +1868,7 @@ func TestExportsArePublished(t *testing.T) {
 	}
 	counts := map[string]int{}
 	for _, r := range rj {
-		if r.Consequence == "" || r.Trigger == "" || r.Class == "" || r.Severity == "" {
+		if r.Consequence == "" || r.Trigger == "" || r.Kind == "" || (r.Reported && r.Severity == "") || (!r.Reported && r.Severity != "") {
 			t.Errorf("rule %s is missing a sentence: %+v", r.Rule, r)
 		}
 		counts[r.Rule] = r.Count
@@ -1732,7 +1891,7 @@ func TestExportsRefuseMissingSnapshot(t *testing.T) {
 	if err := os.Remove(filepath.Join(root, "snapshots", "quiet", "2026-08-27.json")); err != nil {
 		t.Fatal(err)
 	}
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1744,7 +1903,7 @@ func TestExportsRefuseMissingSnapshot(t *testing.T) {
 // TestJSONLDDistribution: the structured data lists the published files, so
 // the Dataset is downloadable in the sense schema.org means it.
 func TestJSONLDDistribution(t *testing.T) {
-	p, err := Build(fixtureRoot(t))
+	p, err := Build(reconciled(t, fixtureRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1785,7 +1944,7 @@ func TestCredentialedRowsAreMarked(t *testing.T) {
 			}
 		}
 	})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1847,21 +2006,21 @@ func TestHashSyncAndProvenance(t *testing.T) {
 	}
 }
 
-// leadRoot builds a record whose largest event is a Neon-shaped release:
-// several removed camelCase inputs with snake_case twins (one required, one
-// optional), a wording change, and the two snapshot headers behind it.
+// leadRoot builds a record whose largest event is a Neon-shaped release: two
+// camelCase inputs renamed to snake_case (each ONE input-property-renamed row,
+// as the classifier records it since 2026-09-17), an integer input removed
+// whose string namesake is therefore NOT a rename, a tool removed, the
+// fixture's wording change, and the two snapshot headers behind it — with
+// serverInfo.version unchanged across them.
 func leadRoot(t *testing.T) string {
 	t.Helper()
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
 	appendChanges(t, root,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"input-property-removed","tool":"compare","field_path":"input.branchId","before":{"type":"string","description":"The branch"}}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"input-required-property-added","tool":"compare","field_path":"input.branch_id","after":{"type":"string","pattern":"^br-"}}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"input-property-removed","tool":"compare","field_path":"input.databaseName","before":{"type":"string"}}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"NON_BREAKING","rule":"input-optional-property-added","tool":"compare","field_path":"input.database_name","after":{"type":"string"}}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"input-property-removed","tool":"compare","field_path":"input.limit","before":{"type":"integer"}}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"NON_BREAKING","rule":"input-optional-property-added","tool":"compare","field_path":"input.Limit","after":{"type":"string"}}`,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","class":"BREAKING","rule":"operation-removed","tool":"old_tool"}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","kind":"input","severity":"INFO","rule":"input-property-renamed","tool":"compare","field_path":"input.branchId","before":{"name":"branchId","schema":{"type":"string"}},"after":{"name":"branch_id","schema":{"type":"string"}}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","kind":"input","severity":"INFO","rule":"input-property-renamed","tool":"compare","field_path":"input.databaseName","before":{"name":"databaseName","schema":{"type":"string"}},"after":{"name":"database_name","schema":{"type":"string"}}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","kind":"input","severity":"INFO","rule":"input-optional-property-removed","tool":"compare","field_path":"input.limit","before":{"type":"integer"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","kind":"catalog","severity":"BREAKING","rule":"operation-removed","tool":"old_tool"}`,
 	)
 	write(t, filepath.Join(root, "snapshots", "quiet", "2026-08-26.json"),
 		`{"server":"quiet","date":"2026-08-26","protocolVersion":"2025-11-25","serverInfo":{"name":"quiet","version":"1.0.0"},"toolCount":35,"tools":[]}`)
@@ -1871,72 +2030,83 @@ func leadRoot(t *testing.T) string {
 }
 
 // TestLeadIsTheLargestEvent: the lead is chosen by the data — the event with
-// the most rows — and reads the two snapshot headers behind it: tool counts,
-// serverInfo.version, protocol revision. Renames are read across the day's
-// lines: a removed camelCase input paired with a same-typed snake_case twin,
-// required (a rendered row) or optional (an additive line), never a twin of
-// another type. Both classified lines keep their rule ids.
+// the most rows — and reads the two snapshot headers behind it. When the event
+// renamed parameters and serverInfo.version did not move, the lead is told as
+// a version-honesty story ("N parameters renamed while serverInfo.version
+// stayed X"), not as a breakage count: a rename is INFO. Renames are read off
+// the classifier's own rename rows; the page no longer pairs anything itself.
 func TestLeadIsTheLargestEvent(t *testing.T) {
-	p, err := Build(leadRoot(t))
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := buildFixture(t, leadRoot(t))
 	if p.Lead == nil {
 		t.Fatal("no lead event")
 	}
 	e := p.Lead
-	if e.Server != "quiet" || e.Date != "2026-08-27" || len(e.Rows) != 6 || e.Breaking != 5 || e.Wording != 1 {
-		t.Fatalf("lead = %s %s, %d rows (%d breaking, %d wording)", e.Server, e.Date, len(e.Rows), e.Breaking, e.Wording)
+	if e.Server != "quiet" || e.Date != "2026-08-27" || len(e.Rows) != 5 ||
+		e.Breaking != 1 || e.Warning != 1 || e.Info != 3 || e.Highest != SeverityBreaking {
+		t.Fatalf("lead = %s %s, %d rows (%d breaking, %d warning, %d info, highest %s)",
+			e.Server, e.Date, len(e.Rows), e.Breaking, e.Warning, e.Info, e.Highest)
 	}
 	if !e.HasHeaders || e.ToolsBefore != 35 || e.ToolsAfter != 101 || e.VersionBefore != "1.0.0" || e.VersionAfter != "1.0.0" || e.ProtocolAfter != "2025-11-25" {
 		t.Errorf("lead headers = %+v", e)
 	}
 	if len(e.Renames) != 2 {
-		t.Fatalf("renames = %+v, want branchId->branch_id (required) and databaseName->database_name (optional); the integer->string pair must not pair", e.Renames)
+		t.Fatalf("renames = %+v, want branchId->branch_id and databaseName->database_name; the integer limit is a removal, not a rename", e.Renames)
 	}
 	byFrom := map[string]Rename{}
 	for _, r := range e.Renames {
 		byFrom[r.From] = r
 	}
-	if r := byFrom["branchId"]; r.To != "branch_id" || !r.Required || r.ToAnchor == "" || r.FromAnchor == "" {
+	if r := byFrom["branchId"]; r.To != "branch_id" || r.Anchor == "" || r.Tool != "compare" {
 		t.Errorf("branchId rename = %+v", r)
 	}
-	if r := byFrom["databaseName"]; r.To != "database_name" || r.Required || r.ToAnchor != "" {
-		t.Errorf("databaseName rename = %+v, want an optional twin with no anchor (it is an additive line)", r)
-	}
-	for _, f := range e.Rows {
-		switch f.FieldPath {
-		case "input.branchId":
-			if f.Twin != "input.branch_id" || f.TwinKind != "added" || f.Rule != "input-property-removed" {
-				t.Errorf("removal row = %+v", f)
-			}
-		case "input.branch_id":
-			if f.Twin != "input.branchId" || f.TwinKind != "removed" || f.Rule != "input-required-property-added" {
-				t.Errorf("addition row = %+v", f)
-			}
-		case "input.limit":
-			if f.Twin != "" {
-				t.Errorf("integer limit paired with a string Limit: %+v", f)
-			}
-		}
+	if r := byFrom["databaseName"]; r.To != "database_name" || r.Anchor == "" {
+		t.Errorf("databaseName rename = %+v", r)
 	}
 
 	out := renderPage(t, p)
 	for _, want := range []string{
 		`<section id="lead" aria-labelledby="h-lead">`,
-		"Quiet Inc on 2026-08-27: 6 breaking or wording changes across 3 tools, overnight, with no version bump.",
+		"Quiet Inc on 2026-08-27: 2 parameters renamed while <code>serverInfo.version</code> stayed <code>1.0.0</code>.",
+		"so this is not a breakage count",
 		`<span class="v"><span class="was">35</span> &rarr; 101</span><span class="k">tools listed</span>`,
 		`<span class="k">serverInfo.version &middot; unchanged</span>`,
-		`<span class="k">parameters renamed</span>`,
-		`<a class="was" href="#`, `>branchId</a> <span class="arrow">&rarr;</span> <a class="now" href="#`, `>branch_id</a> <span class="t">required</span>`,
-		`>databaseName</a> <span class="arrow">&rarr;</span> <span class="now">database_name</span> <span class="t">optional</span>`,
-		"a property with the same type was added on this tool the same day as <code>input.branch_id</code>",
-		"the pairing is only a reading of them",
+		`<span class="k">parameters renamed &middot; info</span>`,
+		`>branchId</a> <span class="arrow">&rarr;</span> <span class="now">branch_id</span>`,
+		`>databaseName</a> <span class="arrow">&rarr;</span> <span class="now">database_name</span>`,
+		"Each pair is one <code>input-property-renamed</code> row from the classifier",
 		`<a href="#e-quiet-2026-08-27">e-quiet-2026-08-27</a>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("lead section missing %q", want)
 		}
+	}
+	for _, gone := range []string{"the pairing is only a reading of them", "a property with the same type was"} {
+		if strings.Contains(out, gone) {
+			t.Errorf("page still carries the retired page-side pairing copy %q", gone)
+		}
+	}
+}
+
+// TestLeadWithoutRenamesIsNotAVersionStory: an event with no rename rows
+// keeps the plain count headline even when the version did not move — the
+// version-honesty line is only true when something was renamed under it.
+func TestLeadWithoutRenamesIsNotAVersionStory(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	appendChanges(t, root,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","kind":"catalog","severity":"BREAKING","rule":"operation-removed","tool":"t1"}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"quiet","kind":"catalog","severity":"BREAKING","rule":"operation-removed","tool":"t2"}`,
+	)
+	write(t, filepath.Join(root, "snapshots", "quiet", "2026-08-26.json"),
+		`{"server":"quiet","date":"2026-08-26","protocolVersion":"2025-11-25","serverInfo":{"name":"quiet","version":"2.0.0"},"toolCount":5,"tools":[]}`)
+	write(t, filepath.Join(root, "snapshots", "quiet", "2026-08-27.json"),
+		`{"server":"quiet","date":"2026-08-27","protocolVersion":"2025-11-25","serverInfo":{"name":"quiet","version":"2.0.0"},"toolCount":3,"tools":[]}`)
+	out := renderPage(t, buildFixture(t, root))
+	if strings.Contains(out, "renamed while") {
+		t.Error("a lead with no rename rows must not be told as a rename/version story")
+	}
+	if !strings.Contains(out, "Quiet Inc on 2026-08-27: 3 findings across 3 tools, with no version bump.") {
+		t.Error("plain lead headline missing")
 	}
 }
 
@@ -1948,11 +2118,11 @@ func TestCrossDayFlapIsMarked(t *testing.T) {
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
 	appendChanges(t, root,
 		// output.y: number -> string on the 26th (fixture), string -> number on the 27th: a flap.
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"BREAKING","rule":"output-property-type-changed","tool":"a","field_path":"output.y","before":{"type":"string"},"after":{"type":"number"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","kind":"output","severity":"BREAKING","rule":"output-property-type-changed","tool":"a","field_path":"output.y","before":{"type":"string"},"after":{"type":"number"}}`,
 		// output.z: object -> string on the 27th, nothing earlier: not a flap.
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"BREAKING","rule":"output-property-type-changed","tool":"a","field_path":"output.z","before":{"type":"object"},"after":{"type":"string"}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","kind":"output","severity":"BREAKING","rule":"output-property-type-changed","tool":"a","field_path":"output.z","before":{"type":"object"},"after":{"type":"string"}}`,
 	)
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1993,9 +2163,9 @@ func TestFragmentsAreDepthLimited(t *testing.T) {
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
 	appendChanges(t, root,
-		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","class":"BREAKING","rule":"input-property-removed","tool":"deep","field_path":"input.cfg","before":{"type":"object","description":"A very long description that goes on and on well past the point where a row can show it in full without wrapping badly","properties":{"a":{"type":"object","properties":{"b":{"type":"string"}}}}}}`,
+		`{"date":"2026-08-27","prev_date":"2026-08-26","server":"loud","kind":"input","severity":"INFO","rule":"input-property-removed","tool":"deep","field_path":"input.cfg","before":{"type":"object","description":"A very long description that goes on and on well past the point where a row can show it in full without wrapping badly","properties":{"a":{"type":"object","properties":{"b":{"type":"string"}}}}}}`,
 	)
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2036,7 +2206,7 @@ func TestFragmentsAreDepthLimited(t *testing.T) {
 // TestCopyJSONCarriesTheRecordLine: every row offers its classifier line(s)
 // exactly as recorded, so what a reader copies is what changes.jsonl holds.
 func TestCopyJSONCarriesTheRecordLine(t *testing.T) {
-	p, err := Build(fixtureRoot(t))
+	p, err := Build(reconciled(t, fixtureRoot(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2046,7 +2216,7 @@ func TestCopyJSONCarriesTheRecordLine(t *testing.T) {
 		}
 	}
 	out := renderPage(t, p)
-	if !strings.Contains(out, `<button type="button" class="copy" data-copy="{&#34;date&#34;:&#34;2026-08-27&#34;,&#34;prev_date&#34;:&#34;2026-08-26&#34;,&#34;server&#34;:&#34;loud&#34;,&#34;class&#34;:&#34;BREAKING&#34;,&#34;rule&#34;:&#34;operation-removed&#34;`) {
+	if !strings.Contains(out, `<button type="button" class="copy" data-copy="{&#34;date&#34;:&#34;2026-08-27&#34;,&#34;prev_date&#34;:&#34;2026-08-26&#34;,&#34;server&#34;:&#34;loud&#34;,&#34;kind&#34;:&#34;catalog&#34;,&#34;severity&#34;:&#34;BREAKING&#34;,&#34;rule&#34;:&#34;operation-removed&#34;`) {
 		t.Error("the copy button does not carry the record line")
 	}
 	if strings.Count(out, `class="copy"`) != p.FindingsTotal {
@@ -2070,12 +2240,12 @@ func TestServersTableColumns(t *testing.T) {
 			}
 		}
 	})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
 	loud := p.Servers[0]
-	if loud.Server != "loud" || loud.Events != 2 || loud.RowsBreaking != 2 || loud.RowsWording != 0 || loud.Tools != 4 || loud.CoverageN != 3 || loud.CoverageD != 4 {
+	if loud.Server != "loud" || loud.Events != 2 || loud.EventsBreaking != 2 || loud.EventsWarning != 0 || loud.Rows != 2 || loud.Tools != 4 || loud.CoverageN != 3 || loud.CoverageD != 4 {
 		t.Errorf("loud row = %+v", loud)
 	}
 	out := renderPage(t, p)
@@ -2084,14 +2254,14 @@ func TestServersTableColumns(t *testing.T) {
 		`<th scope="col" data-key="kind" data-type="text"><button type="button" class="sort-btn">Kind</button></th>`,
 		`data-key="auth"`, `data-key="tools"`, `data-key="days"`, `data-key="cdays"`,
 		`<th scope="col" class="num" data-key="events" data-type="num" aria-sort="descending">`,
-		`data-key="breaking"`, `data-key="wording"`, `data-key="coverage"`,
+		`data-key="breaking"`, `data-key="warning"`, `data-key="coverage"`,
 		`data-key="protocol" data-type="text" title="The revision a session negotiated — a floor, not a ceiling`,
 		`<td class="name"><a href="s/loud/">loud</a><a class="endpoint" href="https://loud.example/mcp" title="https://loud.example/mcp">https://loud.example/mcp</a>`,
 		`<td>Loud Inc</td>`,
 		`<td><span class="chip is-kind">api</span></td>`,
 		`<td><span class="chip is-kind">docs</span></td>`,
 		`<td class="num">3 / 4</td>`,
-		`data-server="loud" data-operator="Loud Inc" data-tools="4" data-days="4" data-cdays="3" data-events="2" data-breaking="2" data-wording="0" data-coverage="3" data-protocol="2025-11-25"`,
+		`data-server="loud" data-operator="Loud Inc" data-tools="4" data-days="4" data-cdays="3" data-events="2" data-breaking="2" data-warning="0" data-coverage="3" data-protocol="2025-11-25"`,
 		`<tr class="has-hot" data-q="loud Loud Inc"`,
 		"The MCP revision is the one a session negotiated: a floor, not a ceiling.",
 	} {
@@ -2123,7 +2293,7 @@ func TestCensusSections(t *testing.T) {
 		},
 	})
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2164,7 +2334,7 @@ func TestCensusSections(t *testing.T) {
 func TestKindsAndOperatorsInTheMethod(t *testing.T) {
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2244,7 +2414,7 @@ func TestSiteIsADirectory(t *testing.T) {
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
 	snapshotFixture(t, root)
 	out := filepath.Join(t.TempDir(), "site")
-	p, err := WriteFile(root, filepath.Join(out, "index.html"), true, false)
+	p, err := WriteFile(reconciled(t, root), filepath.Join(out, "index.html"), true, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2318,7 +2488,7 @@ func TestServerPage(t *testing.T) {
 			}
 		}
 	})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2335,8 +2505,8 @@ func TestServerPage(t *testing.T) {
 	if quiet.SnapshotKey != "2026-08-27T164100Z" || !quiet.ToolsKnown || len(quiet.Tools) != 2 {
 		t.Fatalf("inventory = key %s, known %v, %d tools", quiet.SnapshotKey, quiet.ToolsKnown, len(quiet.Tools))
 	}
-	if len(quiet.Events) != 1 || quiet.Breaking != 5 || quiet.Wording != 1 {
-		t.Errorf("quiet page events = %d (%d breaking, %d wording)", len(quiet.Events), quiet.Breaking, quiet.Wording)
+	if len(quiet.Events) != 1 || quiet.Breaking != 1 || quiet.Warning != 1 || quiet.Info != 3 {
+		t.Errorf("quiet page events = %d (%d breaking, %d warning, %d info)", len(quiet.Events), quiet.Breaking, quiet.Warning, quiet.Info)
 	}
 	var save, cmp ToolRow
 	for _, tr := range quiet.Tools {
@@ -2350,8 +2520,10 @@ func TestServerPage(t *testing.T) {
 	if save.Inputs != 2 || save.Required != 1 || !save.HasOutput || save.Changes != 1 || strings.Join(save.Annotations, ",") != "idempotent" || save.Description != "Create or update a document." {
 		t.Errorf("save_document row = %+v", save)
 	}
-	if cmp.HasOutput || cmp.Changes != 4 {
-		t.Errorf("compare row = %+v, want no outputSchema and 4 changes", cmp)
+	// compare carries three rows: two renames and one removal (the page no
+	// longer carries a separate addition row per rename).
+	if cmp.HasOutput || cmp.Changes != 3 {
+		t.Errorf("compare row = %+v, want no outputSchema and 3 changes", cmp)
 	}
 
 	var buf bytes.Buffer
@@ -2374,7 +2546,8 @@ func TestServerPage(t *testing.T) {
 		`<details class="event has-breaking has-warning" id="e-quiet-2026-08-27" open>`,
 		`<a href="../../snapshots/quiet/2026-08-26.json">2026-08-26</a>`,
 		`<a href="../../#e-quiet-2026-08-27">on the index</a>`,
-		`<a class="f-rule" href="../../rules/#input-property-removed">input-property-removed</a>`,
+		`<a class="f-rule" href="../../rules/#input-property-renamed">input-property-renamed</a>`,
+		`<b>1</b> breaking, <b>1</b> warning and <b>3</b> info findings`,
 		`<a class="lockup" href="../../#top"`,
 		// the inventory
 		`<td class="name">save_document</td>`,
@@ -2388,8 +2561,8 @@ func TestServerPage(t *testing.T) {
 			t.Errorf("server page missing %q", want)
 		}
 	}
-	if strings.Count(out, `<article class="finding`) != 6 {
-		t.Errorf("server page renders %d rows, want all 6", strings.Count(out, `<article class="finding`))
+	if strings.Count(out, `<article class="finding`) != 5 {
+		t.Errorf("server page renders %d rows, want all 5", strings.Count(out, `<article class="finding`))
 	}
 }
 
@@ -2399,7 +2572,7 @@ func TestServerPage(t *testing.T) {
 func TestRulesGlossary(t *testing.T) {
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
-	p, err := Build(root)
+	p, err := Build(reconciled(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2434,11 +2607,14 @@ func TestRulesGlossary(t *testing.T) {
 		`<link rel="canonical" href="https://drift.flanj.io/rules/">`,
 		`<article class="rule s-breaking" id="operation-removed">`,
 		`<article class="rule s-warning" id="description-changed">`,
-		`<article class="rule s-info" id="output-optional-property-added">`,
+		// An additive rule carries no severity: it is listed, never reported.
+		`<article class="rule s-additive" id="output-optional-property-added">`,
+		`<article class="rule s-info" id="input-property-renamed">`,
+		`<span class="chip is-kind">catalog</span>`,
 		"<p><b>Triggers when</b> A tool present in the earlier contract is absent from the later one.</p>",
 		"<p><b>Consequence.</b> Every call to that tool now fails; an agent that learned it yesterday has nothing to call today.</p>",
 		`<span class="e-tools">1 row on the index</span>`,
-		`<span class="e-tools">stored, not reported</span>`,
+		`<span class="e-tools">not reported</span>`,
 		`worked example &middot; Loud Inc &middot; 2026-08-26 &middot; <a href="../#f-loud-2026-08-26-`,
 		"<del>updates</del>", "<ins>edits</ins>",
 		"No row under this rule in the record yet.",
@@ -2468,5 +2644,126 @@ func TestIndexLinksToThePages(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("index missing %q", want)
 		}
+	}
+}
+
+// TestHeroCarriesTheRuledStandfirst: the hero's standfirst is ruled copy
+// (Idan, 2026-09-17), verbatim, above the headline figures — and the line it
+// replaced ("Nothing threw. Nothing 500'd. The response was 200 OK and a field
+// was renamed.") is RETIRED everywhere, in any of its variants: it restated
+// one point three times, spoke REST (threw, 500) on an MCP page, and buried
+// its one new idea at the end. The retired-line half is the guard: it fails
+// the moment any variant comes back, anywhere on the page.
+func TestHeroCarriesTheRuledStandfirst(t *testing.T) {
+	out := renderPage(t, buildFixture(t, fixtureRoot(t)))
+	h := strings.Index(out, `id="h-headline"`)
+	prev := -1
+	for _, line := range []string{
+		"Your integration didn&rsquo;t break. It started being wrong.",
+		"Every call succeeded. That&rsquo;s why nothing caught it.",
+		"Flanj watches the calls your agents and services already make &mdash; agents most of all, since an",
+		"agent reads a tool&rsquo;s description to decide what to do. It catches the moment the other",
+		"side&rsquo;s contract moves, and carries evidence that organization can check against its own systems.",
+	} {
+		i := strings.Index(out, line)
+		if i < 0 {
+			t.Fatalf("hero lacks the ruled standfirst line %q", line)
+		}
+		if i < prev || (h >= 0 && i > h) {
+			t.Errorf("standfirst line %q is out of order or below the headline figures", line)
+		}
+		prev = i
+	}
+	if !strings.Contains(out, "<h1>Flanj &mdash; Daily MCP Contract Drift Watch</h1>") {
+		t.Error("the headline changed; the ruling keeps it exactly as it was")
+	}
+	lower := strings.ToLower(out)
+	for _, retired := range []string{"nothing threw", "500&rsquo;d", "500'd", "nothing 500", "200 ok and a field", "a field was renamed"} {
+		if strings.Contains(lower, strings.ToLower(retired)) {
+			t.Errorf("the retired lead line is back (%q)", retired)
+		}
+	}
+}
+
+// TestRestoredSameDayIsLabelled: a removal the classifier marked restored the
+// same day renders with the label, at the (already capped) warning severity.
+func TestRestoredSameDayIsLabelled(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	appendChanges(t, root,
+		`{"date":"2026-08-26","prev_date":"2026-08-25","server":"quiet","kind":"catalog","severity":"WARNING","restored_same_day":true,"rule":"operation-removed","tool":"flaky"}`)
+	p := buildFixture(t, root)
+	var row *Finding
+	for i := range p.Findings {
+		if p.Findings[i].Tool == "flaky" {
+			row = &p.Findings[i]
+		}
+	}
+	if row == nil || !row.RestoredSameDay || row.Severity != SeverityWarning {
+		t.Fatalf("row = %+v, want a warning row marked restored same day", row)
+	}
+	if !strings.Contains(renderPage(t, p), `>restored same day</span>`) {
+		t.Error("the restored-same-day label is not rendered")
+	}
+	// An unmarked removal carries no such label.
+	if strings.Count(renderPage(t, p), `>restored same day</span>`) != 1 {
+		t.Error("the label appears on a row that was not restored")
+	}
+}
+
+// TestExclusionNoteSitsByTheHeadline: an exclusion that removes most of the
+// record must be visible from the headline, not only in the method section
+// (Idan, 2026-09-17), with its size computed from the record.
+func TestExclusionNoteSitsByTheHeadline(t *testing.T) {
+	root := fixtureRoot(t)
+	patchSummary(t, root, func(sum map[string]any) {
+		sum["totals"].(map[string]any)["exclusions"] = []any{map[string]any{
+			"server": "loud", "path": "output.x", "reason": "inferred",
+			"changes_excluded": 20, "findings_excluded": 9,
+		}}
+	})
+	out := renderPage(t, buildFixture(t, root))
+	note := strings.Index(out, `class="note excl-note"`)
+	stats := strings.Index(out, `<div class="stats">`)
+	if note < 0 || stats < 0 || note > stats || note < strings.Index(out, `id="h-headline"`) {
+		t.Fatalf("exclusion note at %d, headline stats at %d: want it in the headline section, before the figures", note, stats)
+	}
+	// 9 excluded against the fixture's 3 reported findings = 9 / 12 = 75%.
+	for _, want := range []string{"9 findings that would otherwise be 75% of all findings", `<a href="#exclusions">Why it is excluded &rarr;</a>`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page missing %q", want)
+		}
+	}
+}
+
+// TestInternalMetaGatedFieldsAreNeverPublished: which servers sit behind
+// meta-tools is tracked internally and NOT published (R-E). The fetcher's day
+// records carry per-server meta-gated fields, so the exported status/ files
+// have them stripped, at any depth, with every other field kept; and the
+// classifier's data/internal/ file is never exported at all.
+func TestInternalMetaGatedFieldsAreNeverPublished(t *testing.T) {
+	root := fixtureRoot(t)
+	snapshotFixture(t, root)
+	write(t, filepath.Join(root, "data", "status", "2026-08-27.json"),
+		`[{"server":"loud","status":"ok","tier":"ok","meta_gated":"meta_gated_partial","meta_reason":"truncated","discovery_requests":12,"discovery_budget":50}]`)
+	write(t, filepath.Join(root, "data", "internal", "meta-gated.json"), `{"meta_gated":{"meta_gated_partial":1}}`)
+	out := t.TempDir()
+	if err := WriteExports(root, out, buildFixture(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(out, "status", "2026-08-27.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k := range internalKeys {
+		if strings.Contains(string(b), `"`+k+`"`) {
+			t.Errorf("status/2026-08-27.json publishes internal field %q", k)
+		}
+	}
+	if !strings.Contains(string(b), `"tier": "ok"`) {
+		t.Errorf("stripping removed a public field: %s", b)
+	}
+	if _, err := os.Stat(filepath.Join(out, "internal")); err == nil {
+		t.Error("data/internal/ was exported")
 	}
 }

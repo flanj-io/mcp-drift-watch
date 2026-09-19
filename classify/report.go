@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime/debug"
 	"sort"
 	"strconv"
@@ -75,9 +76,22 @@ type ServerSummary struct {
 	ToolCount               *int     `json:"tool_count,omitempty"`
 	OutputSchemaCoveragePct *float64 `json:"output_schema_coverage_pct,omitempty"`
 	ListChangedDeclared     *bool    `json:"list_changed_declared,omitempty"`
-	// Classified changes over the full stored history, by class.
-	ChangesByClass map[string]int `json:"changes_by_class"`
-	TotalChanges   int            `json:"total_changes"`
+	// Reported findings over the full stored history. `rows_by_severity` and
+	// `rows_by_kind` are the two INDEPENDENT axes of ruling R-A; they replace
+	// `changes_by_class`, which mixed them. Additive changes are not counted
+	// at all (R-B), so TotalRows is smaller than the old TotalChanges by every
+	// new tool, new optional param, widened input and newly declared output
+	// schema in the history.
+	RowsBySeverity map[string]int `json:"rows_by_severity"`
+	RowsByKind     map[string]int `json:"rows_by_kind"`
+	TotalRows      int            `json:"total_rows"`
+	// ChangeEvents is ruling R-D's unit: ONE server x ONE day with at least
+	// one reported finding. Per-field rows remain as detail underneath, but
+	// every PUBLISHED number is an event count. EventsBySeverity keys each
+	// event by its HIGHEST severity, so the buckets partition ChangeEvents
+	// and cannot double-count a day that carried findings at two severities.
+	ChangeEvents     int            `json:"change_events"`
+	EventsBySeverity map[string]int `json:"events_by_severity"`
 	// Tier is the latest run's reachability tier (ok | discover_only |
 	// auth_required | unsupported | unreachable). For runs predating the tier
 	// field it is derived from Status — see tierOf.
@@ -96,6 +110,16 @@ type ServerSummary struct {
 	// ProtocolVersionSource says which evidence decided ProtocolVersion (see
 	// VersionSourceDiscover and friends).
 	ProtocolVersionSource string `json:"protocol_version_source,omitempty"`
+	// CatalogSource is which layer the census counted: "surface" (tools/list
+	// as served) or "expanded" (the catalog behind discovery meta-tools).
+	CatalogSource string `json:"catalog_source,omitempty"`
+	// MetaGated is set for a server with a `discovery:` block in
+	// servers.yaml: meta_gated_expanded | meta_gated_partial |
+	// meta_gated_unexpanded, from its latest snapshot (a configured server not
+	// yet snapshotted with the block reads unexpanded). INTERNAL: never in
+	// summary.json, which the site publishes verbatim; written to
+	// data/internal/meta-gated.json instead (R-E: tracked, not published).
+	MetaGated string `json:"-"`
 }
 
 // reportable reports whether this server belongs in REPORT.md's main table: it
@@ -114,7 +138,16 @@ func (r ServerSummary) reportable() bool {
 //	1 — the original shape (unversioned on disk; absent field means 1)
 //	2 — adds totals.schema_census, totals.tiers, totals.versions and the
 //	    per-server census/tier fields
-const SummarySchemaVersion = 2
+//	3 — ruling R-A/R-B/R-D (2026-09-17). REPLACES changes_by_class /
+//	    total_changes with rows_by_severity + rows_by_kind + total_rows (the
+//	    two axes, counted separately), adds change_events +
+//	    events_by_severity (R-D's unit: one server x one day), replaces
+//	    reported.signal_days with reported.signal_events, and adds
+//	    totals.exclusions. This is a BREAKING shape change, deliberately: a
+//	    consumer still reading changes_by_class would otherwise keep rendering
+//	    a number whose meaning moved under it, and the site's own check
+//	    asserts the page matches this file exactly.
+const SummarySchemaVersion = 3
 
 // Summary is data/summary.json: the whole dataset, derived deterministically
 // from snapshots/ + data/status/ + data/changes.jsonl + servers.yaml.
@@ -146,8 +179,16 @@ type Totals struct {
 	SnapshotDays    int            `json:"snapshot_days"`
 	ComparisonPairs int            `json:"comparison_pairs"`
 	ComparisonDays  int            `json:"comparison_days"`
-	ChangesByClass  map[string]int `json:"changes_by_class"`
-	TotalChanges    int            `json:"total_changes"`
+	RowsBySeverity  map[string]int `json:"rows_by_severity"`
+	RowsByKind      map[string]int `json:"rows_by_kind"`
+	TotalRows       int            `json:"total_rows"`
+	// RowsByKindSeverity is the kind x severity matrix, keyed "kind/severity"
+	// so JSON stays flat. It is the detail table under the headline; a reader
+	// who wants "how many input WARNINGs" must not have to intersect two
+	// one-dimensional counts, because they cannot.
+	RowsByKindSeverity map[string]int `json:"rows_by_kind_severity"`
+	ChangeEvents       int            `json:"change_events"`
+	EventsBySeverity   map[string]int `json:"events_by_severity"`
 	// Reported covers only the servers in REPORT.md's main table — the subset
 	// any drift rate may honestly be computed over.
 	Reported ReportedTotals `json:"reported"`
@@ -166,6 +207,17 @@ type Totals struct {
 	CensusServers int `json:"census_servers"`
 	// Versions is the protocol-version distribution over the corpus.
 	Versions VersionCensus `json:"versions"`
+	// Exclusions lists every declared field-path exclusion, with the reason.
+	// Publishing it is half the mechanism (ruling 2, 2026-09-17): an exclusion
+	// nobody can see is indistinguishable from a silent filter, so the site's
+	// methodology note renders this list verbatim.
+	Exclusions []DeclaredExclusion `json:"exclusions,omitempty"`
+	// MetaGated counts servers by meta-gated sub-tier; MetaGatedCandidates
+	// lists servers the heuristic NOMINATES for a `discovery:` block (never a
+	// reclassification: only config decides, R-E). Both INTERNAL — tracked,
+	// never published.
+	MetaGated           map[string]int `json:"-"`
+	MetaGatedCandidates []Nomination   `json:"-"`
 }
 
 // TierTotals counts the latest run by reachability tier, plus the explicit
@@ -223,17 +275,24 @@ type ReportedTotals struct {
 	ComparisonPairs int `json:"comparison_pairs"`
 	ComparisonDays  int `json:"comparison_days"`
 	// PairsWithChanges is how many of those pairs carried at least one
-	// classified change OF ANY CLASS, additive included. It is a property of
-	// the record, not the headline: additive churn is expected behaviour.
+	// reported finding. Kept as a property of the record; the headline is an
+	// event count, not a pair count.
 	PairsWithChanges int `json:"pairs_with_changes"`
-	// SignalDays is how many comparison DAYS carried a BREAKING or
-	// DESCRIPTION change — the numerator of the one rate this dataset
-	// publishes, over ComparisonDays. Keyed on (server, day) so that a day
-	// observed twice cannot count twice. Added 2026-09-13 within schema
-	// version 2: an additive field, absent (0) in older files.
-	SignalDays     int            `json:"signal_days"`
-	Changes        int            `json:"changes"`
-	ChangesByClass map[string]int `json:"changes_by_class"`
+	// ChangeEvents is R-D's unit over the reported set: server-days carrying
+	// at least one reported finding, keyed on (server, day) so a day observed
+	// twice cannot count twice. EventsBySeverity partitions it by each
+	// event's HIGHEST severity.
+	ChangeEvents     int            `json:"change_events"`
+	EventsBySeverity map[string]int `json:"events_by_severity"`
+	// SignalEvents is the PUBLISHED numerator: change events carrying at
+	// least one WARNING or BREAKING finding, over ComparisonDays. It replaces
+	// SignalDays, whose numerator was "BREAKING or DESCRIPTION" — a mixture of
+	// one severity and one kind, which is precisely what R-A abolished.
+	SignalEvents       int            `json:"signal_events"`
+	Rows               int            `json:"rows"`
+	RowsBySeverity     map[string]int `json:"rows_by_severity"`
+	RowsByKind         map[string]int `json:"rows_by_kind"`
+	RowsByKindSeverity map[string]int `json:"rows_by_kind_severity"`
 }
 
 type CandidateTotals struct {
@@ -371,7 +430,7 @@ func seedVerdicts(root string) (map[string]string, error) {
 	return out, nil
 }
 
-func buildSummary(root string) (*Summary, error) {
+func buildSummary(root string, excl exclusions) (*Summary, error) {
 	statusDate, statuses, err := latestStatus(root)
 	if err != nil {
 		return nil, err
@@ -384,6 +443,12 @@ func buildSummary(root string) (*Summary, error) {
 	if err != nil {
 		return nil, err
 	}
+	gated, err := discoveryServers(root)
+	if err != nil {
+		return nil, err
+	}
+
+	var nominations []Nomination
 
 	// Roster: union of the latest status run and the snapshot directories.
 	rows := map[string]*ServerSummary{}
@@ -391,7 +456,9 @@ func buildSummary(root string) (*Summary, error) {
 		if r, ok := rows[name]; ok {
 			return r
 		}
-		r := &ServerSummary{Server: name, ChangesByClass: map[string]int{}}
+		r := &ServerSummary{Server: name,
+			RowsBySeverity: map[string]int{}, RowsByKind: map[string]int{},
+			EventsBySeverity: map[string]int{}}
 		rows[name] = r
 		return r
 	}
@@ -478,18 +545,39 @@ func buildSummary(root string) (*Summary, error) {
 		// one implementation, so the headline number cannot drift away from
 		// the file it claims to describe. checkCoverageAgreement below proves
 		// the two still agree.
-		tools, err := snapshotTools(root, e.Name(), lastKey)
+		tools, source, err := censusTools(root, e.Name(), lastKey)
 		if err != nil {
 			return nil, err
 		}
 		c := censusOfTools(tools)
 		r.Census = &c
+		r.CatalogSource = source
+		if gated[e.Name()] {
+			r.MetaGated = metaTier(meta.Expanded)
+		} else if hits := nominate(root, e.Name(), lastKey); len(hits) > 0 {
+			nominations = append(nominations, Nomination{Server: e.Name(), Tools: hits})
+		}
 	}
 
+	// Rows on both R-A axes, then R-D events. An event is (server, day); its
+	// severity is the HIGHEST of the findings in it, so the per-severity
+	// buckets partition the event count instead of overlapping.
+	eventHighest := map[string]string{} // "server|date" -> highest severity
 	for _, l := range changes {
 		r := rowFor(l.Server)
-		r.ChangesByClass[l.Class]++
-		r.TotalChanges++
+		r.RowsBySeverity[l.Severity]++
+		r.RowsByKind[l.Kind]++
+		r.TotalRows++
+		k := l.Server + "|" + l.Date
+		if rank(l.Severity) > rank(eventHighest[k]) {
+			eventHighest[k] = l.Severity
+		}
+	}
+	for k, sev := range eventHighest {
+		server := k[:strings.IndexByte(k, '|')]
+		r := rowFor(server)
+		r.ChangeEvents++
+		r.EventsBySeverity[sev]++
 	}
 	for name, v := range verdicts {
 		rowFor(name).ProbeVerdict = v
@@ -514,9 +602,17 @@ func buildSummary(root string) (*Summary, error) {
 		ClassifierModule:  collectorModule,
 		ClassifierVersion: classifierVersion(),
 	}
-	tot := Totals{ChangesByClass: map[string]int{}, CalendarDays: len(allDates)}
+	tot := Totals{
+		RowsBySeverity: map[string]int{}, RowsByKind: map[string]int{},
+		RowsByKindSeverity: map[string]int{}, EventsBySeverity: map[string]int{},
+		CalendarDays: len(allDates),
+	}
+	tot.Exclusions = excl.Declared()
 	tot.Versions = VersionCensus{ByVersion: map[string]int{}, BySource: map[string]int{}}
-	tot.Reported.ChangesByClass = map[string]int{}
+	tot.Reported.RowsBySeverity = map[string]int{}
+	tot.Reported.RowsByKind = map[string]int{}
+	tot.Reported.RowsByKindSeverity = map[string]int{}
+	tot.Reported.EventsBySeverity = map[string]int{}
 	reported := map[string]bool{}
 	for _, n := range names {
 		r := rows[n]
@@ -532,7 +628,10 @@ func buildSummary(root string) (*Summary, error) {
 		if r.Census != nil {
 			tot.SchemaCensus.add(*r.Census)
 			tot.CensusServers++
-			if coverageDisagreement(r.Census, r.OutputSchemaCoveragePct) {
+			// The snapshot's own coverage figure describes its SURFACE; a
+			// census over the expanded catalog is a different denominator, so
+			// the two are compared only when they describe the same tools.
+			if r.CatalogSource != CatalogExpanded && coverageDisagreement(r.Census, r.OutputSchemaCoveragePct) {
 				tot.SchemaCensus.CoverageDisagreements++
 			}
 		}
@@ -571,19 +670,33 @@ func buildSummary(root string) (*Summary, error) {
 		tot.SnapshotDays += r.DaysObserved
 		tot.ComparisonPairs += r.ComparisonPairs
 		tot.ComparisonDays += r.ComparisonDays
-		for c, n := range r.ChangesByClass {
-			tot.ChangesByClass[c] += n
+		for c, n := range r.RowsBySeverity {
+			tot.RowsBySeverity[c] += n
 		}
-		tot.TotalChanges += r.TotalChanges
+		for c, n := range r.RowsByKind {
+			tot.RowsByKind[c] += n
+		}
+		for c, n := range r.EventsBySeverity {
+			tot.EventsBySeverity[c] += n
+		}
+		tot.TotalRows += r.TotalRows
+		tot.ChangeEvents += r.ChangeEvents
 
 		if r.reportable() {
 			reported[r.Server] = true
 			tot.Reported.Servers++
 			tot.Reported.ComparisonPairs += r.ComparisonPairs
 			tot.Reported.ComparisonDays += r.ComparisonDays
-			tot.Reported.Changes += r.TotalChanges
-			for c, n := range r.ChangesByClass {
-				tot.Reported.ChangesByClass[c] += n
+			tot.Reported.Rows += r.TotalRows
+			tot.Reported.ChangeEvents += r.ChangeEvents
+			for c, n := range r.RowsBySeverity {
+				tot.Reported.RowsBySeverity[c] += n
+			}
+			for c, n := range r.RowsByKind {
+				tot.Reported.RowsByKind[c] += n
+			}
+			for c, n := range r.EventsBySeverity {
+				tot.Reported.EventsBySeverity[c] += n
 			}
 		}
 
@@ -608,23 +721,42 @@ func buildSummary(root string) (*Summary, error) {
 		}
 	}
 
-	// How many reported comparison pairs carried a change of any class, and
-	// how many reported comparison DAYS carried a breaking or wording one.
-	// The second is the published rate's numerator; the first is stated
-	// alongside it, labelled, so nobody mistakes additive churn for drift.
-	pairs, signalDays := map[string]bool{}, map[string]bool{}
+	// The published numerator (R-D): change EVENTS carrying at least one
+	// WARNING or BREAKING finding. The old numerator was "BREAKING or
+	// DESCRIPTION" days — one severity OR-ed with one kind, which is the
+	// confusion R-A was issued to end, and which quietly excluded a
+	// WARNING-severity input change while including a harmless re-wording.
+	//
+	// The kind x severity matrix is built over the reported set here too, so
+	// the detail table under the headline is computable without intersecting
+	// two one-dimensional counts.
+	pairs, signalEvents := map[string]bool{}, map[string]bool{}
 	for _, l := range changes {
 		if !reported[l.Server] {
 			continue
 		}
 		pairs[l.Server+"|"+l.PrevDate+"|"+l.Date] = true
-		if l.Class == "BREAKING" || l.Class == "DESCRIPTION" {
-			signalDays[l.Server+"|"+l.Date] = true
+		tot.Reported.RowsByKindSeverity[l.Kind+"/"+l.Severity]++
+		if l.Severity == sevWarning || l.Severity == sevBreaking {
+			signalEvents[l.Server+"|"+l.Date] = true
 		}
 	}
+	for _, l := range changes {
+		tot.RowsByKindSeverity[l.Kind+"/"+l.Severity]++
+	}
 	tot.Reported.PairsWithChanges = len(pairs)
-	tot.Reported.SignalDays = len(signalDays)
+	tot.Reported.SignalEvents = len(signalEvents)
 
+	// Meta-gated servers are counted INTERNALLY (R-E: the share is tracked,
+	// never published — the site does not read these fields).
+	tot.MetaGated = map[string]int{}
+	for _, r := range sum.Servers {
+		if r.MetaGated != "" {
+			tot.MetaGated[r.MetaGated]++
+		}
+	}
+	sort.Slice(nominations, func(i, j int) bool { return nominations[i].Server < nominations[j].Server })
+	tot.MetaGatedCandidates = nominations
 	sum.Totals = tot
 	return sum, nil
 }
@@ -651,7 +783,39 @@ func writeSummary(root string, s *Summary) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(root, "data", "summary.json"), append(b, '\n'), 0o644)
+	if err := os.WriteFile(filepath.Join(root, "data", "summary.json"), append(b, '\n'), 0o644); err != nil {
+		return err
+	}
+	return writeInternal(root, s)
+}
+
+// writeInternal records what R-E says to TRACK but not publish: which servers
+// are meta-gated, at which sub-tier, and which the heuristic nominates. It
+// lives outside summary.json because the site publishes that file verbatim,
+// and a published per-server tier is the forbidden share with the division
+// left to the reader. data/internal/ is never exported.
+func writeInternal(root string, s *Summary) error {
+	servers := map[string]string{}
+	for _, r := range s.Servers {
+		if r.MetaGated != "" {
+			servers[r.Server] = r.MetaGated
+		}
+	}
+	doc := map[string]any{
+		"as_of_date":            s.AsOfDate,
+		"meta_gated":            s.Totals.MetaGated,
+		"meta_gated_servers":    servers,
+		"meta_gated_candidates": s.Totals.MetaGatedCandidates,
+	}
+	b, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(root, "data", "internal")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "meta-gated.json"), append(b, '\n'), 0o644)
 }
 
 func writeReport(root string, s *Summary) error {
@@ -680,15 +844,18 @@ in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 `,
 		"`driftwatch classify`", s.FirstDate, s.Totals.CalendarDays, s.AsOfDate,
 		"`"+s.ClassifierModule+"`", s.ClassifierVersion,
-		s.Totals.Servers, s.Totals.SnapshotDays, s.Totals.TotalChanges,
-		classCounts(s.Totals.ChangesByClass))
+		s.Totals.Servers, s.Totals.SnapshotDays, s.Totals.TotalRows,
+		severityCounts(s.Totals.RowsBySeverity))
 
 	if rep.Servers == 0 {
 		b.WriteString("**No server currently qualifies for the table** " +
 			"(none is both reachable and observed at least once).\n")
 	} else {
-		b.WriteString("| Server | Observation days | Server-days compared | BREAKING | NON_BREAKING | DESCRIPTION | outputSchema coverage | listChanged |\n")
-		b.WriteString("|---|---:|---:|---:|---:|---:|---:|---|\n")
+		// Events first, then rows. R-D makes the event the unit, so the
+		// column a reader's eye lands on must be the event count, not the row
+		// count that used to inflate one server's one bad day into 149.
+		b.WriteString("| Server | Observation days | Server-days compared | Change events | BREAKING ev | WARNING ev | INFO ev | Rows | outputSchema coverage | listChanged |\n")
+		b.WriteString("|---|---:|---:|---:|---:|---:|---:|---:|---:|---|\n")
 		for _, r := range s.Servers {
 			if !r.reportable() {
 				continue
@@ -704,9 +871,11 @@ in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 					lc = "no"
 				}
 			}
-			fmt.Fprintf(&b, "| %s | %d | %d | %d | %d | %d | %s | %s |\n",
+			fmt.Fprintf(&b, "| %s | %d | %d | %d | %d | %d | %d | %d | %s | %s |\n",
 				r.Server, r.DaysObserved, r.ComparisonPairs,
-				r.ChangesByClass["BREAKING"], r.ChangesByClass["NON_BREAKING"], r.ChangesByClass["DESCRIPTION"],
+				r.ChangeEvents,
+				r.EventsBySeverity[sevBreaking], r.EventsBySeverity[sevWarning], r.EventsBySeverity[sevInfo],
+				r.TotalRows,
 				cov, lc)
 		}
 	}
@@ -716,22 +885,27 @@ in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 		b.WriteString("**No drift rate computable yet** — the reported servers have 0 server-days compared " +
 			"between them, so there is no denominator. Zeros above mean \"no history\", not \"no drift\".\n")
 	} else {
-		// One published rate, in the page's own vocabulary: the share of
-		// comparison DAYS that carried a breaking or wording change. The
-		// all-classes, pair-keyed share is a different number and is
-		// labelled as such; a mean per server-day is deliberately not stated,
-		// because on a lopsided record it describes the noisiest server.
+		// ONE published rate, in R-D's unit: the share of comparison DAYS that
+		// carried a change EVENT of WARNING or BREAKING severity. Rows stay
+		// underneath as detail. A mean per server-day is deliberately not
+		// stated, because on a lopsided record it describes the noisiest
+		// server rather than the corpus.
 		days := rep.ComparisonDays
 		if days == 0 {
 			days = rep.ComparisonPairs
 		}
-		fmt.Fprintf(&b, "Drift rate over the reported set: **%d of %d comparison days carried a breaking or wording change (%s)** "+
-			"— the published rate, breaking and wording only, one count per server per day. "+
-			"For the record as a whole, additive changes included: %d of %d comparison pairs carried a change of any class (%s) · "+
-			"**%d classified changes across %d server-days compared** · %s.\n",
-			rep.SignalDays, days, pct(rep.SignalDays, days),
-			rep.PairsWithChanges, rep.ComparisonPairs, pct(rep.PairsWithChanges, rep.ComparisonPairs),
-			rep.Changes, rep.ComparisonPairs, classCounts(rep.ChangesByClass))
+		fmt.Fprintf(&b, "Drift rate over the reported set: **%d of %d comparison days carried a WARNING-or-BREAKING change event (%s)** "+
+			"— the published rate, one count per server per day. "+
+			"Of the %d change events in the record, **%d are BREAKING**, %d WARNING and %d INFO, counted by each event's HIGHEST severity. "+
+			"Underneath them sit %d reported findings: %s. "+
+			"Additive changes — a new tool, a new optional parameter, a widened input, a newly declared output schema — are not reported at all.\n",
+			rep.SignalEvents, days, pct(rep.SignalEvents, days),
+			rep.ChangeEvents,
+			rep.EventsBySeverity[sevBreaking], rep.EventsBySeverity[sevWarning], rep.EventsBySeverity[sevInfo],
+			rep.Rows, kindSeverityCounts(rep.RowsByKindSeverity))
+		if len(s.Totals.Exclusions) > 0 {
+			b.WriteString("\n" + renderExclusions(s) + "\n")
+		}
 	}
 
 	b.WriteString(renderCoverage(s))
@@ -883,9 +1057,46 @@ func renderVersions(s *Summary) string {
 	return b.String()
 }
 
-func classCounts(m map[string]int) string {
-	return fmt.Sprintf("%d BREAKING · %d NON_BREAKING · %d DESCRIPTION",
-		m["BREAKING"], m["NON_BREAKING"], m["DESCRIPTION"])
+// severityCounts renders the severity axis of R-A. INFO is printed even at
+// zero: a reader must be able to tell "no INFO findings" from "INFO not
+// counted here", which the old single-class line could not express.
+func severityCounts(m map[string]int) string {
+	return fmt.Sprintf("%d BREAKING · %d WARNING · %d INFO",
+		m[sevBreaking], m[sevWarning], m[sevInfo])
+}
+
+// kindSeverityCounts renders the kind x severity matrix as a flat list, in a
+// fixed order so the line is diffable between runs. Only non-zero cells are
+// printed — the full matrix is in data/summary.json.
+func kindSeverityCounts(m map[string]int) string {
+	var parts []string
+	for _, k := range []string{"catalog", "input", "output", "wording", "value", "observed_failure"} {
+		for _, sv := range []string{sevBreaking, sevWarning, sevInfo} {
+			if n := m[k+"/"+sv]; n > 0 {
+				parts = append(parts, fmt.Sprintf("%d %s/%s", n, k, sv))
+			}
+		}
+	}
+	if len(parts) == 0 {
+		return "none"
+	}
+	return strings.Join(parts, " · ")
+}
+
+// renderExclusions publishes every declared field-path exclusion with its
+// reason. Ruling 2 (2026-09-17) requires it in the site's methodology note,
+// and it belongs here for the same reason: an exclusion nobody can see is
+// indistinguishable from a silent filter.
+func renderExclusions(s *Summary) string {
+	var b strings.Builder
+	b.WriteString("### Excluded from classification\n\n")
+	b.WriteString("Declared per server in `servers.yaml`, never inferred. Each row says why, and the reason is\n")
+	b.WriteString("checkable against the server's own published schema.\n\n")
+	b.WriteString("| Server | Subtree | Why |\n|---|---|---|\n")
+	for _, e := range s.Totals.Exclusions {
+		fmt.Fprintf(&b, "| %s | `%s` | %s |\n", e.Server, e.Path, e.Reason)
+	}
+	return b.String()
 }
 
 func pct(n, d int) string {
@@ -902,4 +1113,128 @@ func round2(f float64) float64 {
 
 func trimFloat(f float64) string {
 	return strconv.FormatFloat(f, 'f', -1, 64)
+}
+
+// Severity spellings, as the classifier emits them (R-B is written in upper
+// case and this dataset publishes it that way).
+const (
+	sevInfo     = "INFO"
+	sevWarning  = "WARNING"
+	sevBreaking = "BREAKING"
+)
+
+// rank orders severities so "the highest severity in this set" is a total
+// order. An unknown or empty severity ranks below INFO — a row with no
+// severity must never win a comparison and silently set an event's headline.
+func rank(s string) int {
+	switch s {
+	case sevInfo:
+		return 1
+	case sevWarning:
+		return 2
+	case sevBreaking:
+		return 3
+	}
+	return 0
+}
+
+// Nomination is one server the meta-tool heuristic flags for a human to look
+// at: "possible meta-gated surface, unconfigured" (brief §2.1).
+type Nomination struct {
+	Server string   `json:"server"`
+	Tools  []string `json:"tools"`
+}
+
+// Meta-gated sub-tiers (the fetcher's vocabulary, internal/fetch).
+const (
+	metaGatedExpanded   = "meta_gated_expanded"
+	metaGatedPartial    = "meta_gated_partial"
+	metaGatedUnexpanded = "meta_gated_unexpanded"
+)
+
+func metaTier(x *expandedBlock) string {
+	switch {
+	case x == nil:
+		return metaGatedUnexpanded // configured, not yet snapshotted with the block
+	case x.Completeness == "complete":
+		return metaGatedExpanded
+	case x.Completeness == "partial":
+		return metaGatedPartial
+	}
+	return metaGatedUnexpanded
+}
+
+// discoveryServers reads which servers.yaml entries carry a `discovery:`
+// block. Only the name is decoded; the block's schema belongs to the root
+// module's config package.
+func discoveryServers(root string) (map[string]bool, error) {
+	b, err := os.ReadFile(filepath.Join(root, "servers.yaml"))
+	if os.IsNotExist(err) {
+		return map[string]bool{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var f struct {
+		Servers []struct {
+			Name      string         `yaml:"name"`
+			Discovery map[string]any `yaml:"discovery"`
+		} `yaml:"servers"`
+	}
+	if err := yaml.Unmarshal(b, &f); err != nil {
+		return nil, fmt.Errorf("servers.yaml: %w", err)
+	}
+	out := map[string]bool{}
+	for _, s := range f.Servers {
+		if s.Discovery != nil {
+			out[s.Name] = true
+		}
+	}
+	return out, nil
+}
+
+var (
+	nomSearch   = regexp.MustCompile(`(?i)(search|find|discover|lookup)`)
+	nomToolset  = regexp.MustCompile(`(?i)(toolset|group|categor|capabilit)`)
+	nomAct      = regexp.MustCompile(`(?i)(list|enable|activate)`)
+	nomDescribe = regexp.MustCompile(`(?i)(not exposed as top-level tools|additional tools|more tools|tool catalog)`)
+)
+
+// nominate applies the brief's §2.1 heuristic to a latest surface — a search
+// tool over TOOLS, a toolset switch, a {name, arguments} dispatcher — plus the
+// description phrases a name-only match misses (redpanda-docs'
+// get_more_tools says so only in its description). It NOMINATES; it never
+// reclassifies anything.
+func nominate(root, server, key string) []string {
+	b, err := os.ReadFile(filepath.Join(root, "snapshots", server, key+".json"))
+	if err != nil {
+		return nil
+	}
+	var f struct {
+		Tools []struct {
+			Name        string `json:"name"`
+			Description string `json:"description"`
+			InputSchema struct {
+				Properties map[string]any `json:"properties"`
+			} `json:"inputSchema"`
+		} `json:"tools"`
+	}
+	if json.Unmarshal(b, &f) != nil {
+		return nil
+	}
+	var hits []string
+	for _, t := range f.Tools {
+		_, hasName := t.InputSchema.Properties["name"]
+		_, hasTool := t.InputSchema.Properties["tool"]
+		_, hasArgs := t.InputSchema.Properties["arguments"]
+		switch {
+		case nomSearch.MatchString(t.Name) && strings.Contains(strings.ToLower(t.Name), "tool"),
+			nomToolset.MatchString(t.Name) && nomAct.MatchString(t.Name),
+			(hasName || hasTool) && hasArgs && len(t.InputSchema.Properties) <= 4,
+			nomDescribe.MatchString(t.Description):
+			hits = append(hits, t.Name)
+		}
+	}
+	sort.Strings(hits)
+	return hits
 }

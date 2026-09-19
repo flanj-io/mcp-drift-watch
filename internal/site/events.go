@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"unicode"
 )
 
 // eventsPerPage is the client-side page size for the change-events list. A
@@ -28,18 +27,20 @@ type Event struct {
 	// Anchor is e-<server>-<date>; stable, like the rows'.
 	Anchor string
 	Rows   []Finding
-	// Breaking and Wording count rows by severity; Tools counts distinct
-	// tools touched.
-	Breaking, Wording, Tools int
+	// Breaking, Warning and Info count the event's rows by severity; Tools
+	// counts distinct tools touched. Highest is the event's own severity —
+	// the highest of its rows (ruling R-D) — which is what the event list,
+	// the headline and the per-server table count the event under.
+	Breaking, Warning, Info, Tools int
+	Highest                        string
 	// RuleCounts is the event's rows by rule, most frequent first.
 	RuleCounts []RuleCount
-	// Renames pairs a removed input property with a same-typed property
-	// added to the same tool on the same day under a normalised name
-	// (camelCase, snake_case, kebab-case read as one). The addition may be a
-	// required one (a rendered breaking row) or an optional one (an additive
-	// line the page does not otherwise show). It is a presentation of two
-	// classified lines side by side — each keeps its rule id and class —
-	// never a third classification.
+	// Renames lists the event's input-property-renamed rows as old -> new.
+	// Since 2026-09-17 the CLASSIFIER pairs renames (ruling 1: same tool, same
+	// comparison, same declared type, names equal after folding case and
+	// `_`/`-`) and records each as ONE row; the page used to pair a removal
+	// with an addition itself, which was a second, unrecorded classification.
+	// This is now only a reading of rows the record already holds.
 	Renames []Rename
 	// Snapshot header facts for the two observations, from the snapshot
 	// files when they are on disk: tool counts, serverInfo.version and the
@@ -50,15 +51,11 @@ type Event struct {
 	HasHeaders                    bool
 }
 
-// Rename is one presentational pair — see Event.Renames.
+// Rename is one input-property-renamed row, read as old -> new.
 type Rename struct {
 	Tool, From, To string
-	// Required says whether the added twin is required.
-	Required bool
-	// FromAnchor links to the removal row; ToAnchor to the addition row when
-	// it is rendered (a required addition), "" when the twin is an additive
-	// line the page does not show.
-	FromAnchor, ToAnchor string
+	// Anchor links to the rename row.
+	Anchor string
 }
 
 // Flap marks a row whose value returned to a shape the field had on an
@@ -97,10 +94,8 @@ func readSnapshotHeader(root, server, key string) (snapshotHeader, bool) {
 
 // buildEvents groups the row set by (server, date), newest first, and
 // returns the events plus the index of the largest one — the lead — by rows,
-// then breaking rows, then recency.
-// additive holds, per server|date, the additive property additions of that
-// day, so a removed property can be paired with an optional twin too.
-func buildEvents(rows []Finding, meta map[string]seedMeta, additive map[string][]changeLine) ([]Event, int) {
+// then severity, then recency.
+func buildEvents(rows []Finding, meta map[string]seedMeta) ([]Event, int) {
 	byKey := map[string]*Event{}
 	var order []string
 	for i := range rows {
@@ -137,21 +132,29 @@ func buildEvents(rows []Finding, meta map[string]seedMeta, additive map[string][
 		e := byKey[k]
 		tools := map[string]bool{}
 		rc := map[string]int{}
-		rclass := map[string]string{}
+		rkind, rsev := map[string]string{}, map[string]string{}
 		for _, f := range e.Rows {
 			switch f.Severity {
 			case SeverityBreaking:
 				e.Breaking++
 			case SeverityWarning:
-				e.Wording++
+				e.Warning++
+			case SeverityInfo:
+				e.Info++
+			}
+			if sevRank(f.Severity) > sevRank(e.Highest) {
+				e.Highest = f.Severity
 			}
 			tools[f.Tool] = true
 			rc[f.Rule]++
-			rclass[f.Rule] = f.Class
+			rkind[f.Rule], rsev[f.Rule] = f.ChangeKind, f.Severity
+			if f.Rule == ruleInputPropertyRenamed {
+				e.Renames = append(e.Renames, renameOf(f))
+			}
 		}
 		e.Tools = len(tools)
 		for rule, n := range rc {
-			r := RuleCount{Rule: rule, Count: n, Class: rclass[rule]}
+			r := RuleCount{Rule: rule, Count: n, Kind: rkind[rule], Severity: rsev[rule]}
 			if known, ok := ruleByID(rule); ok {
 				r.Consequence = known.Consequence
 			}
@@ -163,7 +166,6 @@ func buildEvents(rows []Finding, meta map[string]seedMeta, additive map[string][
 			}
 			return e.RuleCounts[i].Rule < e.RuleCounts[j].Rule
 		})
-		e.Renames = pairRenames(e.Rows, additive[e.Server+"|"+e.Date])
 		events = append(events, *e)
 	}
 	// Newest first; within a day, the larger event first, then by name.
@@ -186,11 +188,14 @@ func buildEvents(rows []Finding, meta map[string]seedMeta, additive map[string][
 	return events, lead
 }
 
-// larger orders events for the lead: most rows, then most breaking rows, then
-// the most recent.
+// larger orders events for the lead: most rows, then the higher severity,
+// then most breaking rows, then the most recent.
 func larger(a, b Event) bool {
 	if len(a.Rows) != len(b.Rows) {
 		return len(a.Rows) > len(b.Rows)
+	}
+	if sevRank(a.Highest) != sevRank(b.Highest) {
+		return sevRank(a.Highest) > sevRank(b.Highest)
 	}
 	if a.Breaking != b.Breaking {
 		return a.Breaking > b.Breaking
@@ -198,81 +203,26 @@ func larger(a, b Event) bool {
 	return a.Date > b.Date
 }
 
-// normaliseName reads camelCase, snake_case and kebab-case as one name.
-func normaliseName(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			b.WriteRune(unicode.ToLower(r))
-		}
-	}
-	return b.String()
-}
+// ruleInputPropertyRenamed is the classifier's rename rule id.
+const ruleInputPropertyRenamed = "input-property-renamed"
 
-// fragmentType reads the "type" of a schema fragment, "" when it has none.
-func fragmentType(v any) string {
-	m, ok := v.(map[string]any)
-	if !ok {
+// renameOf reads one rename row. The classifier's fragments are
+// {"name": old, "schema": …} before and {"name": new, "schema": …} after, and
+// the row's field path is the OLD path.
+func renameOf(f Finding) Rename {
+	name := func(v any) string {
+		if m, ok := v.(map[string]any); ok {
+			if n, ok := m["name"].(string); ok {
+				return n
+			}
+		}
 		return ""
 	}
-	t, _ := m["type"].(string)
-	return t
-}
-
-// pairRenames finds, within one event, each removed input property whose
-// normalised name matches a property added to the same tool that day, with
-// the same declared type where both declare one. The addition is either a
-// rendered row (required) or one of the day's additive lines (optional). It
-// writes the pairing onto the rows it can (Twin) and returns the pairs.
-func pairRenames(rows []Finding, extra []changeLine) []Rename {
-	type added struct {
-		row      int // index into rows, or -1 for an additive line
-		path     string
-		value    any
-		required bool
-		anchor   string
+	from, to := name(f.BeforeValue), name(f.AfterValue)
+	if from == "" {
+		from = f.FieldPath[strings.LastIndex(f.FieldPath, ".")+1:]
 	}
-	addedBy := map[string]added{} // tool|normalised leaf name
-	leafOf := func(path string) string { return path[strings.LastIndex(path, ".")+1:] }
-	for _, l := range extra {
-		if l.Rule != "input-optional-property-added" {
-			continue
-		}
-		addedBy[l.Tool+"|"+normaliseName(leafOf(l.FieldPath))] = added{row: -1, path: l.FieldPath, value: l.After}
-	}
-	for i, f := range rows {
-		if f.Rule != "input-required-property-added" && f.Rule != "input-optional-property-added" {
-			continue
-		}
-		addedBy[f.Tool+"|"+normaliseName(leafOf(f.FieldPath))] = added{
-			row: i, path: f.FieldPath, value: f.AfterValue,
-			required: f.Rule == "input-required-property-added", anchor: f.Anchor,
-		}
-	}
-	var out []Rename
-	for i := range rows {
-		f := &rows[i]
-		if f.Rule != "input-property-removed" {
-			continue
-		}
-		a, ok := addedBy[f.Tool+"|"+normaliseName(leafOf(f.FieldPath))]
-		if !ok || a.path == f.FieldPath {
-			continue // no twin, or the same name: a flap, not a rename
-		}
-		bt, at := fragmentType(f.BeforeValue), fragmentType(a.value)
-		if bt != "" && at != "" && bt != at {
-			continue
-		}
-		f.Twin, f.TwinKind = a.path, "added"
-		if a.row >= 0 {
-			rows[a.row].Twin, rows[a.row].TwinKind = f.FieldPath, "removed"
-		}
-		out = append(out, Rename{
-			Tool: f.Tool, From: leafOf(f.FieldPath), To: leafOf(a.path),
-			Required: a.required, FromAnchor: f.Anchor, ToAnchor: a.anchor,
-		})
-	}
-	return out
+	return Rename{Tool: f.Tool, From: from, To: to, Anchor: f.Anchor}
 }
 
 // markFlaps walks the rows per (server, tool, path) oldest first and marks a

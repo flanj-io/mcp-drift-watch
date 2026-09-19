@@ -76,8 +76,9 @@ func main() {
 	if *public {
 		visibility = "public"
 	}
-	// The log states the same pair the page prints: signal days over
-	// comparison days. Rows are the unit the feed and the tab count in.
-	fmt.Printf("site: wrote %s — %d servers reporting, %d of %d comparison days changed (%s%%), %d finding rows [%s]\n",
-		*out, p.Reported.Servers, p.SignalDays, p.Reported.ComparisonDays, p.PairsChangedPct, p.FindingsTotal, visibility)
+	// The log states the same pair the page prints: WARNING-or-BREAKING
+	// change events over comparison days, then the event breakdown.
+	fmt.Printf("site: wrote %s — %d servers reporting, %d of %d comparison days carried a WARNING-or-BREAKING event (%s%%); %d events (%d BREAKING, %d WARNING, %d INFO), %d finding rows [%s]\n",
+		*out, p.Reported.Servers, p.SignalEvents, p.Reported.ComparisonDays, p.RatePct,
+		p.EventsTotal, p.EventsBreaking, p.EventsWarning, p.EventsInfo, p.FindingsTotal, visibility)
 }

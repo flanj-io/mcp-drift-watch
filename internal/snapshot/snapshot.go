@@ -19,6 +19,8 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/flanj-io/mcp-drift-watch/internal/expand"
 )
 
 type Snapshot struct {
@@ -35,6 +37,41 @@ type Snapshot struct {
 	// It is never nil: a server with no tools must serialize as [], not null,
 	// or the snapshot stops being a valid tools/list payload (see New).
 	Tools []*mcp.Tool `json:"tools"`
+	// Expanded is the catalog resolved behind discovery meta-tools, for a
+	// server with a `discovery:` block (brief 2026-09-17 §2.3). Tools above
+	// stays the surface exactly as served, meta-tools included, so every
+	// ordinary server's snapshot is byte-identical to before this field
+	// existed. Nil for ordinary servers.
+	Expanded *expand.Result `json:"expanded,omitempty"`
+}
+
+// PreviousExpandedNames returns the domain tool names of the latest stored
+// snapshot's expanded catalog for a server — what an exact-name lookup may
+// confirm is gone. Nil when there is no such snapshot.
+func PreviousExpandedNames(root, server string) []string {
+	p, err := latestPath(filepath.Join(root, "snapshots", server))
+	if err != nil {
+		return nil
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return nil
+	}
+	var s struct {
+		Expanded *struct {
+			Tools []struct {
+				Name string `json:"name"`
+			} `json:"tools"`
+		} `json:"expanded"`
+	}
+	if json.Unmarshal(b, &s) != nil || s.Expanded == nil {
+		return nil
+	}
+	var out []string
+	for _, t := range s.Expanded.Tools {
+		out = append(out, t.Name)
+	}
+	return out
 }
 
 func New(name, url, date string, init *mcp.InitializeResult, tools []*mcp.Tool) *Snapshot {

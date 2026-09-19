@@ -134,3 +134,43 @@ func TestLoadRealSeedFile(t *testing.T) {
 	}
 	t.Logf("seed list: %d servers %v %v", len(cfg.Servers), byStatus, byTier)
 }
+
+// TestDiscoveryValidation: the discovery block is config a human writes, so
+// it is validated as strictly as the rest of the entry — including R-E's
+// rule that toolset_enable runs only on public, unauthenticated servers.
+func TestDiscoveryValidation(t *testing.T) {
+	entry := func(auth, disc string) string {
+		return "servers:\n  - name: s\n    url: https://s.example/mcp\n    auth: " + auth +
+			"\n    tier: vendor\n    operator: S\n    kind: api\n    status: reachable\n    discovery: " + disc + "\n"
+	}
+	for _, tc := range []struct {
+		name, auth, disc, wantErr string
+	}{
+		{"search ok", "none", "{strategy: search_enumerate, meta_tools: [search_tools], search_tool: search_tools}", ""},
+		{"toolset_enable with a credential", "bearer:X", "{strategy: toolset_enable, meta_tools: [l, e], toolset_list_tool: l, toolset_enable_tool: e}", "public, unauthenticated"},
+		{"none needs a reason", "none", "{strategy: none, meta_tools: [s]}", "needs a reason"},
+		{"discovery tool must be a listed meta-tool", "none", "{strategy: search_enumerate, meta_tools: [other], search_tool: search_tools}", "not listed in meta_tools"},
+		{"unknown strategy", "none", "{strategy: guess, meta_tools: [s]}", "invalid discovery strategy"},
+		{"no meta tools", "none", "{strategy: none, reason: r}", "needs meta_tools"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := filepath.Join(t.TempDir(), "servers.yaml")
+			if err := os.WriteFile(p, []byte(entry(tc.auth, tc.disc)), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			_, err := Load(p)
+			if tc.wantErr == "" && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tc.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tc.wantErr)) {
+				t.Fatalf("err = %v, want %q", err, tc.wantErr)
+			}
+		})
+	}
+	// The dispatcher is never a callable discovery tool, even if misconfigured
+	// as one.
+	d := &Discovery{MetaTools: []string{"call_tool"}, SearchTool: "call_tool", Dispatcher: "call_tool"}
+	if d.DiscoveryTools()["call_tool"] {
+		t.Error("the dispatcher is callable")
+	}
+}

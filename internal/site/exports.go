@@ -27,15 +27,15 @@ type Export struct {
 // pattern rather than listed: a few hundred files, all of the same shape.
 var exports = []Export{
 	{"changes.jsonl", "application/x-ndjson",
-		"The committed record, verbatim: one JSON line per classified change, every class, with before/after fragments."},
+		"The committed record, verbatim: one JSON line per reported finding, with its kind, its severity and before/after fragments."},
 	{"findings.json", "application/json",
-		"The rows this page renders: breaking and wording findings over the reported servers, folded per field per day, with the anchor and the two snapshot keys behind each."},
+		"The rows this page renders: every reported finding over the reported servers, folded per field per day, with the anchor and the two snapshot keys behind each."},
 	{"summary.json", "application/json",
-		"The rollup the page is built from: per-server and total counters, the reported subset, the coverage, reachability and protocol-version census."},
+		"The rollup the page is built from: per-server and total counters, change events, the reported subset, declared exclusions, the coverage, reachability and protocol-version census."},
 	{"servers.json", "application/json",
 		"The servers table as rendered, with each endpoint and, for anonymous servers, the probe command."},
 	{"rules.json", "application/json",
-		"Every classifier rule id, the class it emits, what triggers it and its consequence for a caller."},
+		"Every classifier rule id, its kind and severity, what triggers it and its consequence for a caller."},
 	{"status/", "application/json",
 		"One file per run day: the reachability of every watched server that day, as recorded."},
 	{"snapshots/", "application/json",
@@ -57,8 +57,10 @@ type findingRow struct {
 	PrevKey      string `json:"prev_snapshot_key"`
 	Snapshot     string `json:"snapshot"`
 	PrevSnapshot string `json:"prev_snapshot"`
+	// Kind and Severity are the two independent fields of ruling R-A; the
+	// single `class` field they replace mixed them.
+	Kind         string `json:"kind"`
 	Severity     string `json:"severity"`
-	Class        string `json:"class"`
 	Rule         string `json:"rule"`
 	Tool         string `json:"tool"`
 	FieldPath    string `json:"field_path,omitempty"`
@@ -80,9 +82,12 @@ type serverRowJSON struct {
 	DaysObserved    int    `json:"days_observed"`
 	ComparisonPairs int    `json:"comparison_pairs"`
 	ComparisonDays  int    `json:"comparison_days"`
-	Breaking        int    `json:"breaking"`
-	Wording         int    `json:"wording"`
-	Additive        int    `json:"additive"`
+	// Change events by each event's HIGHEST severity (R-D), then rows.
+	Events          int    `json:"change_events"`
+	EventsBreaking  int    `json:"events_breaking"`
+	EventsWarning   int    `json:"events_warning"`
+	EventsInfo      int    `json:"events_info"`
+	Rows            int    `json:"rows"`
 	Coverage        string `json:"output_schema_coverage"`
 	ProtocolVersion string `json:"protocol_version,omitempty"`
 	Probe           string `json:"probe,omitempty"`
@@ -105,10 +110,13 @@ func WriteExports(root, dir string, p *Page) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	for _, name := range []string{"changes.jsonl", "summary.json"} {
-		if err := copyFile(filepath.Join(root, "data", name), filepath.Join(dir, name)); err != nil {
-			return err
-		}
+	if err := copyFile(filepath.Join(root, "data", "changes.jsonl"), filepath.Join(dir, "changes.jsonl")); err != nil {
+		return err
+	}
+	// summary.json carries no internal field (classify writes those to
+	// data/internal/, which is never exported), so it is published verbatim.
+	if err := copyFile(filepath.Join(root, "data", "summary.json"), filepath.Join(dir, "summary.json")); err != nil {
+		return err
 	}
 
 	entries, err := os.ReadDir(filepath.Join(root, "data", "status"))
@@ -119,7 +127,7 @@ func WriteExports(root, dir string, p *Page) error {
 		if e.IsDir() || !statusFile.MatchString(e.Name()) {
 			continue
 		}
-		if err := copyFile(filepath.Join(root, "data", "status", e.Name()), filepath.Join(dir, "status", e.Name())); err != nil {
+		if err := copyPublic(filepath.Join(root, "data", "status", e.Name()), filepath.Join(dir, "status", e.Name())); err != nil {
 			return err
 		}
 	}
@@ -146,21 +154,25 @@ func WriteExports(root, dir string, p *Page) error {
 		rows = append(rows, findingRow{
 			Anchor: f.Anchor, Server: f.Server, Date: f.Date, PrevDate: f.PrevDate,
 			Key: f.Key, PrevKey: f.PrevKey, Snapshot: f.Snapshot, PrevSnapshot: f.PrevSnapshot,
-			Severity: f.Severity, Class: f.Class, Rule: f.Rule, Tool: f.Tool, FieldPath: f.FieldPath,
+			Kind: f.ChangeKind, Severity: f.Severity, Rule: f.Rule, Tool: f.Tool, FieldPath: f.FieldPath,
 			Before: f.BeforeValue, After: f.AfterValue, Sequence: f.SequenceValues,
 			Observations: f.Observations, Lines: f.Lines, Unstable: f.Unstable,
 			Credentialed: f.Authed, URL: p.SiteURL + "#" + f.Anchor,
 		})
 	}
 	if err := writeJSON(filepath.Join(dir, "findings.json"), map[string]any{
-		"as_of":               p.AsOfDate,
-		"site":                p.SiteURL,
-		"classifier":          map[string]string{"module": p.ClassifierModule, "version": p.ClassifierVersion},
-		"rows_total":          p.FindingsTotal,
-		"rows_shown":          p.FindingsShown,
-		"comparison_days":     p.Reported.ComparisonDays,
-		"signal_days":         p.SignalDays,
-		"days_changed_pct":    p.PairsChangedPct,
+		"as_of":             p.AsOfDate,
+		"site":              p.SiteURL,
+		"classifier":        map[string]string{"module": p.ClassifierModule, "version": p.ClassifierVersion},
+		"rows_total":        p.FindingsTotal,
+		"rows_shown":        p.FindingsShown,
+		"comparison_days":   p.Reported.ComparisonDays,
+		"signal_events":     p.SignalEvents,
+		"signal_events_pct": p.RatePct,
+		"change_events":     p.EventsTotal,
+		"events_by_severity": map[string]int{
+			"breaking": p.EventsBreaking, "warning": p.EventsWarning, "info": p.EventsInfo,
+		},
 		"observations_folded": p.ComparisonsCollapsed,
 		"rows":                rows,
 	}); err != nil {
@@ -172,7 +184,8 @@ func WriteExports(root, dir string, p *Page) error {
 		servers = append(servers, serverRowJSON{
 			Server: s.Server, URL: s.URL, Tier: s.Tier, Credentialed: s.Authed,
 			DaysObserved: s.DaysObserved, ComparisonPairs: s.ComparisonPairs, ComparisonDays: s.ComparisonDays,
-			Breaking: s.Breaking, Wording: s.Description, Additive: s.NonBreaking,
+			Events: s.Events, EventsBreaking: s.EventsBreaking, EventsWarning: s.EventsWarning,
+			EventsInfo: s.EventsInfo, Rows: s.Rows,
 			Coverage: s.Coverage, ProtocolVersion: s.ProtocolVersion, Probe: s.Probe,
 		})
 	}
@@ -232,4 +245,48 @@ func probeCommand(url string) string {
 		"-H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2025-06-18' " +
 		`--data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' ` +
 		`| sed -n 's/^data: //p; t; /^{/p' | jq '.result.tools[].name'`
+}
+
+// internalKeys are fields the record keeps for us and the site never
+// publishes. R-E (Idan, 2026-09-17): which servers sit behind meta-tools, and
+// how many, is tracked internally and NOT published — a published per-server
+// tier is that share with the division left to the reader.
+var internalKeys = map[string]bool{
+	"meta_gated": true, "meta_gated_candidates": true, "meta_reason": true,
+	"discovery_requests": true, "discovery_budget": true,
+}
+
+// copyPublic copies a JSON file with every internal key removed, at any depth.
+// Everything else is published as recorded.
+func copyPublic(src, dst string) error {
+	b, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	var v any
+	if err := json.Unmarshal(b, &v); err != nil {
+		return fmt.Errorf("%s: %w", src, err)
+	}
+	var strip func(any) any
+	strip = func(x any) any {
+		switch t := x.(type) {
+		case map[string]any:
+			for k := range t {
+				if internalKeys[k] {
+					delete(t, k)
+				} else {
+					t[k] = strip(t[k])
+				}
+			}
+		case []any:
+			for i := range t {
+				t[i] = strip(t[i])
+			}
+		}
+		return x
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	return writeJSON(dst, strip(v))
 }

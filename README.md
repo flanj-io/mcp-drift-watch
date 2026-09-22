@@ -354,6 +354,12 @@ the committed record.
    authenticated servers get a `mailto:watch@flanj.io`. The copy is a capture,
    not an announcement — no hosted tier, no features; a test pins that ceiling.
 
+**`robots.txt` and `sitemap.xml`** are always written beside the index, gated
+the same way: not public is `Disallow: /` with no `Sitemap:` line, public is
+`Allow: /` plus a `sitemap.xml` listing the index, the rules glossary and
+every reported server's page — the same set `-pages` actually wrote, read off
+the summary rather than the directory so the two can never disagree.
+
 **Beside the index, as a directory** (default; `-pages=false` to skip): one page
 per reported server at `s/<server>/` — operator, kind, endpoint, auth posture
 and probe, tools, days, revision, coverage `n / N`, the server's event timeline

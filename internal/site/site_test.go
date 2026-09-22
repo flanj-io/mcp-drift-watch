@@ -2466,6 +2466,86 @@ func TestSiteIsADirectory(t *testing.T) {
 	}
 }
 
+// TestSitemapAndRobots: robots.txt and sitemap.xml are gated exactly like
+// the page's own <meta name="robots"> — disallowed and empty when not
+// public, allowed and fully listed when public — and sitemap.xml only lists
+// the subpages WritePages actually wrote.
+func TestSitemapAndRobots(t *testing.T) {
+	root := fixtureRoot(t)
+	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
+	snapshotFixture(t, root)
+	out := filepath.Join(t.TempDir(), "site")
+
+	gated, err := WriteFile(reconciled(t, root), filepath.Join(out, "index.html"), true, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WritePages(root, out, gated); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteRobots(out, gated); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteSitemap(out, gated, true); err != nil {
+		t.Fatal(err)
+	}
+	robots, err := os.ReadFile(filepath.Join(out, "robots.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(robots) != "User-agent: *\nDisallow: /\n" {
+		t.Errorf("gated robots.txt = %q", robots)
+	}
+
+	public, err := WriteFile(reconciled(t, root), filepath.Join(out, "index.html"), true, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteRobots(out, public); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteSitemap(out, public, true); err != nil {
+		t.Fatal(err)
+	}
+	robots2, err := os.ReadFile(filepath.Join(out, "robots.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(robots2), "Allow: /") ||
+		!strings.Contains(string(robots2), "Sitemap: "+public.SiteURL+"sitemap.xml") {
+		t.Errorf("public robots.txt = %q", robots2)
+	}
+	sitemap, err := os.ReadFile(filepath.Join(out, "sitemap.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := string(sitemap)
+	for _, want := range []string{
+		"<loc>" + public.SiteURL + "</loc>",
+		"<loc>" + public.SiteURL + "rules/</loc>",
+		"<loc>" + public.SiteURL + "s/loud/</loc>",
+		"<loc>" + public.SiteURL + "s/quiet/</loc>",
+		"<loc>" + public.SiteURL + "s/fresh/</loc>",
+	} {
+		if !strings.Contains(doc, want) {
+			t.Errorf("sitemap missing %s in:\n%s", want, doc)
+		}
+	}
+
+	// withPages=false (what -pages=false leaves main.go passing) lists only
+	// the index: rules/ and every s/<server>/ were never written to disk.
+	if err := WriteSitemap(out, public, false); err != nil {
+		t.Fatal(err)
+	}
+	bare, err := os.ReadFile(filepath.Join(out, "sitemap.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(bare), "rules/") || strings.Contains(string(bare), "s/loud/") {
+		t.Errorf("withPages=false still listed subpages: %s", bare)
+	}
+}
+
 // TestServerPage: /s/<server>/ carries the sheet (operator, kind, endpoint,
 // auth posture, tools, days, revision, coverage n/N), every event of the
 // server expanded with its rows, and the tool inventory from the latest

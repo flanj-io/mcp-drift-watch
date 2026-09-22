@@ -13,6 +13,11 @@
 // exists to show the findings themselves: the tool, the field path, and the
 // before/after schema fragments.
 //
+// It always writes robots.txt and sitemap.xml beside the page, gated by
+// -public exactly like the page's own <meta name="robots">: disallowed with
+// no sitemap entries when not public, allowed with every written page listed
+// when public.
+//
 // -standalone wraps the output in a document shell for hosting as a file.
 // Without it the output is a fragment, which is what an Artifact publish wants.
 //
@@ -55,8 +60,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, "site:", err)
 		os.Exit(1)
 	}
+	dir := filepath.Dir(*out)
 	if *exports {
-		dir := filepath.Dir(*out)
 		if err := site.WriteExports(*root, dir, p); err != nil {
 			fmt.Fprintln(os.Stderr, "site: exports:", err)
 			os.Exit(1)
@@ -64,13 +69,20 @@ func main() {
 		fmt.Printf("site: published the record beside the page under %s/ (changes.jsonl, findings.json, summary.json, servers.json, rules.json, status/, snapshots/)\n", dir)
 	}
 	if *pages {
-		dir := filepath.Dir(*out)
 		n, err := site.WritePages(*root, dir, p)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "site: pages:", err)
 			os.Exit(1)
 		}
 		fmt.Printf("site: wrote %d server pages under %s/s/ and the glossary at %s/rules/\n", n, dir, dir)
+	}
+	if err := site.WriteRobots(dir, p); err != nil {
+		fmt.Fprintln(os.Stderr, "site: robots:", err)
+		os.Exit(1)
+	}
+	if err := site.WriteSitemap(dir, p, *pages); err != nil {
+		fmt.Fprintln(os.Stderr, "site: sitemap:", err)
+		os.Exit(1)
 	}
 	visibility := "noindex"
 	if *public {

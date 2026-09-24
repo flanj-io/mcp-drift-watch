@@ -1,0 +1,206 @@
+{
+  "server": "cargovox",
+  "url": "https://mcp.cargovox.com/mcp",
+  "date": "2026-09-24",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "CargoVox MCP",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 8,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "description": "Submit a sales or CargoVox subscription-pricing inquiry. Parameter lang has alias language; all other parameters have no aliases. TEST/TESTAS prefixes or test=true block outbound delivery.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "company": {
+            "description": "Optional company; no alias.",
+            "type": "string"
+          },
+          "email": {
+            "description": "Required reply email; no alias.",
+            "type": "string"
+          },
+          "full_name": {
+            "description": "Required contact name; no alias.",
+            "type": "string"
+          },
+          "lang": {
+            "description": "Language code; alias: language.",
+            "type": "string"
+          },
+          "language": {
+            "description": "Alias for lang.",
+            "type": "string"
+          },
+          "message": {
+            "description": "Required inquiry; use for firm CargoVox subscription pricing; no alias.",
+            "type": "string"
+          },
+          "phone": {
+            "description": "Optional phone; no alias.",
+            "type": "string"
+          },
+          "test": {
+            "description": "When true, block outbound delivery; no alias.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "full_name",
+          "email",
+          "message"
+        ],
+        "type": "object"
+      },
+      "name": "create_inquiry"
+    },
+    {
+      "description": "Get product functions, voice support by language, and Autopilot in-call quotes from the customer's uploaded tariff tables. Parameter lang; alias: language.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "description": "Language code; alias: language.",
+            "type": "string"
+          },
+          "language": {
+            "description": "Alias for lang.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_capabilities"
+    },
+    {
+      "description": "Get CargoVox and legal company information. Parameter lang; alias: language.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "description": "Language code; alias: language.",
+            "type": "string"
+          },
+          "language": {
+            "description": "Alias for lang.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_company_info"
+    },
+    {
+      "description": "Search published FAQ; no match returns an empty list. Parameters: lang (alias language), query (alias topic).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "description": "Language code; alias: language.",
+            "type": "string"
+          },
+          "language": {
+            "description": "Alias for lang.",
+            "type": "string"
+          },
+          "query": {
+            "description": "Optional search phrase; alias: topic.",
+            "type": "string"
+          },
+          "topic": {
+            "description": "Alias for query.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_faq"
+    },
+    {
+      "description": "Get webhook and named CRM integrations. Parameter lang; alias: language.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "description": "Language code; alias: language.",
+            "type": "string"
+          },
+          "language": {
+            "description": "Alias for lang.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_integrations"
+    },
+    {
+      "description": "Get CargoVox subscription plan limits and pricing-on-request; these are not caller quotes, which use the customer's tariff table. Parameter lang; alias: language.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "description": "Language code; alias: language.",
+            "type": "string"
+          },
+          "language": {
+            "description": "Alias for lang.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_plans"
+    },
+    {
+      "description": "Get use cases, with transport/logistics first. Parameters: lang (alias language), industry (aliases service, category).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "Alias for industry.",
+            "type": "string"
+          },
+          "industry": {
+            "description": "Optional industry enum; aliases: service, category.",
+            "type": "string"
+          },
+          "lang": {
+            "description": "Language code; alias: language.",
+            "type": "string"
+          },
+          "language": {
+            "description": "Alias for lang.",
+            "type": "string"
+          },
+          "service": {
+            "description": "Alias for industry.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_use_cases"
+    },
+    {
+      "description": "List language enum values and per-language voice support levels. Parameters: none; aliases: none.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_languages"
+    }
+  ]
+}

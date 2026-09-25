@@ -1,0 +1,42 @@
+{
+  "server": "infobip-search",
+  "url": "https://mcp.infobip.com/search",
+  "date": "2026-09-25",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "Infobip Search MCP server",
+    "version": "1.8.2"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 1,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "# Explore Infobip Documentation\n\nUse semantic search to explore the [Infobip documentation hub](https://www.infobip.com/docs), a comprehensive collection of product documentation, practical use cases, and general platform information designed to help both new and advanced users find resources and inspiration for interacting with end-users.",
+      "inputSchema": {
+        "properties": {
+          "query": {
+            "description": "Text query to search through Infobip documentation pages.",
+            "example": "How to send an SMS?",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "SearchRequest",
+        "type": "object"
+      },
+      "name": "explore",
+      "title": "Explore Infobip Documentation"
+    }
+  ]
+}

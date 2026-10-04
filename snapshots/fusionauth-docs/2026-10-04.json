@@ -1,0 +1,53 @@
+{
+  "server": "fusionauth-docs",
+  "url": "https://ai.fusionauth.dev/mcp/docs",
+  "date": "2026-10-04",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "fusionauth-docs-mcp",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": true,
+  "toolCount": 2,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "description": "Ask technical questions about FusionAuth.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "description": "The question about FusionAuth to ask",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "ask_fusionauth_question",
+      "title": "Ask FusionAuth question"
+    },
+    {
+      "description": "Search FusionAuth documentation sources.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "description": "The search query to find relevant FusionAuth documentation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_fusionauth_sources",
+      "title": "Search FusionAuth sources"
+    }
+  ]
+}

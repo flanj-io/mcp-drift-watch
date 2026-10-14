@@ -1,0 +1,70 @@
+{
+  "server": "agendaforge-docs",
+  "url": "https://mcp.agendaforge.app/mcp/docs",
+  "date": "2026-10-14",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "agendaforge-docs-mcp",
+    "version": "1"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 2,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Fetch a public doc"
+      },
+      "description": "Fetch one public AgendaForge markdown document by an exact route or URL from the public docs index.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "route": {
+            "description": "Exact route, canonical URL, or markdown URL present in the public docs index.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "route"
+        ],
+        "type": "object"
+      },
+      "name": "fetch_doc"
+    },
+    {
+      "annotations": {
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Search public docs"
+      },
+      "description": "Search AgendaForge public marketing and documentation content. Returns no account or private event data.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 5,
+            "description": "Maximum number of ranked results to return.",
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "Words or a natural language phrase to search for.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_docs"
+    }
+  ]
+}

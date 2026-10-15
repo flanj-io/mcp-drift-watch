@@ -1,0 +1,263 @@
+{
+  "server": "burnesatelier-ops",
+  "url": "https://x402.burnesatelier.com/mcp",
+  "date": "2026-10-15",
+  "protocolVersion": "2026-07-28",
+  "serverInfo": {
+    "name": "laxis-operations-reconciliation",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 1,
+  "outputSchemaCoveragePct": 100,
+  "tools": [
+    {
+      "_meta": {
+        "io.burnesatelier/x402": {
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "currency": "USDC",
+          "network": "eip155:8453",
+          "payTo": "0x253a27CA5ecf3726C73fF6b69e519324d42Dd287",
+          "price": "5.000000",
+          "resource": "https://x402.burnesatelier.com/v1/operations-reconciliation"
+        }
+      },
+      "description": "Deterministic operational handoff reconciliation. Returns COMPLETE, INCOMPLETE, or NEEDS_REVIEW with missing requirements, normalized packet, and hash-bound proof. Paid execution: $5.00 USDC via x402 on Base.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actions_taken": {
+            "description": "Actions already performed for this subject; include items matching the published action schema.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "actor": {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                "evidence_refs": {
+                  "items": {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  "maxItems": 25,
+                  "type": "array"
+                },
+                "timestamp": {
+                  "maxLength": 64,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "completion_claim": {
+            "description": "Set true only when the caller claims the subject is complete; otherwise false.",
+            "type": "boolean"
+          },
+          "current_state": {
+            "description": "Describe the currently observed operational state used to evaluate the completion claim.",
+            "maxLength": 12000,
+            "type": "string"
+          },
+          "evidence": {
+            "description": "Evidence supporting the current state or completion claim; provide items matching the published evidence schema.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "receipt",
+                    "log",
+                    "hash",
+                    "screenshot_reference",
+                    "artifact_reference",
+                    "measurement",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                "sha256": {
+                  "pattern": "^[A-Fa-f0-9]{64}$",
+                  "type": "string"
+                },
+                "summary": {
+                  "maxLength": 4000,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "next_owner": {
+            "additionalProperties": false,
+            "description": "Optional next responsible owner or system when additional work remains.",
+            "properties": {
+              "due_at": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "next_action": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "role_or_name": {
+                "maxLength": 256,
+                "type": "string"
+              }
+            },
+            "required": [
+              "role_or_name",
+              "next_action"
+            ],
+            "type": "object"
+          },
+          "request_id": {
+            "description": "Caller-chosen correlation identifier for this reconciliation request; maximum 128 characters.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "subject": {
+            "additionalProperties": false,
+            "description": "What is being reconciled. Provide a supported subject type and a short human-readable label.",
+            "properties": {
+              "label": {
+                "maxLength": 256,
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "incident",
+                  "handoff",
+                  "workflow_run",
+                  "operational_task",
+                  "other"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "label"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "subject",
+          "completion_claim"
+        ],
+        "type": "object"
+      },
+      "name": "reconcile_operations",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "COMPLETE",
+              "INCOMPLETE",
+              "NEEDS_REVIEW"
+            ],
+            "type": "string"
+          },
+          "disclaimer": {
+            "type": "string"
+          },
+          "missing_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "normalized_packet": {
+            "properties": {
+              "actions_taken": {
+                "type": "array"
+              },
+              "current_state": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "type": "array"
+              },
+              "next_owner": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "subject": {
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "request_sha256": {
+            "type": "string"
+          },
+          "requirements": {
+            "properties": {
+              "actions_taken": {
+                "type": "boolean"
+              },
+              "current_state": {
+                "type": "boolean"
+              },
+              "evidence": {
+                "type": "boolean"
+              },
+              "next_owner": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "response_sha256": {
+            "type": "string"
+          },
+          "service_version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "decision",
+          "requirements",
+          "missing_requirements",
+          "normalized_packet",
+          "request_sha256",
+          "response_sha256",
+          "service_version"
+        ],
+        "type": "object"
+      },
+      "title": "Operations Reconciliation Evidence"
+    }
+  ]
+}

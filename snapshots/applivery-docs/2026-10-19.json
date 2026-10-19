@@ -1,0 +1,345 @@
+{
+  "server": "applivery-docs",
+  "url": "https://docs.applivery.com/mcp",
+  "date": "2026-10-19",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "applivery-docs",
+    "title": "Applivery Documentation",
+    "version": "2.4.0"
+  },
+  "listChangedDeclared": true,
+  "toolCount": 4,
+  "outputSchemaCoveragePct": 75,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Get the machine-readable OpenAPI definition of one Applivery REST API endpoint: method, path, baseUrl, security, parameters, requestBody and responses — fully dereferenced, no $refs. Pass the `url` or `slug` of an API reference page; find those with search_docs using docType 'api'. Use this instead of get_doc_page when you need to construct or validate an actual API request.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "locale": {
+            "description": "Locale for the slug, e.g. 'en' (default en).",
+            "type": "string"
+          },
+          "slug": {
+            "description": "Path after the locale, e.g. 'api/android/web-apps/delete-web-app'. Used with locale when url is not given.",
+            "type": "string"
+          },
+          "url": {
+            "description": "A docs.applivery.com API reference page URL, e.g. from a search_docs result with docType 'api'.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_api_endpoint",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "baseUrl": {
+            "type": "string"
+          },
+          "method": {
+            "description": "HTTP method, uppercase.",
+            "type": "string"
+          },
+          "parameters": {
+            "description": "OpenAPI parameter objects (dereferenced)."
+          },
+          "path": {
+            "description": "Endpoint path template.",
+            "type": "string"
+          },
+          "requestBody": {
+            "description": "OpenAPI requestBody object (dereferenced)."
+          },
+          "responses": {
+            "description": "OpenAPI responses object (dereferenced)."
+          },
+          "security": {
+            "description": "OpenAPI security requirements."
+          },
+          "url": {
+            "description": "Canonical .md URL the definition was read from.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "title": "Get an Applivery API endpoint definition"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Fetch the full Markdown content of a documentation page. Pass either `url` (typically a URL returned by search_docs) or `slug` plus `locale`. Returns clean Markdown; very long pages are truncated at `maxChars` with a note.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "locale": {
+            "description": "Locale for the slug, e.g. 'en' (default en).",
+            "type": "string"
+          },
+          "maxChars": {
+            "description": "Truncate the page after this many characters (default 80000). Raise it if a page arrives truncated.",
+            "maximum": 200000,
+            "minimum": 1000,
+            "type": "integer"
+          },
+          "slug": {
+            "description": "Path after the locale, e.g. 'device-management/getting-started'. Used with locale when url is not given.",
+            "type": "string"
+          },
+          "url": {
+            "description": "A docs.applivery.com page URL, typically copied from a search_docs result.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_doc_page",
+      "title": "Read an Applivery documentation page"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "List the top-level documentation sections and landing pages from the site's curated index (llms.txt). Use for orientation, then drill in with search_docs or get_doc_page.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "section": {
+            "description": "Optional filter on section name or title.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_doc_sections",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "docType": {
+                  "description": "'guides' = product documentation and how-tos for admins and end users; 'api' = REST API reference for developers.",
+                  "enum": [
+                    "guides",
+                    "api"
+                  ],
+                  "type": "string"
+                },
+                "section": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "url",
+                "docType"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sections",
+          "total"
+        ],
+        "type": "object"
+      },
+      "title": "List Applivery documentation sections"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Search the Applivery documentation by keyword or phrase. Returns matching pages with title, canonical URL, a highlighted snippet, docType ('guides' or 'api'), platform, breadcrumb and in-page headings. Use this first to discover pages, then read one with get_doc_page. For non-developer questions prefer docType 'guides'.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "docType": {
+            "description": "Filter by corpus: 'guides' (product documentation, for admins and end users) or 'api' (REST API reference, for developers). Omit to search both.",
+            "enum": [
+              "guides",
+              "api"
+            ],
+            "type": "string"
+          },
+          "excludeSection": {
+            "description": "Exclude a documentation section from results.",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Maximum number of results, 1 to 12 (default 8).",
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "locale": {
+            "description": "Language filter, e.g. 'en' or 'es'. Omit to search all languages.",
+            "type": "string"
+          },
+          "platform": {
+            "description": "Filter by platform, e.g. 'Apple', 'Android', 'Windows', 'Cross-platform'.",
+            "type": "string"
+          },
+          "query": {
+            "description": "Search keywords or phrase.",
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "section": {
+            "description": "Restrict results to a documentation section.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_docs",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "breadcrumb": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "href": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "docType": {
+                  "description": "'guides' = product documentation and how-tos for admins and end users; 'api' = REST API reference for developers.",
+                  "enum": [
+                    "guides",
+                    "api"
+                  ],
+                  "type": "string"
+                },
+                "headings": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "level": {
+                        "type": "number"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "text",
+                      "level"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "platform": {
+                  "type": "string"
+                },
+                "snippet": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "description": "Canonical docs.applivery.com page URL.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "url",
+                "snippet",
+                "docType"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "results",
+          "total"
+        ],
+        "type": "object"
+      },
+      "title": "Search Applivery documentation"
+    }
+  ]
+}

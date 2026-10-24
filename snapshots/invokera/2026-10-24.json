@@ -1,0 +1,71 @@
+{
+  "server": "invokera",
+  "url": "https://invokera.com/r/book-search",
+  "date": "2026-10-24",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "invokera-book-search",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 2,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Search authors by name. Returns author records (name, birth date, top work, work count) matching the query. Returns: Matching author records..",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "q": {
+            "description": "Author name to search for, e.g. \"Ursula K. Le Guin\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "type": "object"
+      },
+      "name": "search_authors"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Search books by keyword. Full-text search across titles, authors and subjects. Keep \"fields\" small to avoid huge responses. Returns: Matching book records..",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "default": "title,author_name,first_publish_year,key",
+            "description": "Comma-separated list of fields to include in each result. A compact default keeps responses small.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 10,
+            "description": "Maximum number of results to return. Defaults to 10.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "q": {
+            "description": "Search keywords, e.g. a title, author or subject.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "type": "object"
+      },
+      "name": "search_books"
+    }
+  ]
+}

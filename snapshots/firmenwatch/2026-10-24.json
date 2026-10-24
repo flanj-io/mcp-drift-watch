@@ -1,0 +1,3534 @@
+{
+  "server": "firmenwatch",
+  "url": "https://firmenwatch.ch/api/mcp",
+  "date": "2026-10-24",
+  "protocolVersion": "2026-07-28",
+  "serverInfo": {
+    "name": "firmenwatch",
+    "title": "Firmenwatch — Schweizer Handelsregister",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 6,
+  "outputSchemaCoveragePct": 100,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Trennt die neueste verfügbare Publikation von der lückenlos verifizierten Grenze und meldet den Datenqualitätsstatus. Nennt zusätzlich Frische und Abdeckung von MWST, FINMA und SECO. Nutze dies, bevor du dich auf eine Auskunft verlässt.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "bestand_status",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "required": [
+              "fehler"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "fehler"
+              ]
+            },
+            "required": [
+              "datenqualitaetsstatus",
+              "aktuell",
+              "counts_estimated",
+              "firmen",
+              "meldungen",
+              "publikationen",
+              "ereignisstrom_bis",
+              "historie_verfuegbar_ab",
+              "historische_vollstaendigkeit_zugesichert",
+              "compliance_screening",
+              "hinweis"
+            ]
+          }
+        ],
+        "properties": {
+          "aktuell": {
+            "type": "boolean"
+          },
+          "alter_in_tagen": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "compliance_screening": {
+            "properties": {
+              "checked_at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "checked_sources": {
+                "maximum": 4,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "healthy": {
+                "type": "boolean"
+              },
+              "problem_codes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "sources": {
+                "items": {
+                  "properties": {
+                    "coverage_status": {
+                      "enum": [
+                        "not_applicable",
+                        "delta_only",
+                        "building",
+                        "complete",
+                        "unknown"
+                      ],
+                      "type": "string"
+                    },
+                    "freshness": {
+                      "enum": [
+                        "fresh",
+                        "stale_warning",
+                        "stale_problem",
+                        "unknown"
+                      ],
+                      "type": "string"
+                    },
+                    "freshness_problem_after_hours": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "freshness_warning_after_hours": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "key": {
+                      "enum": [
+                        "uid_vat",
+                        "finma_authorisations",
+                        "finma_warnings",
+                        "seco_sanctions"
+                      ],
+                      "type": "string"
+                    },
+                    "last_complete_at": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "last_success_at": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "problem_codes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "sync_status": {
+                      "enum": [
+                        "idle",
+                        "fetching",
+                        "healthy",
+                        "error",
+                        "missing"
+                      ],
+                      "type": "string"
+                    },
+                    "warning_codes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "sync_status",
+                    "coverage_status",
+                    "last_success_at",
+                    "last_complete_at",
+                    "freshness",
+                    "freshness_warning_after_hours",
+                    "freshness_problem_after_hours",
+                    "problem_codes",
+                    "warning_codes"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "status": {
+                "enum": [
+                  "checked",
+                  "unavailable"
+                ],
+                "type": "string"
+              },
+              "warning_codes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "status",
+              "healthy",
+              "checked_at",
+              "checked_sources",
+              "problem_codes",
+              "warning_codes",
+              "sources"
+            ],
+            "type": "object"
+          },
+          "counts_estimated": {
+            "const": true
+          },
+          "datenqualitaetsstatus": {
+            "enum": [
+              "current",
+              "processing",
+              "degraded",
+              "unavailable"
+            ],
+            "type": "string"
+          },
+          "datenstand": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ereignisstrom_bis": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "erwartet_bis": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fehler": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "firmen": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "hinweis": {
+            "type": "string"
+          },
+          "historie_verfuegbar_ab": {
+            "const": "2025-01-03",
+            "format": "date",
+            "type": "string"
+          },
+          "historische_vollstaendigkeit_zugesichert": {
+            "const": false
+          },
+          "lueckenlos_verifiziert_bis": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "meldungen": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "neueste_publikation_alter_in_tagen": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "neueste_verfuegbare_publikation": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "publikationen": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "retry_after_seconds": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unvollstaendig_ab": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unvollstaendiger_scope": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unvollstaendiger_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "title": "Datenstand prüfen"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Liefert die öffentlichen Angaben zu einer Firma anhand der UID: Stammdaten, Registerkapital nur mit belegter Währung, Personen- und Organabdeckung ohne Namen, Revision, Registerbefunde, belegbare Registerbezüge und den jüngsten Verlauf sowie den aktuellen MWST-, FINMA- und SECO-Abgleich mit amtlicher Quelle, Stand und Grenzen. Der öffentliche KI-Zugang gibt keine Namen natürlicher Personen und keine Finanzschätzungen aus.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "mit_verlauf": {
+            "default": true,
+            "description": "Meldungsverlauf mitliefern",
+            "type": "boolean"
+          },
+          "uid": {
+            "description": "UID im Format CHE-123.456.789 oder nur die neun Ziffern",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid"
+        ],
+        "type": "object"
+      },
+      "name": "firma_details",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "required": [
+              "fehler"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "fehler"
+              ]
+            },
+            "required": [
+              "firma",
+              "uid",
+              "status",
+              "adresse",
+              "verlauf",
+              "profil",
+              "datenstand",
+              "analyse",
+              "compliance",
+              "quellen",
+              "hinweis"
+            ]
+          }
+        ],
+        "properties": {
+          "adresse": {
+            "properties": {
+              "hausnummer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "nicht_oeffentlich": {
+                "const": true,
+                "type": "boolean"
+              },
+              "ort": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "plz": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "strasse": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "strasse",
+              "hausnummer",
+              "plz",
+              "ort"
+            ],
+            "type": "object"
+          },
+          "analyse": {
+            "properties": {
+              "basis": {
+                "const": "register_evidence_only",
+                "description": "Ausschliesslich Registerstammdaten und erfasste SHAB-Ereignisse; keine Finanzschaetzungen.",
+                "type": "string"
+              },
+              "data_status": {
+                "description": "Kanonischer Firmenwatch-Datenqualitaetsstatus. Ein neueres Maximaldatum ist kein Vollstaendigkeitsbeleg; fuer lueckenlose Aussagen gilt verified_through.",
+                "properties": {
+                  "incomplete_from": {
+                    "format": "date",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "latest_available_publication": {
+                    "format": "date",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "quality": {
+                    "enum": [
+                      "current",
+                      "processing",
+                      "degraded",
+                      "unavailable"
+                    ],
+                    "type": "string"
+                  },
+                  "verified_through": {
+                    "description": "Letzter Publikationstag vor jeder bekannten offenen technischen Freigabebarriere.",
+                    "format": "date",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "latest_available_publication",
+                  "verified_through",
+                  "quality",
+                  "incomplete_from"
+                ],
+                "type": "object"
+              },
+              "event_history": {
+                "properties": {
+                  "by_type": {
+                    "items": {
+                      "properties": {
+                        "count": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "label",
+                        "count"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "captured_publications": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "coverage": {
+                    "properties": {
+                      "available_from": {
+                        "const": "2025-01-03",
+                        "format": "date",
+                        "type": "string"
+                      },
+                      "before_start": {
+                        "const": "not_available",
+                        "type": "string"
+                      },
+                      "complete_history_guaranteed": {
+                        "const": false,
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "available_from",
+                      "complete_history_guaranteed",
+                      "before_start"
+                    ],
+                    "type": "object"
+                  },
+                  "evaluated_events": {
+                    "maximum": 200,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "evaluated_from": {
+                    "format": "date",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "evaluated_through": {
+                    "format": "date",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "possibly_more_events": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "captured_publications",
+                  "evaluated_events",
+                  "evaluated_from",
+                  "evaluated_through",
+                  "possibly_more_events",
+                  "by_type",
+                  "coverage"
+                ],
+                "type": "object"
+              },
+              "first_registration": {
+                "properties": {
+                  "date": {
+                    "description": "SHAB publication date of the earliest evidenced new registration; not the cantonal journal date.",
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "evidence_basis": {
+                    "const": "structured_shab_new_registration",
+                    "type": "string"
+                  },
+                  "publication": {
+                    "properties": {
+                      "date": {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "number": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "state": {
+                        "enum": [
+                          "commonsActual",
+                          "commonsNew"
+                        ],
+                        "type": "string"
+                      },
+                      "sub_rubric": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "format": "uri",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "date",
+                      "number",
+                      "sub_rubric",
+                      "state",
+                      "url"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "date",
+                  "evidence_basis",
+                  "publication"
+                ],
+                "type": "object"
+              },
+              "industry_classification": {
+                "properties": {
+                  "basis": {
+                    "const": "registered_purpose_text",
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "confidence": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "qualification": {
+                    "enum": [
+                      "derived",
+                      "probable"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "code",
+                  "confidence",
+                  "qualification",
+                  "basis"
+                ],
+                "type": "object"
+              },
+              "legal_effect": {
+                "const": "not_an_official_register_extract",
+                "type": "string"
+              },
+              "officer_overview": {
+                "properties": {
+                  "observed_active_entries": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "observed_former_entries": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "observed_total_entries": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "scope": {
+                    "properties": {
+                      "basis": {
+                        "const": "captured_shab_history",
+                        "type": "string"
+                      },
+                      "basis_date": {
+                        "format": "date",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "basis_publication_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "coverage": {
+                        "enum": [
+                          "none",
+                          "partial",
+                          "complete"
+                        ],
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "empty_result_means": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "observed_from": {
+                        "format": "date",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "observed_through": {
+                        "format": "date",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "official_register_url": {
+                        "format": "uri",
+                        "type": "string"
+                      },
+                      "result_interpretation": {
+                        "enum": [
+                          "observed_entries",
+                          "no_entries",
+                          "data_being_completed"
+                        ],
+                        "type": "string"
+                      },
+                      "state_updated_at": {
+                        "format": "date-time",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "verified_complete": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "basis",
+                      "coverage",
+                      "verified_complete",
+                      "basis_publication_id",
+                      "basis_date",
+                      "observed_from",
+                      "observed_through",
+                      "state_updated_at",
+                      "result_interpretation",
+                      "description",
+                      "empty_result_means",
+                      "official_register_url"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "observed_active_entries",
+                  "observed_former_entries",
+                  "observed_total_entries",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "register_findings": {
+                "properties": {
+                  "classification": {
+                    "enum": [
+                      "keine",
+                      "beobachten",
+                      "erhoeht",
+                      "kritisch"
+                    ],
+                    "type": "string"
+                  },
+                  "findings": {
+                    "items": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "since": {
+                          "format": "date",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "weight": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "label",
+                        "weight",
+                        "detail",
+                        "since"
+                      ],
+                      "type": "object"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "limitation": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "const": "transparent_rules_on_register_facts",
+                    "type": "string"
+                  },
+                  "score": {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "classification",
+                  "score",
+                  "method",
+                  "findings",
+                  "limitation"
+                ],
+                "type": "object"
+              },
+              "register_relationships": {
+                "properties": {
+                  "companies": {
+                    "items": {
+                      "properties": {
+                        "canton": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "evidence": {
+                          "properties": {
+                            "same_registered_address": {
+                              "type": "boolean"
+                            },
+                            "shared_auditor_entries": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "shared_person_entries": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "shared_shareholder_entries": {
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "same_registered_address",
+                            "shared_person_entries",
+                            "shared_auditor_entries",
+                            "shared_shareholder_entries"
+                          ],
+                          "type": "object"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "profile": {
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "town": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "uid": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "uid",
+                        "name",
+                        "status",
+                        "canton",
+                        "town",
+                        "profile",
+                        "evidence"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 12,
+                    "type": "array"
+                  },
+                  "companies_by_evidence": {
+                    "properties": {
+                      "same_registered_address": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "shared_auditor_entries": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "shared_person_entries": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "shared_shareholder_entries": {
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "same_registered_address",
+                      "shared_person_entries",
+                      "shared_auditor_entries",
+                      "shared_shareholder_entries"
+                    ],
+                    "type": "object"
+                  },
+                  "evidence_basis": {
+                    "properties": {
+                      "officer_scope_reference": {
+                        "const": "officer_overview.scope",
+                        "type": "string"
+                      },
+                      "person_auditor_shareholder_entries": {
+                        "const": "captured_shab_officer_projection",
+                        "type": "string"
+                      },
+                      "registered_address": {
+                        "const": "imported_register_master_data",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "registered_address",
+                      "person_auditor_shareholder_entries",
+                      "officer_scope_reference"
+                    ],
+                    "type": "object"
+                  },
+                  "interpretation_limit": {
+                    "const": "A register relationship alone does not prove control, ownership or group membership.",
+                    "type": "string"
+                  },
+                  "possibly_more_companies": {
+                    "type": "boolean"
+                  },
+                  "registered_entities_at_same_address": {
+                    "minimum": 2,
+                    "type": "integer"
+                  },
+                  "returned_companies": {
+                    "maximum": 12,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "returned_companies",
+                  "possibly_more_companies",
+                  "evidence_basis",
+                  "companies_by_evidence",
+                  "companies",
+                  "interpretation_limit"
+                ],
+                "type": "object"
+              },
+              "registered_capital": {
+                "properties": {
+                  "currency": {
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string"
+                  },
+                  "evidence_basis": {
+                    "const": "structured_shab_company_capital",
+                    "description": "Betrag und ISO-Waehrung stammen aus demselben strukturierten Zustandsblock einer amtlichen SHAB-Publikation.",
+                    "type": "string"
+                  },
+                  "nominal": {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "paid": {
+                    "minimum": 0,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "publication": {
+                    "properties": {
+                      "date": {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "number": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "state": {
+                        "enum": [
+                          "commonsActual",
+                          "commonsNew"
+                        ],
+                        "type": "string"
+                      },
+                      "sub_rubric": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "format": "uri",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "date",
+                      "number",
+                      "sub_rubric",
+                      "state",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "verification": {
+                    "const": "currency_evidenced",
+                    "description": "Der Registerbetrag wird nur ausgegeben, wenn der zugehoerige ISO-Waehrungscode in einer erfassten SHAB-Publikation belegt ist.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "verification",
+                  "nominal",
+                  "paid",
+                  "currency",
+                  "evidence_basis",
+                  "publication"
+                ],
+                "type": "object"
+              },
+              "registered_domicile": {
+                "properties": {
+                  "evidence_basis": {
+                    "const": "structured_shab_company_no_address",
+                    "type": "string"
+                  },
+                  "no_address": {
+                    "const": true,
+                    "type": "boolean"
+                  },
+                  "publication": {
+                    "properties": {
+                      "date": {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "number": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "state": {
+                        "enum": [
+                          "commonsActual",
+                          "commonsNew"
+                        ],
+                        "type": "string"
+                      },
+                      "sub_rubric": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "format": "uri",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "date",
+                      "number",
+                      "sub_rubric",
+                      "state",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "status": {
+                    "const": "officially_marked_no_address",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "no_address",
+                  "status",
+                  "evidence_basis",
+                  "publication"
+                ],
+                "type": "object"
+              },
+              "revision": {
+                "properties": {
+                  "basis": {
+                    "const": "structured_shab_revision",
+                    "type": "string"
+                  },
+                  "opting_out": {
+                    "type": "boolean"
+                  },
+                  "publication": {
+                    "properties": {
+                      "date": {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "number": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "state": {
+                        "enum": [
+                          "commonsActual",
+                          "commonsNew"
+                        ],
+                        "type": "string"
+                      },
+                      "sub_rubric": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "format": "uri",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "date",
+                      "number",
+                      "sub_rubric",
+                      "state",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "statement": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "opting_out",
+                  "statement",
+                  "basis",
+                  "publication"
+                ],
+                "type": "object"
+              },
+              "sources": {
+                "properties": {
+                  "master_data": {
+                    "properties": {
+                      "name": {
+                        "const": "Zefix dataset via LINDAS",
+                        "type": "string"
+                      },
+                      "url": {
+                        "format": "uri",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "publications": {
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "format": "uri",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "url"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "master_data",
+                  "publications"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "basis",
+              "data_status",
+              "officer_overview",
+              "event_history",
+              "sources",
+              "legal_effect"
+            ],
+            "type": "object"
+          },
+          "branche": {
+            "type": "string"
+          },
+          "branchenableitung": {
+            "properties": {
+              "basis": {
+                "const": "registered_purpose_text",
+                "type": "string"
+              },
+              "code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "einordnung": {
+                "enum": [
+                  "derived",
+                  "probable"
+                ],
+                "type": "string"
+              },
+              "konfidenz": {
+                "maximum": 1,
+                "minimum": 0.45,
+                "type": "number"
+              }
+            },
+            "required": [
+              "code",
+              "konfidenz",
+              "einordnung",
+              "basis"
+            ],
+            "type": "object"
+          },
+          "code": {
+            "type": "string"
+          },
+          "compliance": {
+            "properties": {
+              "basis": {
+                "const": "official_external_sources",
+                "type": "string"
+              },
+              "finma": {
+                "properties": {
+                  "authorisation_check": {
+                    "description": "Exakter UID-Abgleich mit der veröffentlichten FINMA-Liste. no_uid_match bedeutet nur, dass diese UID im geprüften Listenstand nicht vorkommt.",
+                    "enum": [
+                      "listed",
+                      "no_uid_match",
+                      "unavailable"
+                    ],
+                    "type": "string"
+                  },
+                  "authorisations": {
+                    "items": {
+                      "properties": {
+                        "authorisation_type": {
+                          "type": "string"
+                        },
+                        "city": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "source_record_id": {
+                          "type": "string"
+                        },
+                        "uid": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "source_record_id",
+                        "name",
+                        "city",
+                        "uid",
+                        "authorisation_type"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "authorisations_source": {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "activated_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "checked_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "coverage_status": {
+                            "description": "complete darf nur mit amtlichem Vollbestand und lueckenlosem Folgefeed gesetzt werden.",
+                            "enum": [
+                              "not_applicable",
+                              "delta_only",
+                              "building",
+                              "complete"
+                            ],
+                            "type": "string"
+                          },
+                          "coverage_verified_through": {
+                            "description": "Nur bei coverage_status=complete: letzter lueckenlos belegter Quelltag.",
+                            "format": "date",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "fetched_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "freshness": {
+                            "enum": [
+                              "fresh",
+                              "stale_warning",
+                              "stale_problem"
+                            ],
+                            "type": "string"
+                          },
+                          "freshness_basis": {
+                            "enum": [
+                              "source_last_success_at",
+                              "record_checked_at",
+                              "complete_coverage_last_success_at"
+                            ],
+                            "type": "string"
+                          },
+                          "freshness_problem_after_hours": {
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "key": {
+                            "enum": [
+                              "uid_vat",
+                              "finma_authorisations",
+                              "finma_warnings",
+                              "seco_sanctions"
+                            ],
+                            "type": "string"
+                          },
+                          "limitation": {
+                            "type": "string"
+                          },
+                          "machine_url": {
+                            "format": "uri",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "record_checked_at": {
+                            "description": "Letzter direkter Beleg der konkreten UID-Zeile; getrennt von der globalen Feed-Abdeckung.",
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "source_date": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "source_date_basis": {
+                            "description": "Maschinenlesbare Bedeutung von source_date; das Abrufdatum steht separat in fetched_at beziehungsweise checked_at.",
+                            "enum": [
+                              "uid_delta_window_end",
+                              "http_last_modified",
+                              "latest_entry_publication_date",
+                              "official_list_issue_date"
+                            ],
+                            "type": "string"
+                          },
+                          "source_version": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "format": "uri",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name",
+                          "url",
+                          "machine_url",
+                          "source_date",
+                          "checked_at",
+                          "source_date_basis",
+                          "coverage_status",
+                          "coverage_verified_through",
+                          "record_checked_at",
+                          "freshness_basis",
+                          "fetched_at",
+                          "activated_at",
+                          "source_version",
+                          "freshness",
+                          "freshness_problem_after_hours",
+                          "limitation"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "authorisations_total": {
+                    "description": "Exakte Zahl der UID-Treffer vor der begrenzten Ausgabe.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "authorisations_truncated": {
+                    "type": "boolean"
+                  },
+                  "warning_check": {
+                    "description": "Konservativer Abgleich von exaktem Firmennamen und Ort. Ein Ergebnis ist weder Identitäts- noch Unbedenklichkeitsnachweis.",
+                    "enum": [
+                      "possible_match",
+                      "no_exact_name_location_match",
+                      "unavailable"
+                    ],
+                    "type": "string"
+                  },
+                  "warning_matches": {
+                    "items": {
+                      "properties": {
+                        "identity": {
+                          "enum": [
+                            "confirmed_by_register_reference",
+                            "candidate_requires_review"
+                          ],
+                          "type": "string"
+                        },
+                        "match_basis": {
+                          "enum": [
+                            "exact_register_reference",
+                            "exact_name_and_location"
+                          ],
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "official_url": {
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        "seat": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source_record_id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "warning_date": {
+                          "format": "date",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source_record_id",
+                        "title",
+                        "name",
+                        "seat",
+                        "warning_date",
+                        "official_url",
+                        "match_basis",
+                        "identity"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "warning_matches_total": {
+                    "description": "Exakte Zahl der Namens-/Ortstreffer vor der begrenzten Ausgabe.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "warning_matches_truncated": {
+                    "type": "boolean"
+                  },
+                  "warnings_source": {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "activated_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "checked_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "coverage_status": {
+                            "description": "complete darf nur mit amtlichem Vollbestand und lueckenlosem Folgefeed gesetzt werden.",
+                            "enum": [
+                              "not_applicable",
+                              "delta_only",
+                              "building",
+                              "complete"
+                            ],
+                            "type": "string"
+                          },
+                          "coverage_verified_through": {
+                            "description": "Nur bei coverage_status=complete: letzter lueckenlos belegter Quelltag.",
+                            "format": "date",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "fetched_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "freshness": {
+                            "enum": [
+                              "fresh",
+                              "stale_warning",
+                              "stale_problem"
+                            ],
+                            "type": "string"
+                          },
+                          "freshness_basis": {
+                            "enum": [
+                              "source_last_success_at",
+                              "record_checked_at",
+                              "complete_coverage_last_success_at"
+                            ],
+                            "type": "string"
+                          },
+                          "freshness_problem_after_hours": {
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "key": {
+                            "enum": [
+                              "uid_vat",
+                              "finma_authorisations",
+                              "finma_warnings",
+                              "seco_sanctions"
+                            ],
+                            "type": "string"
+                          },
+                          "limitation": {
+                            "type": "string"
+                          },
+                          "machine_url": {
+                            "format": "uri",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "record_checked_at": {
+                            "description": "Letzter direkter Beleg der konkreten UID-Zeile; getrennt von der globalen Feed-Abdeckung.",
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "source_date": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "source_date_basis": {
+                            "description": "Maschinenlesbare Bedeutung von source_date; das Abrufdatum steht separat in fetched_at beziehungsweise checked_at.",
+                            "enum": [
+                              "uid_delta_window_end",
+                              "http_last_modified",
+                              "latest_entry_publication_date",
+                              "official_list_issue_date"
+                            ],
+                            "type": "string"
+                          },
+                          "source_version": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "format": "uri",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name",
+                          "url",
+                          "machine_url",
+                          "source_date",
+                          "checked_at",
+                          "source_date_basis",
+                          "coverage_status",
+                          "coverage_verified_through",
+                          "record_checked_at",
+                          "freshness_basis",
+                          "fetched_at",
+                          "activated_at",
+                          "source_version",
+                          "freshness",
+                          "freshness_problem_after_hours",
+                          "limitation"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "authorisation_check",
+                  "authorisations_total",
+                  "authorisations_truncated",
+                  "authorisations",
+                  "warning_check",
+                  "warning_matches_total",
+                  "warning_matches_truncated",
+                  "warning_matches",
+                  "authorisations_source",
+                  "warnings_source"
+                ],
+                "type": "object"
+              },
+              "legal_effect": {
+                "const": "screening_aid_not_official_confirmation",
+                "type": "string"
+              },
+              "seco": {
+                "properties": {
+                  "candidates": {
+                    "items": {
+                      "properties": {
+                        "address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "country_code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "identity": {
+                          "const": "candidate_requires_review",
+                          "type": "string"
+                        },
+                        "listing_effective_date": {
+                          "description": "Wirksamkeitsdatum der juengsten amtlichen listed-Modifikation; bleibt null, wenn die Quelle kein solches Datum nennt.",
+                          "format": "date",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "listing_effective_date_basis": {
+                          "const": "latest_official_listed_modification_effective_date",
+                          "type": "string"
+                        },
+                        "machine_evidence_url": {
+                          "description": "Fuer den Abgleich verwendete amtliche XML-Gesamtliste; fuer Maschinen, nicht als leichter Einzellink.",
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        "match_basis": {
+                          "enum": [
+                            "exact_legal_name",
+                            "exact_legal_name_and_location",
+                            "exact_official_alias"
+                          ],
+                          "type": "string"
+                        },
+                        "matched_name": {
+                          "type": "string"
+                        },
+                        "matched_name_kind": {
+                          "enum": [
+                            "primary_name",
+                            "official_alias",
+                            "former_name",
+                            "spelling_variant"
+                          ],
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "official_search_url": {
+                          "description": "Menschenlesbare offizielle SECO-Suche; die SSID steht in source_record_id.",
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        "program": {
+                          "type": "string"
+                        },
+                        "source_record_id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "source_record_id",
+                        "name",
+                        "matched_name",
+                        "matched_name_kind",
+                        "program",
+                        "listing_effective_date",
+                        "listing_effective_date_basis",
+                        "country_code",
+                        "official_search_url",
+                        "machine_evidence_url",
+                        "address",
+                        "match_basis",
+                        "identity"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "candidates_total": {
+                    "description": "Exakte Zahl der amtlich belegten Namenstreffer vor der begrenzten Ausgabe.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "candidates_truncated": {
+                    "type": "boolean"
+                  },
+                  "direct_match_check": {
+                    "description": "Exakter Abgleich mit direkt gelisteten amtlichen Haupt- und Alternativnamen; Eigentums- und Kontrollbeziehungen sind nicht abschliessend erfasst.",
+                    "enum": [
+                      "possible_match",
+                      "no_exact_match",
+                      "unavailable"
+                    ],
+                    "type": "string"
+                  },
+                  "source": {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "activated_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "checked_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "coverage_status": {
+                            "description": "complete darf nur mit amtlichem Vollbestand und lueckenlosem Folgefeed gesetzt werden.",
+                            "enum": [
+                              "not_applicable",
+                              "delta_only",
+                              "building",
+                              "complete"
+                            ],
+                            "type": "string"
+                          },
+                          "coverage_verified_through": {
+                            "description": "Nur bei coverage_status=complete: letzter lueckenlos belegter Quelltag.",
+                            "format": "date",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "fetched_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "freshness": {
+                            "enum": [
+                              "fresh",
+                              "stale_warning",
+                              "stale_problem"
+                            ],
+                            "type": "string"
+                          },
+                          "freshness_basis": {
+                            "enum": [
+                              "source_last_success_at",
+                              "record_checked_at",
+                              "complete_coverage_last_success_at"
+                            ],
+                            "type": "string"
+                          },
+                          "freshness_problem_after_hours": {
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "key": {
+                            "enum": [
+                              "uid_vat",
+                              "finma_authorisations",
+                              "finma_warnings",
+                              "seco_sanctions"
+                            ],
+                            "type": "string"
+                          },
+                          "limitation": {
+                            "type": "string"
+                          },
+                          "machine_url": {
+                            "format": "uri",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "record_checked_at": {
+                            "description": "Letzter direkter Beleg der konkreten UID-Zeile; getrennt von der globalen Feed-Abdeckung.",
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "source_date": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "source_date_basis": {
+                            "description": "Maschinenlesbare Bedeutung von source_date; das Abrufdatum steht separat in fetched_at beziehungsweise checked_at.",
+                            "enum": [
+                              "uid_delta_window_end",
+                              "http_last_modified",
+                              "latest_entry_publication_date",
+                              "official_list_issue_date"
+                            ],
+                            "type": "string"
+                          },
+                          "source_version": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "format": "uri",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name",
+                          "url",
+                          "machine_url",
+                          "source_date",
+                          "checked_at",
+                          "source_date_basis",
+                          "coverage_status",
+                          "coverage_verified_through",
+                          "record_checked_at",
+                          "freshness_basis",
+                          "fetched_at",
+                          "activated_at",
+                          "source_version",
+                          "freshness",
+                          "freshness_problem_after_hours",
+                          "limitation"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "direct_match_check",
+                  "candidates_total",
+                  "candidates_truncated",
+                  "candidates",
+                  "source"
+                ],
+                "type": "object"
+              },
+              "sources": {
+                "items": {
+                  "properties": {
+                    "activated_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "checked_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "coverage_status": {
+                      "description": "complete darf nur mit amtlichem Vollbestand und lueckenlosem Folgefeed gesetzt werden.",
+                      "enum": [
+                        "not_applicable",
+                        "delta_only",
+                        "building",
+                        "complete"
+                      ],
+                      "type": "string"
+                    },
+                    "coverage_verified_through": {
+                      "description": "Nur bei coverage_status=complete: letzter lueckenlos belegter Quelltag.",
+                      "format": "date",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fetched_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "freshness": {
+                      "enum": [
+                        "fresh",
+                        "stale_warning",
+                        "stale_problem"
+                      ],
+                      "type": "string"
+                    },
+                    "freshness_basis": {
+                      "enum": [
+                        "source_last_success_at",
+                        "record_checked_at",
+                        "complete_coverage_last_success_at"
+                      ],
+                      "type": "string"
+                    },
+                    "freshness_problem_after_hours": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "key": {
+                      "enum": [
+                        "uid_vat",
+                        "finma_authorisations",
+                        "finma_warnings",
+                        "seco_sanctions"
+                      ],
+                      "type": "string"
+                    },
+                    "limitation": {
+                      "type": "string"
+                    },
+                    "machine_url": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "record_checked_at": {
+                      "description": "Letzter direkter Beleg der konkreten UID-Zeile; getrennt von der globalen Feed-Abdeckung.",
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "source_date": {
+                      "format": "date",
+                      "type": "string"
+                    },
+                    "source_date_basis": {
+                      "description": "Maschinenlesbare Bedeutung von source_date; das Abrufdatum steht separat in fetched_at beziehungsweise checked_at.",
+                      "enum": [
+                        "uid_delta_window_end",
+                        "http_last_modified",
+                        "latest_entry_publication_date",
+                        "official_list_issue_date"
+                      ],
+                      "type": "string"
+                    },
+                    "source_version": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "format": "uri",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "url",
+                    "machine_url",
+                    "source_date",
+                    "checked_at",
+                    "source_date_basis",
+                    "coverage_status",
+                    "coverage_verified_through",
+                    "record_checked_at",
+                    "freshness_basis",
+                    "fetched_at",
+                    "activated_at",
+                    "source_version",
+                    "freshness",
+                    "freshness_problem_after_hours",
+                    "limitation"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "vat": {
+                "properties": {
+                  "end_date": {
+                    "format": "date",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "entry_date": {
+                    "format": "date",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "source": {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "activated_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "checked_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "coverage_status": {
+                            "description": "complete darf nur mit amtlichem Vollbestand und lueckenlosem Folgefeed gesetzt werden.",
+                            "enum": [
+                              "not_applicable",
+                              "delta_only",
+                              "building",
+                              "complete"
+                            ],
+                            "type": "string"
+                          },
+                          "coverage_verified_through": {
+                            "description": "Nur bei coverage_status=complete: letzter lueckenlos belegter Quelltag.",
+                            "format": "date",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "fetched_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "freshness": {
+                            "enum": [
+                              "fresh",
+                              "stale_warning",
+                              "stale_problem"
+                            ],
+                            "type": "string"
+                          },
+                          "freshness_basis": {
+                            "enum": [
+                              "source_last_success_at",
+                              "record_checked_at",
+                              "complete_coverage_last_success_at"
+                            ],
+                            "type": "string"
+                          },
+                          "freshness_problem_after_hours": {
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "key": {
+                            "enum": [
+                              "uid_vat",
+                              "finma_authorisations",
+                              "finma_warnings",
+                              "seco_sanctions"
+                            ],
+                            "type": "string"
+                          },
+                          "limitation": {
+                            "type": "string"
+                          },
+                          "machine_url": {
+                            "format": "uri",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "record_checked_at": {
+                            "description": "Letzter direkter Beleg der konkreten UID-Zeile; getrennt von der globalen Feed-Abdeckung.",
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "source_date": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "source_date_basis": {
+                            "description": "Maschinenlesbare Bedeutung von source_date; das Abrufdatum steht separat in fetched_at beziehungsweise checked_at.",
+                            "enum": [
+                              "uid_delta_window_end",
+                              "http_last_modified",
+                              "latest_entry_publication_date",
+                              "official_list_issue_date"
+                            ],
+                            "type": "string"
+                          },
+                          "source_version": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "format": "uri",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name",
+                          "url",
+                          "machine_url",
+                          "source_date",
+                          "checked_at",
+                          "source_date_basis",
+                          "coverage_status",
+                          "coverage_verified_through",
+                          "record_checked_at",
+                          "freshness_basis",
+                          "fetched_at",
+                          "activated_at",
+                          "source_version",
+                          "freshness",
+                          "freshness_problem_after_hours",
+                          "limitation"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source_checked_at": {
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "description": "Amtlicher MWST-Status der konkreten UID. unknown und unavailable sind ausdrücklich keine Negativaussage.",
+                    "enum": [
+                      "active",
+                      "registered",
+                      "ended",
+                      "not_registered",
+                      "unknown",
+                      "unavailable"
+                    ],
+                    "type": "string"
+                  },
+                  "uid_vat": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "uid_vat",
+                  "entry_date",
+                  "end_date",
+                  "source_checked_at",
+                  "source"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "basis",
+              "vat",
+              "finma",
+              "seco",
+              "sources",
+              "legal_effect"
+            ],
+            "type": "object"
+          },
+          "datenstand": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "erstmals_eingetragen": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fehler": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "firma": {
+            "type": "string"
+          },
+          "geloescht_am": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hinweis": {
+            "type": "string"
+          },
+          "kanton": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kapital_einbezahlt": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "kapital_nominal": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "kapital_waehrung": {
+            "pattern": "^[A-Z]{3}$",
+            "type": "string"
+          },
+          "letzte_meldung": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "profil": {
+            "format": "uri",
+            "type": "string"
+          },
+          "quellen": {
+            "properties": {
+              "aktualisierungen": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "type": "object"
+              },
+              "stammdaten": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "stammdaten",
+              "aktualisierungen"
+            ],
+            "type": "object"
+          },
+          "rechtsform": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rechtsform_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retry_after_seconds": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sitz": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "in_liquidation",
+              "bankrupt",
+              "deleted"
+            ],
+            "type": "string"
+          },
+          "uid": {
+            "type": "string"
+          },
+          "verlauf": {
+            "items": {
+              "properties": {
+                "amtlicher_beleg": {
+                  "format": "uri",
+                  "type": "string"
+                },
+                "art": {
+                  "type": "string"
+                },
+                "art_code": {
+                  "enum": [
+                    "new_registration",
+                    "name_change",
+                    "address_change",
+                    "seat_change",
+                    "purpose_change",
+                    "capital_change",
+                    "legal_form_change",
+                    "officer_added",
+                    "officer_removed",
+                    "auditor_change",
+                    "liquidation_opened",
+                    "liquidation_closed",
+                    "deletion",
+                    "bankruptcy_opened",
+                    "bankruptcy_suspended",
+                    "bankruptcy_closed",
+                    "moratorium",
+                    "debt_enforcement",
+                    "branch_opened",
+                    "branch_closed",
+                    "merger",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                "beschreibung": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "datum": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "ereignis_id": {
+                  "type": "string"
+                },
+                "publikations_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ereignis_id",
+                "publikations_id",
+                "datum",
+                "art",
+                "art_code",
+                "beschreibung",
+                "amtlicher_beleg"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "zweck": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "title": "Firmendetails abrufen"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Fasst zusammen, was im Handelsamtsblatt zu einer Firma publiziert wurde und geschäftlich relevant ist: Konkurs, Liquidation, Nachlassstundung, Kapitalherabsetzung und häufige Organwechsel. Jeder Befund ist einzeln benannt und datiert. Dies ist KEINE Bonitätsauskunft und bewertet KEINE natürlichen Personen.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "uid": {
+            "description": "UID der Firma",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid"
+        ],
+        "type": "object"
+      },
+      "name": "firma_risiko",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "required": [
+              "fehler"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "fehler"
+              ]
+            },
+            "required": [
+              "firma",
+              "uid",
+              "verfuegbar"
+            ]
+          }
+        ],
+        "properties": {
+          "befunde": {
+            "items": {
+              "properties": {
+                "befund": {
+                  "type": "string"
+                },
+                "befund_code": {
+                  "type": "string"
+                },
+                "erlaeuterung": {
+                  "type": "string"
+                },
+                "gewicht": {
+                  "type": "number"
+                },
+                "seit": {
+                  "format": "date",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "befund_code",
+                "befund",
+                "gewicht",
+                "erlaeuterung",
+                "seit"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "code": {
+            "type": "string"
+          },
+          "datenqualitaetsstatus": {
+            "enum": [
+              "current",
+              "processing",
+              "degraded",
+              "unavailable"
+            ],
+            "type": "string"
+          },
+          "datenstand": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "einschraenkung": {
+            "type": "string"
+          },
+          "fehler": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "firma": {
+            "type": "string"
+          },
+          "hinweis": {
+            "type": "string"
+          },
+          "historienabdeckung": {
+            "properties": {
+              "ab": {
+                "const": "2025-01-03",
+                "format": "date",
+                "type": "string"
+              },
+              "fruehere_stichtage_verfuegbar": {
+                "const": false,
+                "type": "boolean"
+              },
+              "vollstaendigkeit_zugesichert": {
+                "const": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ab",
+              "vollstaendigkeit_zugesichert",
+              "fruehere_stichtage_verfuegbar"
+            ],
+            "type": "object"
+          },
+          "lueckenlos_verifiziert_bis": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "neueste_verfuegbare_publikation": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "profil": {
+            "format": "uri",
+            "type": "string"
+          },
+          "punktwert": {
+            "type": "number"
+          },
+          "quellen": {
+            "properties": {
+              "aktualisierungen": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "type": "object"
+              },
+              "stammdaten": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "stammdaten",
+              "aktualisierungen"
+            ],
+            "type": "object"
+          },
+          "quellenhinweis": {
+            "type": "string"
+          },
+          "retry_after_seconds": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "stufe": {
+            "type": "string"
+          },
+          "stufe_code": {
+            "enum": [
+              "keine",
+              "beobachten",
+              "erhoeht",
+              "kritisch"
+            ],
+            "type": "string"
+          },
+          "uid": {
+            "type": "string"
+          },
+          "unvollstaendig_ab": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verfuegbar": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "title": "Registerbefunde zu einer Firma"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Sucht Firmen im Schweizer Handelsregister nach Name oder UID. Liefert Firma, UID, Rechtsform, Sitz, Adresse und Status. Nutze dies, wenn die UID nicht bekannt ist.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "anzahl": {
+            "default": 10,
+            "description": "Höchstzahl Treffer, 1 bis 25",
+            "maximum": 25,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "kanton": {
+            "description": "Kantonskürzel, z. B. ZH. Erlaubt: AG, AI, AR, BE, BL, BS, FR, GE, GL, GR, JU, LU, NE, NW, OW, SG, SH, SO, SZ, TG, TI, UR, VD, VS, ZG, ZH",
+            "type": "string"
+          },
+          "status": {
+            "description": "Auf einen Status einschränken",
+            "enum": [
+              "active",
+              "in_liquidation",
+              "bankrupt",
+              "deleted"
+            ],
+            "type": "string"
+          },
+          "suchbegriff": {
+            "description": "Firmenname oder Teil davon, oder eine UID wie CHE-123.456.789",
+            "maxLength": 160,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "suchbegriff"
+        ],
+        "type": "object"
+      },
+      "name": "firma_suchen",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "required": [
+              "fehler"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "fehler"
+              ]
+            },
+            "required": [
+              "treffer_gesamt",
+              "weitere_treffer",
+              "firmen",
+              "datenstand",
+              "datenqualitaetsstatus",
+              "hinweis"
+            ]
+          }
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "datenqualitaetsstatus": {
+            "enum": [
+              "current",
+              "processing",
+              "degraded",
+              "unavailable"
+            ],
+            "type": "string"
+          },
+          "datenstand": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fehler": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "firmen": {
+            "items": {
+              "properties": {
+                "adresse": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "firma": {
+                  "type": "string"
+                },
+                "kanton": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "letzte_meldung": {
+                  "format": "date",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "profil": {
+                  "format": "uri",
+                  "type": "string"
+                },
+                "rechtsform": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sitz": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "active",
+                    "in_liquidation",
+                    "bankrupt",
+                    "deleted"
+                  ],
+                  "type": "string"
+                },
+                "uid": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "firma",
+                "uid",
+                "rechtsform",
+                "sitz",
+                "kanton",
+                "adresse",
+                "status",
+                "letzte_meldung",
+                "profil"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hinweis": {
+            "type": "string"
+          },
+          "historienabdeckung": {
+            "properties": {
+              "ab": {
+                "const": "2025-01-03",
+                "format": "date",
+                "type": "string"
+              },
+              "fruehere_stichtage_verfuegbar": {
+                "const": false,
+                "type": "boolean"
+              },
+              "vollstaendigkeit_zugesichert": {
+                "const": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ab",
+              "vollstaendigkeit_zugesichert",
+              "fruehere_stichtage_verfuegbar"
+            ],
+            "type": "object"
+          },
+          "lueckenlos_verifiziert_bis": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "neueste_verfuegbare_publikation": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quellen": {
+            "properties": {
+              "aktualisierungen": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "type": "object"
+              },
+              "stammdaten": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "stammdaten",
+              "aktualisierungen"
+            ],
+            "type": "object"
+          },
+          "quellenhinweis": {
+            "type": "string"
+          },
+          "retry_after_seconds": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "treffer_gesamt": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "unvollstaendig_ab": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "weitere_treffer": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "title": "Schweizer Firma suchen"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Liefert die wichtigsten strukturierten Firmenänderungen des jüngsten lückenlos verifizierten Publikationstags und zählt sie nach Art. Nutze dieses Werkzeug für einen täglichen KI-Lauf, ein Morgenbriefing oder eine automatisierte Marktbeobachtung. Optional lässt sich das Briefing nach Kanton, Meldungsart und Stichwort eingrenzen.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "anzahl": {
+            "default": 48,
+            "maximum": 48,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "arten": {
+            "description": "Optional auf Meldungsarten einschränken",
+            "items": {
+              "enum": [
+                "new_registration",
+                "name_change",
+                "address_change",
+                "seat_change",
+                "purpose_change",
+                "capital_change",
+                "legal_form_change",
+                "officer_added",
+                "officer_removed",
+                "auditor_change",
+                "liquidation_opened",
+                "liquidation_closed",
+                "deletion",
+                "bankruptcy_opened",
+                "bankruptcy_suspended",
+                "bankruptcy_closed",
+                "moratorium",
+                "debt_enforcement",
+                "branch_opened",
+                "branch_closed",
+                "merger",
+                "other"
+              ],
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "datum": {
+            "description": "Optionaler Publikationstag JJJJ-MM-TT. Ohne Angabe wird die jüngste lückenlos verifizierte Grenze verwendet.",
+            "type": "string"
+          },
+          "kantone": {
+            "description": "Optional auf Kantone einschränken",
+            "items": {
+              "enum": [
+                "AG",
+                "AI",
+                "AR",
+                "BE",
+                "BL",
+                "BS",
+                "FR",
+                "GE",
+                "GL",
+                "GR",
+                "JU",
+                "LU",
+                "NE",
+                "NW",
+                "OW",
+                "SG",
+                "SH",
+                "SO",
+                "SZ",
+                "TG",
+                "TI",
+                "UR",
+                "VD",
+                "VS",
+                "ZG",
+                "ZH"
+              ],
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "stichwoerter": {
+            "description": "Stichwörter im Firmennamen oder bereinigten Meldungstext",
+            "items": {
+              "maxLength": 80,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "name": "tagesbriefing",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "required": [
+              "fehler"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "fehler"
+              ]
+            },
+            "required": [
+              "publikationstag",
+              "anzahl",
+              "begrenzt",
+              "auswahl_nach_art",
+              "meldungen",
+              "datenstand",
+              "hinweis"
+            ]
+          }
+        ],
+        "properties": {
+          "anzahl": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "auswahl_nach_art": {
+            "additionalProperties": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "begrenzt": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "datenqualitaetsstatus": {
+            "enum": [
+              "current",
+              "processing",
+              "degraded",
+              "unavailable"
+            ],
+            "type": "string"
+          },
+          "datenstand": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fehler": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "hinweis": {
+            "type": "string"
+          },
+          "historienabdeckung": {
+            "properties": {
+              "ab": {
+                "const": "2025-01-03",
+                "format": "date",
+                "type": "string"
+              },
+              "fruehere_stichtage_verfuegbar": {
+                "const": false,
+                "type": "boolean"
+              },
+              "vollstaendigkeit_zugesichert": {
+                "const": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ab",
+              "vollstaendigkeit_zugesichert",
+              "fruehere_stichtage_verfuegbar"
+            ],
+            "type": "object"
+          },
+          "lueckenlos_verifiziert_bis": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "meldungen": {
+            "items": {
+              "properties": {
+                "amtlicher_beleg": {
+                  "format": "uri",
+                  "type": "string"
+                },
+                "art": {
+                  "type": "string"
+                },
+                "art_code": {
+                  "enum": [
+                    "new_registration",
+                    "name_change",
+                    "address_change",
+                    "seat_change",
+                    "purpose_change",
+                    "capital_change",
+                    "legal_form_change",
+                    "officer_added",
+                    "officer_removed",
+                    "auditor_change",
+                    "liquidation_opened",
+                    "liquidation_closed",
+                    "deletion",
+                    "bankruptcy_opened",
+                    "bankruptcy_suspended",
+                    "bankruptcy_closed",
+                    "moratorium",
+                    "debt_enforcement",
+                    "branch_opened",
+                    "branch_closed",
+                    "merger",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                "beschreibung": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "datum": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "ereignis_id": {
+                  "type": "string"
+                },
+                "firma": {
+                  "type": "string"
+                },
+                "kanton": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ort": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "profil": {
+                  "format": "uri",
+                  "type": "string"
+                },
+                "rechtsform": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "uid": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ereignis_id",
+                "datum",
+                "art",
+                "art_code",
+                "beschreibung",
+                "firma",
+                "uid",
+                "rechtsform",
+                "kanton",
+                "ort",
+                "profil",
+                "amtlicher_beleg"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "neueste_verfuegbare_publikation": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "publikationstag": {
+            "format": "date",
+            "type": "string"
+          },
+          "quellen": {
+            "properties": {
+              "aktualisierungen": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "type": "object"
+              },
+              "stammdaten": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "stammdaten",
+              "aktualisierungen"
+            ],
+            "type": "object"
+          },
+          "quellenhinweis": {
+            "type": "string"
+          },
+          "retry_after_seconds": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unvollstaendig_ab": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "title": "Tägliches Firmenbriefing"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Prüft eine Schweizer UID auf Format und Prüfziffer (Modulo 11 nach Spezifikation des Bundesamts für Statistik) und schlägt sie im Bestand nach. Nutze dies, bevor du eine UID in ein System übernimmst — Tippfehler werden so erkannt.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "uid": {
+            "description": "Zu prüfende UID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid"
+        ],
+        "type": "object"
+      },
+      "name": "uid_pruefen",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "required": [
+              "fehler"
+            ]
+          },
+          {
+            "not": {
+              "required": [
+                "fehler"
+              ]
+            },
+            "required": [
+              "gueltig"
+            ]
+          }
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "datenqualitaetsstatus": {
+            "enum": [
+              "current",
+              "processing",
+              "degraded",
+              "unavailable"
+            ],
+            "type": "string"
+          },
+          "datenstand": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "erlaeuterung": {
+            "type": "string"
+          },
+          "fehler": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "firma": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "grund": {
+            "type": "string"
+          },
+          "gueltig": {
+            "type": "boolean"
+          },
+          "hinweis": {
+            "type": "string"
+          },
+          "historienabdeckung": {
+            "properties": {
+              "ab": {
+                "const": "2025-01-03",
+                "format": "date",
+                "type": "string"
+              },
+              "fruehere_stichtage_verfuegbar": {
+                "const": false,
+                "type": "boolean"
+              },
+              "vollstaendigkeit_zugesichert": {
+                "const": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ab",
+              "vollstaendigkeit_zugesichert",
+              "fruehere_stichtage_verfuegbar"
+            ],
+            "type": "object"
+          },
+          "im_bestand": {
+            "type": "boolean"
+          },
+          "lueckenlos_verifiziert_bis": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "neueste_verfuegbare_publikation": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "normalisiert": {
+            "type": "string"
+          },
+          "profil": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quellen": {
+            "properties": {
+              "aktualisierungen": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "type": "object"
+              },
+              "stammdaten": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "format": "uri",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "stammdaten",
+              "aktualisierungen"
+            ],
+            "type": "object"
+          },
+          "quellenhinweis": {
+            "type": "string"
+          },
+          "retry_after_seconds": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unvollstaendig_ab": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "title": "UID prüfen"
+    }
+  ]
+}

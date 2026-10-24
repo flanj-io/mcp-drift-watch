@@ -4,7 +4,7 @@
 snapshots — do not edit by hand; a re-run regenerates it. Publishing this
 dataset is a manual, deliberate act at launch; nothing here publishes anything.
 
-Watching since **2026-08-24**, 60 calendar days · as of **2026-10-23** · classifier `github.com/flanj-io/collector`@v0.1.1-0.20260919060923-be6283b7ffcf · 76 candidate servers · 3519 server-days stored · **809 classified changes** (65 BREAKING · 602 WARNING · 142 INFO)
+Watching since **2026-08-24**, 61 calendar days · as of **2026-10-24** · classifier `github.com/flanj-io/collector`@v0.1.1-0.20260919060923-be6283b7ffcf · 76 candidate servers · 3582 server-days stored · **818 classified changes** (65 BREAKING · 611 WARNING · 142 INFO)
 
 The table below lists only servers that are reachable in the latest run and
 have at least one observation day — a server with no observations contributes
@@ -13,71 +13,71 @@ in `servers.yaml` and `data/summary.json`; the footer counts them.
 
 | Server | Observation days | Server-days compared | Change events | BREAKING ev | WARNING ev | INFO ev | Rows | outputSchema coverage | listChanged |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| a2awire-weather | 49 | 48 | 4 | 0 | 4 | 0 | 4 | 62.5% | no |
-| aave | 51 | 50 | 4 | 0 | 4 | 0 | 17 | 0% | no |
-| agendaforge-docs | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 0% | no |
-| apify | 60 | 61 | 5 | 2 | 3 | 0 | 10 | 100% | no |
-| applivery-docs | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 75% | yes |
-| ashtonforge-directory | 51 | 50 | 0 | 0 | 0 | 0 | 0 | 0% | no |
-| atlassian | 60 | 59 | 3 | 0 | 3 | 0 | 5 | 0% | yes |
-| auteng-docs | 57 | 56 | 1 | 1 | 0 | 0 | 1 | 100% | no |
-| betslipdoctor | 57 | 56 | 11 | 2 | 9 | 0 | 109 | 12.34% | no |
-| betterchess | 51 | 50 | 0 | 0 | 0 | 0 | 0 | 0% | no |
-| blockrazor-docs | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
-| burnesatelier-ops | 42 | 41 | 0 | 0 | 0 | 0 | 0 | 100% | no |
-| bykaranteli | 51 | 50 | 14 | 1 | 13 | 0 | 62 | 0% | yes |
-| capitolguide | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 0% | no |
-| cargovox | 51 | 50 | 0 | 0 | 0 | 0 | 0 | 0% | no |
-| carrepair-estimator | 51 | 50 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
-| cloudflare-docs | 60 | 59 | 1 | 1 | 0 | 0 | 1 | 50% | yes |
-| conexcol | 50 | 49 | 3 | 0 | 3 | 0 | 5 | 100% | yes |
-| crontoenglish | 51 | 50 | 1 | 0 | 1 | 0 | 1 | 0% | yes |
-| datakoot-weather | 51 | 50 | 1 | 0 | 1 | 0 | 1 | 100% | no |
-| deepsearch | 57 | 56 | 2 | 0 | 2 | 0 | 4 | 100% | no |
-| devexpress-docs | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 0% | no |
-| dimhour-catalog | 51 | 51 | 8 | 2 | 6 | 0 | 17 | 100% | yes |
-| dnsdoctor | 57 | 56 | 11 | 0 | 11 | 0 | 36 | 100% | no |
-| docimprint | 57 | 56 | 1 | 1 | 0 | 0 | 34 | 100% | yes |
-| docs-md | 57 | 56 | 1 | 0 | 1 | 0 | 1 | 0% | no |
-| doseplot | 51 | 50 | 0 | 0 | 0 | 0 | 0 | 100% | no |
-| easyparser | 51 | 50 | 0 | 0 | 0 | 0 | 0 | 100% | yes |
-| einvoicewiz | 51 | 50 | 0 | 0 | 0 | 0 | 0 | 0% | no |
-| fiatdock | 57 | 56 | 4 | 0 | 4 | 0 | 11 | 100% | yes |
-| firmenwatch | 51 | 50 | 0 | 0 | 0 | 0 | 0 | 100% | no |
-| florealholidays | 51 | 50 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
-| fusionauth-docs | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
-| gingerguide | 57 | 56 | 1 | 0 | 1 | 0 | 4 | 0% | no |
-| github | 60 | 60 | 1 | 0 | 1 | 0 | 1 | 100% | no |
-| htagai-docs | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 100% | no |
-| huggingface | 60 | 59 | 4 | 0 | 4 | 0 | 4 | 50% | no |
-| imbawallet-docs | 57 | 56 | 2 | 0 | 2 | 0 | 5 | 0% | yes |
-| infobip-search | 57 | 57 | 0 | 0 | 0 | 0 | 0 | 0% | no |
-| invokera | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 0% | no |
-| latlong-map | 51 | 50 | 6 | 3 | 3 | 0 | 17 | 40% | yes |
-| linear | 60 | 59 | 14 | 1 | 13 | 0 | 37 | 0% | no |
-| microsoft-learn | 57 | 56 | 4 | 0 | 4 | 0 | 19 | 66.66% | yes |
-| mintmcp-docs | 57 | 56 | 1 | 0 | 1 | 0 | 4 | 100% | yes |
-| moltline-research | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 100% | yes |
-| neon | 60 | 59 | 6 | 2 | 4 | 0 | 155 | 0% | yes |
-| ntop-docs | 57 | 56 | 1 | 0 | 1 | 0 | 2 | 0% | no |
-| paypal-sandbox | 60 | 61 | 1 | 0 | 1 | 0 | 4 | 0% | yes |
-| politicalcomms-docs | 57 | 56 | 1 | 0 | 1 | 0 | 2 | 0% | no |
-| roxyapi-docs | 57 | 56 | 3 | 0 | 3 | 0 | 3 | 100% | no |
-| searchcode | 57 | 56 | 2 | 0 | 2 | 0 | 4 | 0% | no |
-| seatcanvas | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 100% | yes |
-| sendraven | 51 | 51 | 11 | 1 | 10 | 0 | 113 | 0% | yes |
-| sentry | 60 | 59 | 10 | 0 | 9 | 1 | 12 | 26.66% | no |
-| shopify | 36 | 35 | 9 | 1 | 8 | 0 | 19 | 78.37% | no |
-| soracom-knowledge | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
-| stripe | 60 | 59 | 5 | 1 | 3 | 1 | 8 | 77.77% | no |
-| supabase | 60 | 59 | 2 | 0 | 2 | 0 | 7 | 0% | no |
-| trysonar | 57 | 56 | 8 | 1 | 7 | 0 | 69 | 0% | no |
-| twilio | 60 | 59 | 0 | 0 | 0 | 0 | 0 | 0% | no |
-| visa-doc | 43 | 42 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
-| vonage-docs | 56 | 55 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
-| yappy-docs | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| a2awire-weather | 50 | 49 | 4 | 0 | 4 | 0 | 4 | 62.5% | no |
+| aave | 52 | 51 | 4 | 0 | 4 | 0 | 17 | 0% | no |
+| agendaforge-docs | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| apify | 61 | 62 | 5 | 2 | 3 | 0 | 10 | 100% | no |
+| applivery-docs | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 75% | yes |
+| ashtonforge-directory | 52 | 51 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| atlassian | 61 | 60 | 3 | 0 | 3 | 0 | 5 | 0% | yes |
+| auteng-docs | 58 | 57 | 1 | 1 | 0 | 0 | 1 | 100% | no |
+| betslipdoctor | 58 | 57 | 12 | 2 | 10 | 0 | 110 | 12.34% | no |
+| betterchess | 52 | 51 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| blockrazor-docs | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
+| burnesatelier-ops | 43 | 42 | 0 | 0 | 0 | 0 | 0 | 100% | no |
+| bykaranteli | 52 | 51 | 14 | 1 | 13 | 0 | 62 | 0% | yes |
+| capitolguide | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| cargovox | 52 | 51 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| carrepair-estimator | 52 | 51 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
+| cloudflare-docs | 61 | 60 | 1 | 1 | 0 | 0 | 1 | 50% | yes |
+| conexcol | 51 | 50 | 3 | 0 | 3 | 0 | 5 | 100% | yes |
+| crontoenglish | 52 | 51 | 1 | 0 | 1 | 0 | 1 | 0% | yes |
+| datakoot-weather | 52 | 51 | 1 | 0 | 1 | 0 | 1 | 100% | no |
+| deepsearch | 58 | 57 | 2 | 0 | 2 | 0 | 4 | 100% | no |
+| devexpress-docs | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| dimhour-catalog | 52 | 52 | 8 | 2 | 6 | 0 | 17 | 100% | yes |
+| dnsdoctor | 58 | 57 | 11 | 0 | 11 | 0 | 36 | 100% | no |
+| docimprint | 58 | 57 | 1 | 1 | 0 | 0 | 34 | 100% | yes |
+| docs-md | 58 | 57 | 1 | 0 | 1 | 0 | 1 | 0% | no |
+| doseplot | 52 | 51 | 0 | 0 | 0 | 0 | 0 | 100% | no |
+| easyparser | 52 | 51 | 0 | 0 | 0 | 0 | 0 | 100% | yes |
+| einvoicewiz | 52 | 51 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| fiatdock | 58 | 57 | 4 | 0 | 4 | 0 | 11 | 100% | yes |
+| firmenwatch | 52 | 51 | 0 | 0 | 0 | 0 | 0 | 100% | no |
+| florealholidays | 52 | 51 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
+| fusionauth-docs | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
+| gingerguide | 58 | 57 | 1 | 0 | 1 | 0 | 4 | 0% | no |
+| github | 61 | 61 | 1 | 0 | 1 | 0 | 1 | 100% | no |
+| htagai-docs | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 100% | no |
+| huggingface | 61 | 60 | 4 | 0 | 4 | 0 | 4 | 50% | no |
+| imbawallet-docs | 58 | 57 | 2 | 0 | 2 | 0 | 5 | 0% | yes |
+| infobip-search | 58 | 58 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| invokera | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| latlong-map | 52 | 51 | 6 | 3 | 3 | 0 | 17 | 40% | yes |
+| linear | 61 | 60 | 15 | 1 | 14 | 0 | 40 | 0% | no |
+| microsoft-learn | 58 | 57 | 4 | 0 | 4 | 0 | 19 | 66.66% | yes |
+| mintmcp-docs | 58 | 57 | 1 | 0 | 1 | 0 | 4 | 100% | yes |
+| moltline-research | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 100% | yes |
+| neon | 61 | 60 | 6 | 2 | 4 | 0 | 155 | 0% | yes |
+| ntop-docs | 58 | 57 | 1 | 0 | 1 | 0 | 2 | 0% | no |
+| paypal-sandbox | 61 | 62 | 1 | 0 | 1 | 0 | 4 | 0% | yes |
+| politicalcomms-docs | 58 | 57 | 1 | 0 | 1 | 0 | 2 | 0% | no |
+| roxyapi-docs | 58 | 57 | 3 | 0 | 3 | 0 | 3 | 100% | no |
+| searchcode | 58 | 57 | 2 | 0 | 2 | 0 | 4 | 0% | no |
+| seatcanvas | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 100% | yes |
+| sendraven | 52 | 52 | 11 | 1 | 10 | 0 | 113 | 0% | yes |
+| sentry | 61 | 60 | 10 | 0 | 9 | 1 | 12 | 26.66% | no |
+| shopify | 37 | 36 | 9 | 1 | 8 | 0 | 19 | 78.37% | no |
+| soracom-knowledge | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
+| stripe | 61 | 60 | 5 | 1 | 3 | 1 | 8 | 77.77% | no |
+| supabase | 61 | 60 | 2 | 0 | 2 | 0 | 7 | 0% | no |
+| trysonar | 58 | 57 | 9 | 1 | 8 | 0 | 74 | 0% | no |
+| twilio | 61 | 60 | 0 | 0 | 0 | 0 | 0 | 0% | no |
+| visa-doc | 44 | 43 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
+| vonage-docs | 57 | 56 | 0 | 0 | 0 | 0 | 0 | 0% | yes |
+| yappy-docs | 58 | 57 | 0 | 0 | 0 | 0 | 0 | 0% | no |
 
-Drift rate over the reported set: **165 of 3402 comparison days carried a WARNING-or-BREAKING change event (4.85%)** — the published rate, one count per server per day. Of the 167 change events in the record, **20 are BREAKING**, 145 WARNING and 2 INFO, counted by each event's HIGHEST severity. Underneath them sit 808 reported findings: 62 catalog/BREAKING · 1 catalog/INFO · 10 input/WARNING · 141 input/INFO · 3 output/BREAKING · 4 output/WARNING · 587 wording/WARNING. Additive changes — a new tool, a new optional parameter, a widened input, a newly declared output schema — are not reported at all.
+Drift rate over the reported set: **168 of 3465 comparison days carried a WARNING-or-BREAKING change event (4.85%)** — the published rate, one count per server per day. Of the 170 change events in the record, **20 are BREAKING**, 148 WARNING and 2 INFO, counted by each event's HIGHEST severity. Underneath them sit 817 reported findings: 62 catalog/BREAKING · 1 catalog/INFO · 10 input/WARNING · 141 input/INFO · 3 output/BREAKING · 4 output/WARNING · 596 wording/WARNING. Additive changes — a new tool, a new optional parameter, a widened input, a newly declared output schema — are not reported at all.
 
 ### Excluded from classification
 
@@ -91,13 +91,13 @@ checkable against the server's own published schema.
 
 ## outputSchema coverage
 
-**27.66% of published MCP tools declare an `outputSchema`** — 325 of 1175 tools, across 69 servers reachable in the latest run.
+**27.64% of published MCP tools declare an `outputSchema`** — 325 of 1176 tools, across 69 servers reachable in the latest run.
 
 | Measure | Tools | Share of all tools |
 |---|---:|---:|
-| declares an `outputSchema` | 325 | 27.66% |
-| declares a non-trivial `inputSchema` | 1069 | 90.98% |
-| `outputSchema` composes (`oneOf`/`allOf`/conditionals/`$ref`) | 78 | 6.64% |
+| declares an `outputSchema` | 325 | 27.64% |
+| declares a non-trivial `inputSchema` | 1070 | 90.99% |
+| `outputSchema` composes (`oneOf`/`allOf`/conditionals/`$ref`) | 78 | 6.63% |
 | `outputSchema` has a non-object root | 9 | 0.77% |
 
 Counted over each server's latest snapshot, from the schema AS PUBLISHED. An `outputSchema` of `{}` is not counted as coverage: it constrains nothing. A non-object root is counted only where a root `type` is actually declared — an absent type is ambiguous, not evidence.
@@ -124,8 +124,8 @@ What revision servers actually run, over the 69 servers that evidenced one (7 ev
 
 | Protocol revision | Servers | Share |
 |---|---:|---:|
-| `2025-11-25` | 30 | 43.48% |
-| `2026-07-28` | 23 | 33.33% |
+| `2025-11-25` | 29 | 42.03% |
+| `2026-07-28` | 24 | 34.78% |
 | `2025-06-18` | 14 | 20.29% |
 | `2025-03-26` | 1 | 1.45% |
 | `2024-11-05` | 1 | 1.45% |

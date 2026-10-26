@@ -1,0 +1,683 @@
+[
+  {
+    "server": "a2awire-weather",
+    "url": "https://a2awire.com/mcp/data/usweather-us-weather-alerts-nws-active-ca26b1/http",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 16,
+    "authed": false
+  },
+  {
+    "server": "aave",
+    "url": "https://mcp.aave.com",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 53,
+    "authed": false
+  },
+  {
+    "server": "agendaforge-docs",
+    "url": "https://mcp.agendaforge.app/mcp/docs",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "apify",
+    "url": "https://mcp.apify.com/",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 12,
+    "authed": true
+  },
+  {
+    "server": "applivery-docs",
+    "url": "https://docs.applivery.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "ashtonforge-directory",
+    "url": "https://ashtonforge.com/mcp/directory",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "atlassian",
+    "url": "https://mcp.atlassian.com/v1/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 46,
+    "authed": true
+  },
+  {
+    "server": "auteng-docs",
+    "url": "https://auteng.ai/mcp/docs",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 6,
+    "authed": false
+  },
+  {
+    "server": "betslipdoctor",
+    "url": "https://api.betslipdoctor.ai/api/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 81,
+    "authed": false
+  },
+  {
+    "server": "betterchess",
+    "url": "https://mcp.betterchess.co",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "blockrazor-docs",
+    "url": "https://mcp.blockrazor.io/docs",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "brainiall-docs",
+    "url": "https://api.brainiall.com/mcp/documents/mcp",
+    "status": "auth-required",
+    "tier": "auth_required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false,
+    "discover": {
+      "outcome": "auth_required",
+      "detail": "Bearer resource_metadata=\"https://api.brainiall.com/.well-known/oauth-protected-resource\"",
+      "httpStatus": 401
+    }
+  },
+  {
+    "server": "burnesatelier-ops",
+    "url": "https://x402.burnesatelier.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 1,
+    "authed": false
+  },
+  {
+    "server": "bykaranteli",
+    "url": "https://mcp.bykaranteli.com/",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 68,
+    "authed": false
+  },
+  {
+    "server": "capitolguide",
+    "url": "https://capitol.guide/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 9,
+    "authed": false
+  },
+  {
+    "server": "cargovox",
+    "url": "https://mcp.cargovox.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 8,
+    "authed": false
+  },
+  {
+    "server": "carrepair-estimator",
+    "url": "https://carrepaircostestimator.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 7,
+    "authed": false
+  },
+  {
+    "server": "cloudflare-docs",
+    "url": "https://docs.mcp.cloudflare.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "conexcol",
+    "url": "https://mcp.conexcol.net.co/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 14,
+    "authed": false
+  },
+  {
+    "server": "crontoenglish",
+    "url": "https://crontoenglish.com/api/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "datakoot-weather",
+    "url": "https://weather.datakoot.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 6,
+    "authed": false
+  },
+  {
+    "server": "deepsearch",
+    "url": "https://deepsearch.app/api/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 12,
+    "authed": false
+  },
+  {
+    "server": "devexpress-docs",
+    "url": "https://api.devexpress.com/mcp/docs",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "dimhour-catalog",
+    "url": "https://mcp.dimhour.com/sse",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 9,
+    "authed": false
+  },
+  {
+    "server": "dnsdoctor",
+    "url": "https://dnsdoctor.dev/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 27,
+    "authed": false
+  },
+  {
+    "server": "docimprint",
+    "url": "https://api.docimprint.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 21,
+    "authed": false
+  },
+  {
+    "server": "docs-md",
+    "url": "https://docs-md.com/api/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "docwand",
+    "url": "https://mcp.docwand.app/mcp",
+    "status": "unreachable",
+    "tier": "unreachable",
+    "detail": "calling \"initialize\": sending \"initialize\": rejected by transport: Post \"https://mcp.docwand.app/mcp\": dial tcp: lookup mcp.docwand.app on 127.0.0.53:53: no such host",
+    "authed": false,
+    "discover": {
+      "outcome": "unreachable",
+      "detail": "Post \"https://mcp.docwand.app/mcp\": dial tcp: lookup mcp.docwand.app on 127.0.0.53:53: no such host"
+    }
+  },
+  {
+    "server": "doseplot",
+    "url": "https://api.doseplot.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 5,
+    "authed": false
+  },
+  {
+    "server": "easyparser",
+    "url": "https://mcp.easyparser.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 17,
+    "authed": false
+  },
+  {
+    "server": "einvoicewiz",
+    "url": "https://einvoicewiz.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 7,
+    "authed": false
+  },
+  {
+    "server": "fiatdock",
+    "url": "https://fiatdock.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 49,
+    "authed": false
+  },
+  {
+    "server": "firmenwatch",
+    "url": "https://firmenwatch.ch/api/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 6,
+    "authed": false
+  },
+  {
+    "server": "florealholidays",
+    "url": "https://mcp.florealholidays.be/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 16,
+    "authed": false
+  },
+  {
+    "server": "fodda-research",
+    "url": "https://mcp.fodda.ai/deep-research",
+    "status": "auth-required",
+    "tier": "auth_required",
+    "detail": "calling \"initialize\": sending \"initialize\": Authentication required. Connect via OAuth, or use your personal connection URL or API key from https://app.fodda.ai.: Unauthorized",
+    "authed": false,
+    "discover": {
+      "outcome": "auth_required",
+      "detail": "Bearer resource_metadata=\"https://mcp.fodda.ai/.well-known/oauth-protected-resource/deep-research\"",
+      "httpStatus": 401
+    }
+  },
+  {
+    "server": "fusionauth-docs",
+    "url": "https://ai.fusionauth.dev/mcp/docs",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "gingerguide",
+    "url": "https://gingerguide.app/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 14,
+    "authed": false,
+    "protocolVersionHeader": "2025-06-18"
+  },
+  {
+    "server": "github",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 46,
+    "authed": true
+  },
+  {
+    "server": "htagai-docs",
+    "url": "https://api.htagai.com/mcp/v1/servers/htag-docs/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 8,
+    "authed": false
+  },
+  {
+    "server": "huggingface",
+    "url": "https://huggingface.co/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "imbawallet-docs",
+    "url": "https://imbawallet.com/mcp/docs",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 6,
+    "authed": false
+  },
+  {
+    "server": "infobip-search",
+    "url": "https://mcp.infobip.com/search",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 1,
+    "authed": false
+  },
+  {
+    "server": "invokera",
+    "url": "https://invokera.com/r/book-search",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "latlong-map",
+    "url": "https://geocp.latlong.ai/mcp/",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 5,
+    "authed": false
+  },
+  {
+    "server": "linear",
+    "url": "https://mcp.linear.app/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 60,
+    "authed": true
+  },
+  {
+    "server": "loro",
+    "url": "https://loro.bot/mcp",
+    "status": "unreachable",
+    "tier": "unreachable",
+    "detail": "calling \"initialize\": sending \"initialize\": rejected by transport: Post \"https://loro.bot/mcp\": EOF",
+    "authed": false,
+    "discover": {
+      "outcome": "unreachable",
+      "detail": "Post \"https://loro.bot/mcp\": EOF"
+    }
+  },
+  {
+    "server": "microsoft-learn",
+    "url": "https://learn.microsoft.com/api/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "mintmcp-docs",
+    "url": "https://www.mintmcp.com/docs/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 4,
+    "authed": false
+  },
+  {
+    "server": "moltline-research",
+    "url": "https://mcp.moltlinestudio.com/research",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 8,
+    "authed": false
+  },
+  {
+    "server": "neon",
+    "url": "https://mcp.neon.tech/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 119,
+    "authed": true
+  },
+  {
+    "server": "notion",
+    "url": "https://mcp.notion.com/mcp",
+    "status": "auth-required",
+    "tier": "auth_required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false,
+    "discover": {
+      "outcome": "auth_required",
+      "detail": "Bearer realm=\"OAuth\", resource_metadata=\"https://mcp.notion.com/.well-known/oauth-protected-resource/mcp\", scope=\"default\"",
+      "httpStatus": 401
+    }
+  },
+  {
+    "server": "ntop-docs",
+    "url": "https://docs.ntop.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "paypal",
+    "url": "https://mcp.paypal.com/mcp",
+    "status": "auth-required",
+    "tier": "auth_required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false,
+    "discover": {
+      "outcome": "auth_required",
+      "detail": "Bearer realm=\"OAuth\", resource_metadata=\"https://mcp.paypal.com/.well-known/oauth-protected-resource/mcp\", error=\"invalid_token\", error_description=\"Missing or invalid access token\"",
+      "httpStatus": 401
+    }
+  },
+  {
+    "server": "paypal-sandbox",
+    "url": "https://mcp.sandbox.paypal.com/sse",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 46,
+    "authed": true
+  },
+  {
+    "server": "plaid",
+    "url": "https://api.dashboard.plaid.com/mcp/",
+    "status": "auth-required",
+    "tier": "auth_required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false,
+    "discover": {
+      "outcome": "auth_required",
+      "httpStatus": 401
+    }
+  },
+  {
+    "server": "politicalcomms-docs",
+    "url": "https://docs.politicalcomms.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "redpanda-docs",
+    "url": "https://docs.redpanda.com/mcp",
+    "status": "unreachable",
+    "tier": "unsupported",
+    "detail": "calling \"initialize\": mismatching session IDs \"00656b9a-6abf-4bb8-9a2f-4ddc89099435\" and \"mcp~mcp-drift-watch~0.1.0~ac32b72f-588f-42e8-9205-88a770b4b178\"",
+    "authed": false,
+    "discover": {
+      "outcome": "unsupported",
+      "detail": "Method not found",
+      "jsonrpcCode": -32601
+    }
+  },
+  {
+    "server": "roxyapi-docs",
+    "url": "https://roxyapi.com/mcp/docs",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 1,
+    "authed": false
+  },
+  {
+    "server": "searchcode",
+    "url": "https://api.searchcode.com/v1/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 7,
+    "authed": false
+  },
+  {
+    "server": "seatcanvas",
+    "url": "https://www.seatcanvas.app/api/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "sendraven",
+    "url": "https://mcp.sendraven.ai/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 56,
+    "authed": false
+  },
+  {
+    "server": "sentry",
+    "url": "https://mcp.sentry.dev/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 15,
+    "authed": true,
+    "meta_gated": "meta_gated_unexpanded",
+    "meta_reason": "credentialed: the watch expands only public, unauthenticated servers (Idan, 2026-09-17)",
+    "discovery_requests": 2,
+    "discovery_budget": 50
+  },
+  {
+    "server": "shopify",
+    "url": "https://setup.shopify.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 37,
+    "authed": false
+  },
+  {
+    "server": "slack",
+    "url": "https://mcp.slack.com/mcp",
+    "status": "auth-required",
+    "tier": "auth_required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": true,
+    "discover": {
+      "outcome": "auth_required",
+      "detail": "Bearer resource_metadata=\"https://mcp.slack.com/.well-known/oauth-protected-resource\"",
+      "httpStatus": 401
+    }
+  },
+  {
+    "server": "soracom-knowledge",
+    "url": "https://knowledge-mcp.soracom.com",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 3,
+    "authed": false
+  },
+  {
+    "server": "square",
+    "url": "https://mcp.squareup.com/mcp",
+    "status": "auth-required",
+    "tier": "auth_required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false,
+    "discover": {
+      "outcome": "auth_required",
+      "detail": "Bearer realm=\"OAuth\", resource_metadata=\"https://mcp.squareup.com/.well-known/oauth-protected-resource/mcp\", error=\"invalid_token\", error_description=\"Missing or invalid access token\"",
+      "httpStatus": 401
+    }
+  },
+  {
+    "server": "stripe",
+    "url": "https://mcp.stripe.com",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 9,
+    "authed": true
+  },
+  {
+    "server": "supabase",
+    "url": "https://mcp.supabase.com/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 29,
+    "authed": true
+  },
+  {
+    "server": "trysonar",
+    "url": "https://trysonar.app/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 62,
+    "authed": false
+  },
+  {
+    "server": "twilio",
+    "url": "https://mcp.twilio.com/docs",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 2,
+    "authed": false
+  },
+  {
+    "server": "vercel",
+    "url": "https://mcp.vercel.com",
+    "status": "auth-required",
+    "tier": "auth_required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false,
+    "discover": {
+      "outcome": "auth_required",
+      "detail": "Bearer error=\"invalid_token\", error_description=\"No authorization provided\", resource_metadata=\"https://mcp.vercel.com/.well-known/oauth-protected-resource\"",
+      "httpStatus": 401
+    }
+  },
+  {
+    "server": "visa",
+    "url": "https://mcp.visa.com/mcp",
+    "status": "auth-required",
+    "tier": "auth_required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false,
+    "discover": {
+      "outcome": "auth_required",
+      "httpStatus": 401
+    }
+  },
+  {
+    "server": "visa-doc",
+    "url": "https://mcp.visa.com/mcp/doc",
+    "status": "unreachable",
+    "tier": "unreachable",
+    "detail": "calling \"initialize\": rejected by transport: sending \"initialize\": Internal Server Error",
+    "authed": false,
+    "discover": {
+      "outcome": "unreachable",
+      "detail": "Bad Request: Mcp-Session-Id header is required",
+      "httpStatus": 400,
+      "jsonrpcCode": -32000
+    }
+  },
+  {
+    "server": "vonage-docs",
+    "url": "https://documentation-mcp.vonage.dev/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 7,
+    "authed": false
+  },
+  {
+    "server": "yappy-docs",
+    "url": "https://yappy.biz/docs/mcp",
+    "status": "ok",
+    "tier": "ok",
+    "toolCount": 3,
+    "authed": false,
+    "protocolVersionHeader": "2025-06-18"
+  },
+  {
+    "server": "zoominfo",
+    "url": "https://mcp.zoominfo.com/mcp",
+    "status": "auth-required",
+    "tier": "auth_required",
+    "detail": "calling \"initialize\": sending \"initialize\": Unauthorized",
+    "authed": false,
+    "discover": {
+      "outcome": "auth_required",
+      "detail": "Bearer resource_metadata=\"https://mcp.zoominfo.com/.well-known/oauth-protected-resource/mcp\"",
+      "httpStatus": 401
+    }
+  }
+]

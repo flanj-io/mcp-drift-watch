@@ -1,0 +1,127 @@
+{
+  "server": "yappy-docs",
+  "url": "https://yappy.biz/docs/mcp",
+  "date": "2026-10-27",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "yappy-docs",
+    "title": "Yappy documentation",
+    "version": "1.0.0",
+    "websiteUrl": "https://yappy.biz/docs/",
+    "icons": [
+      {
+        "src": "https://yappy.biz/assets/favicon.svg",
+        "mimeType": "image/svg+xml",
+        "sizes": [
+          "any"
+        ]
+      }
+    ]
+  },
+  "listChangedDeclared": false,
+  "toolCount": 3,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Read a Yappy documentation page"
+      },
+      "description": "Fetch one full Yappy documentation page as markdown, by slug. Use this after search_documentation when an excerpt is not enough and you need the whole page — for example the complete configuration reference or the full privacy model.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "description": "Which page to fetch.",
+            "enum": [
+              "quickstart",
+              "dictation",
+              "agent-mode",
+              "backends",
+              "configuration",
+              "privacy-model",
+              "troubleshooting",
+              "changelog"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "type": "object"
+      },
+      "name": "get_documentation_page",
+      "title": "Read a Yappy documentation page"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "List Yappy documentation pages"
+      },
+      "description": "List every page in the Yappy documentation with its slug, title, and one-line summary, so you can pick the right one to read instead of guessing a slug.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "include_summaries": {
+            "default": true,
+            "description": "Include each page's one-line summary alongside its slug and title.",
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_documentation_pages",
+      "title": "List Yappy documentation pages"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "Search Yappy documentation"
+      },
+      "description": "Full-text search across Yappy documentation and FAQ. Use this to answer how-to and troubleshooting questions: installing Yappy, granting macOS permissions, a hotkey that does nothing, choosing an LLM backend, configuration keys, personas, or exactly what stays on-device. Results carry an excerpt you can quote and a URL you can cite.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 5,
+            "description": "How many results to return.",
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "What to search for, in plain words.",
+            "maxLength": 200,
+            "minLength": 2,
+            "type": "string"
+          },
+          "type": {
+            "description": "Narrow the search to documentation pages or FAQ entries.",
+            "enum": [
+              "doc",
+              "faq"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_documentation",
+      "title": "Search Yappy documentation"
+    }
+  ]
+}

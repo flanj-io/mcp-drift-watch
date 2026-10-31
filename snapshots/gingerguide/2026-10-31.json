@@ -1,0 +1,1262 @@
+{
+  "server": "gingerguide",
+  "url": "https://gingerguide.app/mcp",
+  "date": "2026-10-31",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "gingerguide",
+    "title": "Gingerguide: European city walking tours",
+    "version": "2.0.0"
+  },
+  "listChangedDeclared": false,
+  "toolCount": 14,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Compare cities"
+      },
+      "description": "Compare two to four covered cities side by side, e.g. \"Porto or Lisbon?\" or \"Seville vs Granada for Moorish history\". Gives each city's sight count, days needed, strongest interests and historical periods, share of indoor sights and headline sights, says which city is stronger for each interest or period, and the distance between them. Based on the sight catalog only: not prices, weather, nightlife or beaches.",
+      "inputSchema": {
+        "properties": {
+          "city_ids": {
+            "description": "Two to four city ids or names, e.g. [\"porto\",\"lisbon\"].",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 2,
+            "type": "array"
+          },
+          "interests": {
+            "description": "Traveler interests to favour, e.g. [\"history\",\"architecture\"].",
+            "items": {
+              "enum": [
+                "history",
+                "architecture",
+                "art",
+                "museums",
+                "religious_sites",
+                "archaeology",
+                "nature",
+                "views",
+                "food",
+                "local_life",
+                "shopping",
+                "relaxing",
+                "royalty",
+                "military",
+                "music",
+                "literature",
+                "science",
+                "performing_arts",
+                "memorials"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          },
+          "periods": {
+            "description": "Historical periods to favour, e.g. [\"byzantine\"] or [\"roman\",\"renaissance\"].",
+            "items": {
+              "enum": [
+                "prehistoric",
+                "ancient_greek",
+                "etruscan",
+                "roman",
+                "byzantine",
+                "medieval",
+                "gothic",
+                "moorish_islamic",
+                "ottoman",
+                "renaissance",
+                "baroque",
+                "georgian_neoclassical",
+                "nineteenth_century",
+                "art_nouveau",
+                "twentieth_century_modern",
+                "world_war_ii",
+                "cold_war"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "trip_days": {
+            "description": "Days available; the answer says how much of each city fits.",
+            "maximum": 14,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "city_ids"
+        ],
+        "type": "object"
+      },
+      "name": "compare_cities",
+      "title": "Compare cities"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Find day trips"
+      },
+      "description": "Day trips from a base city to other covered cities and towns nearby, e.g. \"day trips from Florence\" or \"a day trip from Munich for castles\". Ranks destinations by distance, fit with the traveler's interests and periods, and fame, and lists what to see there in one day. Distances are straight-line; travel times are not included because trains, mountains and ferries change them a lot. Only covered cities are listed.",
+      "inputSchema": {
+        "properties": {
+          "city_id": {
+            "description": "Base city id, e.g. \"florence\".",
+            "type": "string"
+          },
+          "hours_on_site": {
+            "default": 5,
+            "description": "Hours to spend at the destination; sets how many highlights are listed.",
+            "maximum": 10,
+            "minimum": 2,
+            "type": "number"
+          },
+          "interests": {
+            "description": "Traveler interests to favour, e.g. [\"history\",\"architecture\"].",
+            "items": {
+              "enum": [
+                "history",
+                "architecture",
+                "art",
+                "museums",
+                "religious_sites",
+                "archaeology",
+                "nature",
+                "views",
+                "food",
+                "local_life",
+                "shopping",
+                "relaxing",
+                "royalty",
+                "military",
+                "music",
+                "literature",
+                "science",
+                "performing_arts",
+                "memorials"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "default": 6,
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_distance_km": {
+            "default": 250,
+            "description": "Furthest straight-line distance to consider. Default 250.",
+            "maximum": 400,
+            "minimum": 10,
+            "type": "integer"
+          },
+          "periods": {
+            "description": "Historical periods to favour, e.g. [\"byzantine\"] or [\"roman\",\"renaissance\"].",
+            "items": {
+              "enum": [
+                "prehistoric",
+                "ancient_greek",
+                "etruscan",
+                "roman",
+                "byzantine",
+                "medieval",
+                "gothic",
+                "moorish_islamic",
+                "ottoman",
+                "renaissance",
+                "baroque",
+                "georgian_neoclassical",
+                "nineteenth_century",
+                "art_nouveau",
+                "twentieth_century_modern",
+                "world_war_ii",
+                "cold_war"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "city_id"
+        ],
+        "type": "object"
+      },
+      "name": "find_day_trips",
+      "title": "Find day trips"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Find nearby attractions"
+      },
+      "description": "Sights closest to a latitude/longitude (for example the traveler's hotel or current position), sorted by walking time, optionally filtered by interests or category. If nothing is within the radius, returns the nearest covered city.",
+      "inputSchema": {
+        "properties": {
+          "categories": {
+            "items": {
+              "enum": [
+                "historic",
+                "religious",
+                "park",
+                "museum",
+                "landmark",
+                "bridge",
+                "palace",
+                "market",
+                "university",
+                "village",
+                "distillery",
+                "ruins",
+                "garden",
+                "castle",
+                "nature",
+                "monument",
+                "square",
+                "theater"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "interests": {
+            "description": "Traveler interests to favour, e.g. [\"history\",\"architecture\"].",
+            "items": {
+              "enum": [
+                "history",
+                "architecture",
+                "art",
+                "museums",
+                "religious_sites",
+                "archaeology",
+                "nature",
+                "views",
+                "food",
+                "local_life",
+                "shopping",
+                "relaxing",
+                "royalty",
+                "military",
+                "music",
+                "literature",
+                "science",
+                "performing_arts",
+                "memorials"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          },
+          "lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "limit": {
+            "default": 10,
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "lng": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "pace": {
+            "default": "normal",
+            "description": "Walking pace: relaxed (3.5 km/h), normal (4.5 km/h) or brisk (5.5 km/h).",
+            "enum": [
+              "relaxed",
+              "normal",
+              "brisk"
+            ],
+            "type": "string"
+          },
+          "radius_km": {
+            "default": 2,
+            "maximum": 50,
+            "minimum": 0.1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "type": "object"
+      },
+      "name": "find_nearby_attractions",
+      "title": "Find nearby attractions"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get attraction details"
+      },
+      "description": "Full details for one sight: long description, a notable fact, photo, coordinates, map links, visit minutes, and the nearest other sights with walking minutes. Use the attraction id from search_attractions or get_city_guide.",
+      "inputSchema": {
+        "properties": {
+          "attraction_id": {
+            "description": "Sight id, e.g. \"rome-colosseum\".",
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "attraction_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_attraction",
+      "title": "Get attraction details"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Catalog overview"
+      },
+      "description": "Coverage of the Gingerguide catalog: number of cities, sights and countries, supported languages, and the exact values accepted by the category, interests and periods filters of the other tools. Call it first when unsure whether a city or filter value is supported.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "get_catalog_overview",
+      "title": "Catalog overview"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get city guide"
+      },
+      "description": "One city's guide: overview, headline sights, lesser-known sights, and every sight with category, coordinates, visit minutes and a one-line description. Set detail to \"full\" to add the long description of every sight (large response).",
+      "inputSchema": {
+        "properties": {
+          "city_id": {
+            "description": "Gingerguide city id, e.g. \"rome\" or \"istanbul\" (from search_cities).",
+            "type": "string"
+          },
+          "detail": {
+            "default": "summary",
+            "enum": [
+              "summary",
+              "full"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "city_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_city_guide",
+      "title": "Get city guide"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get visit info"
+      },
+      "description": "Practical facts for visiting one city: best months and crowd seasons, climate, annual events that change a visit, how to get from the airport, main station or cruise port to the centre (typical minutes), city passes, which sights are free, which need booking ahead, weekly closing days and dress codes. Every fact has a source and a check date. No prices or opening hours. Researched for some cities only; the answer says when a city is not covered yet.",
+      "inputSchema": {
+        "properties": {
+          "city_id": {
+            "description": "Gingerguide city id, e.g. \"rome\" or \"istanbul\" (from search_cities).",
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          },
+          "topics": {
+            "description": "Sections to return; default all.",
+            "items": {
+              "enum": [
+                "best_time",
+                "getting_there",
+                "city_passes",
+                "free_sights",
+                "book_ahead",
+                "closed_days",
+                "dress_codes"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "city_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_visit_info",
+      "title": "Get visit info"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "List countries"
+      },
+      "description": "List covered countries with the ids of their cities.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_countries",
+      "title": "List countries"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Plan trip itinerary"
+      },
+      "description": "Multi-day plan for one city: each day covers one or two walkable areas (with a public-transport hop between them), ordered as walking routes, plus sights that did not fit. Example: \"three days in Vienna for art and music lovers\".",
+      "inputSchema": {
+        "properties": {
+          "city_id": {
+            "description": "Gingerguide city id, e.g. \"rome\" or \"istanbul\" (from search_cities).",
+            "type": "string"
+          },
+          "days": {
+            "default": 2,
+            "maximum": 7,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "hours_per_day": {
+            "default": 6,
+            "maximum": 12,
+            "minimum": 2,
+            "type": "number"
+          },
+          "interests": {
+            "description": "Traveler interests to favour, e.g. [\"history\",\"architecture\"].",
+            "items": {
+              "enum": [
+                "history",
+                "architecture",
+                "art",
+                "museums",
+                "religious_sites",
+                "archaeology",
+                "nature",
+                "views",
+                "food",
+                "local_life",
+                "shopping",
+                "relaxing",
+                "royalty",
+                "military",
+                "music",
+                "literature",
+                "science",
+                "performing_arts",
+                "memorials"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          },
+          "pace": {
+            "default": "normal",
+            "description": "Walking pace: relaxed (3.5 km/h), normal (4.5 km/h) or brisk (5.5 km/h).",
+            "enum": [
+              "relaxed",
+              "normal",
+              "brisk"
+            ],
+            "type": "string"
+          },
+          "periods": {
+            "description": "Historical periods to favour, e.g. [\"byzantine\"] or [\"roman\",\"renaissance\"].",
+            "items": {
+              "enum": [
+                "prehistoric",
+                "ancient_greek",
+                "etruscan",
+                "roman",
+                "byzantine",
+                "medieval",
+                "gothic",
+                "moorish_islamic",
+                "ottoman",
+                "renaissance",
+                "baroque",
+                "georgian_neoclassical",
+                "nineteenth_century",
+                "art_nouveau",
+                "twentieth_century_modern",
+                "world_war_ii",
+                "cold_war"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "start_time": {
+            "default": "09:30",
+            "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          },
+          "start_weekday": {
+            "description": "Day of the week of day 1. Each day leaves out sights known to be closed that day.",
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "default": "balanced",
+            "description": "must_see favours each city's headline sights, hidden_gems favours lesser-known ones, balanced mixes both.",
+            "enum": [
+              "must_see",
+              "balanced",
+              "hidden_gems"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "city_id"
+        ],
+        "type": "object"
+      },
+      "name": "plan_trip_itinerary",
+      "title": "Plan trip itinerary"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Plan walking tour"
+      },
+      "description": "Build an ordered self-guided walking route in one city that fits a time budget, e.g. \"a two-hour historical walk in Rome\". Picks sights by interests, periods and style, orders them to keep walking short, and returns each stop with walking minutes, suggested time on site, clock times and a Google Maps walking link.",
+      "inputSchema": {
+        "properties": {
+          "city_id": {
+            "description": "Gingerguide city id, e.g. \"rome\" or \"istanbul\" (from search_cities).",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "default": 180,
+            "maximum": 720,
+            "minimum": 30,
+            "type": "integer"
+          },
+          "exclude_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "interests": {
+            "description": "Traveler interests to favour, e.g. [\"history\",\"architecture\"].",
+            "items": {
+              "enum": [
+                "history",
+                "architecture",
+                "art",
+                "museums",
+                "religious_sites",
+                "archaeology",
+                "nature",
+                "views",
+                "food",
+                "local_life",
+                "shopping",
+                "relaxing",
+                "royalty",
+                "military",
+                "music",
+                "literature",
+                "science",
+                "performing_arts",
+                "memorials"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          },
+          "must_include": {
+            "description": "Sight ids that must be on the route.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pace": {
+            "default": "normal",
+            "description": "Walking pace: relaxed (3.5 km/h), normal (4.5 km/h) or brisk (5.5 km/h).",
+            "enum": [
+              "relaxed",
+              "normal",
+              "brisk"
+            ],
+            "type": "string"
+          },
+          "periods": {
+            "description": "Historical periods to favour, e.g. [\"byzantine\"] or [\"roman\",\"renaissance\"].",
+            "items": {
+              "enum": [
+                "prehistoric",
+                "ancient_greek",
+                "etruscan",
+                "roman",
+                "byzantine",
+                "medieval",
+                "gothic",
+                "moorish_islamic",
+                "ottoman",
+                "renaissance",
+                "baroque",
+                "georgian_neoclassical",
+                "nineteenth_century",
+                "art_nouveau",
+                "twentieth_century_modern",
+                "world_war_ii",
+                "cold_war"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "setting": {
+            "default": "any",
+            "enum": [
+              "indoor",
+              "outdoor",
+              "any"
+            ],
+            "type": "string"
+          },
+          "start_attraction_id": {
+            "description": "Start at this sight instead of a coordinate.",
+            "type": "string"
+          },
+          "start_lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "start_lng": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "start_time": {
+            "description": "Local start time, HH:MM.",
+            "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          },
+          "style": {
+            "default": "balanced",
+            "description": "must_see favours each city's headline sights, hidden_gems favours lesser-known ones, balanced mixes both.",
+            "enum": [
+              "must_see",
+              "balanced",
+              "hidden_gems"
+            ],
+            "type": "string"
+          },
+          "weekday": {
+            "description": "Day of the week of the visit. Sights known to be closed that day are left out (closing days are researched for some cities only).",
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "city_id"
+        ],
+        "type": "object"
+      },
+      "name": "plan_walking_tour",
+      "title": "Plan walking tour"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Recommend attractions"
+      },
+      "description": "Personalized picks in one city for a traveler's interests, favourite periods, preference for headline sights or hidden gems, indoor or outdoor, and time available. Each pick says why it was chosen. Use plan_walking_tour instead when the traveler wants an ordered route.",
+      "inputSchema": {
+        "properties": {
+          "available_minutes": {
+            "description": "Total visit time available; picks stop when it is used up.",
+            "maximum": 2880,
+            "minimum": 30,
+            "type": "integer"
+          },
+          "city_id": {
+            "description": "Gingerguide city id, e.g. \"rome\" or \"istanbul\" (from search_cities).",
+            "type": "string"
+          },
+          "exclude_ids": {
+            "description": "Sights already seen.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "interests": {
+            "description": "Traveler interests to favour, e.g. [\"history\",\"architecture\"].",
+            "items": {
+              "enum": [
+                "history",
+                "architecture",
+                "art",
+                "museums",
+                "religious_sites",
+                "archaeology",
+                "nature",
+                "views",
+                "food",
+                "local_life",
+                "shopping",
+                "relaxing",
+                "royalty",
+                "military",
+                "music",
+                "literature",
+                "science",
+                "performing_arts",
+                "memorials"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "default": 6,
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "periods": {
+            "description": "Historical periods to favour, e.g. [\"byzantine\"] or [\"roman\",\"renaissance\"].",
+            "items": {
+              "enum": [
+                "prehistoric",
+                "ancient_greek",
+                "etruscan",
+                "roman",
+                "byzantine",
+                "medieval",
+                "gothic",
+                "moorish_islamic",
+                "ottoman",
+                "renaissance",
+                "baroque",
+                "georgian_neoclassical",
+                "nineteenth_century",
+                "art_nouveau",
+                "twentieth_century_modern",
+                "world_war_ii",
+                "cold_war"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "setting": {
+            "default": "any",
+            "enum": [
+              "indoor",
+              "outdoor",
+              "any"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "default": "balanced",
+            "description": "must_see favours each city's headline sights, hidden_gems favours lesser-known ones, balanced mixes both.",
+            "enum": [
+              "must_see",
+              "balanced",
+              "hidden_gems"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "city_id"
+        ],
+        "type": "object"
+      },
+      "name": "recommend_attractions",
+      "title": "Recommend attractions"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Recommend destinations"
+      },
+      "description": "Suggest covered European cities that fit a traveler's interests or favourite historical periods, e.g. \"best cities for Byzantine history\" or \"a city break for art and food in Spain\". Ranks cities by how many of their sights match, and says why.",
+      "inputSchema": {
+        "properties": {
+          "country": {
+            "description": "Restrict to one country.",
+            "type": "string"
+          },
+          "interests": {
+            "description": "Traveler interests to favour, e.g. [\"history\",\"architecture\"].",
+            "items": {
+              "enum": [
+                "history",
+                "architecture",
+                "art",
+                "museums",
+                "religious_sites",
+                "archaeology",
+                "nature",
+                "views",
+                "food",
+                "local_life",
+                "shopping",
+                "relaxing",
+                "royalty",
+                "military",
+                "music",
+                "literature",
+                "science",
+                "performing_arts",
+                "memorials"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "default": 5,
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "periods": {
+            "description": "Historical periods to favour, e.g. [\"byzantine\"] or [\"roman\",\"renaissance\"].",
+            "items": {
+              "enum": [
+                "prehistoric",
+                "ancient_greek",
+                "etruscan",
+                "roman",
+                "byzantine",
+                "medieval",
+                "gothic",
+                "moorish_islamic",
+                "ottoman",
+                "renaissance",
+                "baroque",
+                "georgian_neoclassical",
+                "nineteenth_century",
+                "art_nouveau",
+                "twentieth_century_modern",
+                "world_war_ii",
+                "cold_war"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "trip_days": {
+            "description": "Days available; cities with far more or far fewer sights rank lower.",
+            "maximum": 14,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "name": "recommend_destinations",
+      "title": "Recommend destinations"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Search attractions"
+      },
+      "description": "Search individual sights across all cities or within one city, by free text, category, interests, historical period, indoor/outdoor, visit length, free entry or distance from a point. Example: five Byzantine sights in Istanbul, Gothic churches in Spain, or free things to do in Rome. Returns name, description, coordinates, visit minutes and page URL for each match.",
+      "inputSchema": {
+        "properties": {
+          "categories": {
+            "items": {
+              "enum": [
+                "historic",
+                "religious",
+                "park",
+                "museum",
+                "landmark",
+                "bridge",
+                "palace",
+                "market",
+                "university",
+                "village",
+                "distillery",
+                "ruins",
+                "garden",
+                "castle",
+                "nature",
+                "monument",
+                "square",
+                "theater"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "city_id": {
+            "description": "Gingerguide city id, e.g. \"rome\" or \"istanbul\" (from search_cities).",
+            "type": "string"
+          },
+          "country": {
+            "description": "Restrict to one country.",
+            "type": "string"
+          },
+          "free_only": {
+            "default": false,
+            "description": "Only sights that are free to enter (squares, parks, free churches). Needs visit info, which some cities do not have yet.",
+            "type": "boolean"
+          },
+          "interests": {
+            "description": "Traveler interests to favour, e.g. [\"history\",\"architecture\"].",
+            "items": {
+              "enum": [
+                "history",
+                "architecture",
+                "art",
+                "museums",
+                "religious_sites",
+                "archaeology",
+                "nature",
+                "views",
+                "food",
+                "local_life",
+                "shopping",
+                "relaxing",
+                "royalty",
+                "military",
+                "music",
+                "literature",
+                "science",
+                "performing_arts",
+                "memorials"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "default": 10,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_visit_minutes": {
+            "maximum": 600,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "near_lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "near_lng": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "periods": {
+            "description": "Historical periods to favour, e.g. [\"byzantine\"] or [\"roman\",\"renaissance\"].",
+            "items": {
+              "enum": [
+                "prehistoric",
+                "ancient_greek",
+                "etruscan",
+                "roman",
+                "byzantine",
+                "medieval",
+                "gothic",
+                "moorish_islamic",
+                "ottoman",
+                "renaissance",
+                "baroque",
+                "georgian_neoclassical",
+                "nineteenth_century",
+                "art_nouveau",
+                "twentieth_century_modern",
+                "world_war_ii",
+                "cold_war"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "query": {
+            "description": "Free text, e.g. \"mosaics\", \"Gothic cathedral\", \"Hagia Sophia\".",
+            "type": "string"
+          },
+          "radius_km": {
+            "description": "Used with near_lat/near_lng. Default 3.",
+            "maximum": 100,
+            "minimum": 0.1,
+            "type": "number"
+          },
+          "setting": {
+            "default": "any",
+            "description": "indoor suits rainy or hot days.",
+            "enum": [
+              "indoor",
+              "outdoor",
+              "any"
+            ],
+            "type": "string"
+          },
+          "sort": {
+            "default": "relevance",
+            "enum": [
+              "relevance",
+              "must_see",
+              "hidden_gems",
+              "distance"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "search_attractions",
+      "title": "Search attractions"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Search cities"
+      },
+      "description": "Find covered European cities by name (in any of the six languages), country or region. Returns the city id needed by the other tools, sight count, summary and web guide URL. Omit query to list all cities.",
+      "inputSchema": {
+        "properties": {
+          "country": {
+            "description": "Restrict to this country, e.g. \"Italy\".",
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of names and descriptions: en, es, fr, de, tr or zh.",
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "tr",
+              "zh"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "City, country or region text, e.g. \"Seville\" or \"Portugal\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "search_cities",
+      "title": "Search cities"
+    }
+  ]
+}

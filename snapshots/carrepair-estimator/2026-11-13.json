@@ -1,0 +1,191 @@
+{
+  "server": "carrepair-estimator",
+  "url": "https://carrepaircostestimator.com/mcp",
+  "date": "2026-11-13",
+  "protocolVersion": "2026-07-28",
+  "serverInfo": {
+    "name": "carrepaircostestimator",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": true,
+  "toolCount": 7,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Decode a 17-character Vehicle Identification Number (VIN) into year, make, model, trim, body style, and manufacturer. Use before estimate_vehicle_value to get exact vehicle details.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "vin": {
+            "description": "17-character VIN (letters I, O, Q are not used)",
+            "maxLength": 17,
+            "minLength": 17,
+            "pattern": "^[A-HJ-NPR-Z0-9]{17}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vin"
+        ],
+        "type": "object"
+      },
+      "name": "decode_vin",
+      "title": "Decode VIN"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Estimate the current US market value (USD) of a vehicle from year, make, model, and optional trim. Deterministic model: base price by make, trim multiplier, age-based depreciation. Useful to judge whether a repair is worth the cost.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "make": {
+            "description": "Make name, e.g. \"Toyota\", \"BMW\", \"Ford\"",
+            "type": "string"
+          },
+          "model": {
+            "description": "Model name, e.g. \"Camry\", \"F-150\"",
+            "type": "string"
+          },
+          "trim": {
+            "description": "Optional trim, e.g. \"Limited\", \"XLT\", \"Sport\"",
+            "type": "string"
+          },
+          "year": {
+            "description": "Model year, e.g. 2019",
+            "maximum": 2027,
+            "minimum": 1950,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "make",
+          "model"
+        ],
+        "type": "object"
+      },
+      "name": "estimate_vehicle_value",
+      "title": "Estimate Vehicle Value"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Estimate the cost of a car repair job (parts + labor, USD, US national averages 2026) by make and repair type. Returns low/high ranges for parts, labor, and total. Use list_makes_models and list_repair_types to discover valid slugs.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "make_slug": {
+            "description": "Car make slug, e.g. \"ford\", \"bmw\", \"tesla\"",
+            "type": "string"
+          },
+          "part_slug": {
+            "description": "Repair type slug, e.g. \"brake-pads\", \"head-gasket\", \"windshield\"",
+            "type": "string"
+          }
+        },
+        "required": [
+          "make_slug",
+          "part_slug"
+        ],
+        "type": "object"
+      },
+      "name": "get_repair_cost_estimate",
+      "title": "Repair Cost Estimate"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Get the full editorial cost guide for a repair type: direct answer, price range, cost breakdown table, price factors, failure symptoms, and FAQs (US market, 2026). Use list_repair_guides to discover slugs.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "slug": {
+            "description": "Guide slug, e.g. \"head-gasket\", \"transmission\", \"windshield\"",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "type": "object"
+      },
+      "name": "get_repair_cost_guide",
+      "title": "Repair Cost Guide"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List all supported car makes and their models (slugs, EV flag, price multiplier). Use the make_slug values with get_repair_cost_estimate and list_repair_types.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_makes_models",
+      "title": "List Makes and Models"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List all editorial repair cost guides (slug, title, category, price range). Optionally filter by category: body, mechanical, glass-wheels, or electrical.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "category": {
+            "description": "Optional guide category filter",
+            "enum": [
+              "body",
+              "mechanical",
+              "glass-wheels",
+              "electrical"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_repair_guides",
+      "title": "List Repair Cost Guides"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List the repair job types available for cost estimates (slugs, typical parts cost, labor hours). Pass a make_slug to get only the jobs applicable to that make (EVs skip ICE-only jobs).",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "make_slug": {
+            "description": "Optional car make slug to filter jobs applicable to that make",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_repair_types",
+      "title": "List Repair Types"
+    }
+  ]
+}

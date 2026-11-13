@@ -1,0 +1,1248 @@
+{
+  "server": "latlong-map",
+  "url": "https://geocp.latlong.ai/mcp/",
+  "date": "2026-11-13",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "latlong-maps",
+    "version": "1.0.0"
+  },
+  "listChangedDeclared": true,
+  "toolCount": 8,
+  "outputSchemaCoveragePct": 37.5,
+  "tools": [
+    {
+      "description": "Add a column computed from arithmetic over an uploaded file's numeric columns, then map it. Pass file_key, expression and result_column, e.g. {\"file_key\": \"...\", \"expression\": \"(revenue - cost) / population\", \"result_column\": \"profit_per_capita\"}.\n\nOperators: + - * / % and parentheses, or a single comparison (\u003e \u003c \u003e= \u003c= ==) between two operands. Column names are matched case-insensitively and may contain spaces; quote a name that looks like a number with backticks, e.g. `2023` - `2020`. A row whose referenced cells are blank or a missing-data marker (-, NA, N/A), or that divides by zero, gets an empty value.\n\nThe uploaded file is never changed: the reply carries a NEW file_key holding a copy with the column added. To map it, call question_to_map with that file_key and value_column = result_column. Use this instead of calculating values yourself. If it is refused, tell the user the error; do not calculate the values yourself or upload a rewritten file.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "expression": {
+            "description": "arithmetic over column names, e.g. (revenue - cost) / population; operators + - * / % and parentheses, or one comparison \u003e \u003c \u003e= \u003c= ==",
+            "type": "string"
+          },
+          "file_key": {
+            "type": "string"
+          },
+          "result_column": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_key",
+          "expression"
+        ],
+        "type": "object"
+      },
+      "name": "compute_column"
+    },
+    {
+      "description": "Geocode addresses from an uploaded CSV or XLSX file into latitude/longitude. Pass a file_key from upload_file.\n\nSingle place, no file: pass only address (e.g. {\"address\": \"India Gate, New Delhi\"}). The reply carries latitude, longitude, address, pincode, city, district, state and landmark. status=not_found means no match; tell the user rather than answering yourself.\n\nColumn selection: if you know it, pass address_column (or address_columns for several). Otherwise the server asks the geo-match service to detect it. When the answer is not unambiguous — several address columns, a weak match, or only structured columns like District/State/PIN that must be combined — the response is status=clarification_required with candidates and ready-to-fire guidance actions. Present the choice to the user and re-call with their answer; never invent a column name.\n\nThe result overwrites the same file_key as a new version, plus a small preview, not the full rows. Pass that file_key to question_to_map to map the coordinates, or hand the user file_url (a signed download link, when present) to fetch the file directly.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "address_column": {
+            "type": "string"
+          },
+          "address_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "compose_columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "file_key": {
+            "type": "string"
+          },
+          "force_new": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "geocode"
+    },
+    {
+      "description": "Return the server's capability matrix: supported map types, geo types, output formats, classification methods, and the list of tools available in this process (which varies by configuration). Call this first to discover what the server can do.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "name": "get_capabilities",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_level_detection": {
+            "type": "boolean"
+          },
+          "available_indices": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "available_tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "classification_methods": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "default_output": {
+            "type": "string"
+          },
+          "geo_detection": {
+            "type": "boolean"
+          },
+          "geo_levels": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "guidance": {
+            "additionalProperties": false,
+            "properties": {
+              "allow_freeform": {
+                "type": "boolean"
+              },
+              "next_actions": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "arguments_from": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "tool": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "tool"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "next_steps_text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "next_actions",
+              "allow_freeform",
+              "next_steps_text"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "index_modes": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "map_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "output_formats": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "png_supported": {
+            "type": "boolean"
+          },
+          "stateless_only": {
+            "type": "boolean"
+          },
+          "svg_default": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "map_types",
+          "geo_levels",
+          "output_formats",
+          "default_output",
+          "classification_methods",
+          "available_indices",
+          "index_modes",
+          "geo_detection",
+          "auto_level_detection",
+          "svg_default",
+          "png_supported",
+          "stateless_only",
+          "available_tools"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "description": "Look up Indian pincodes: city, district and state.\n\nOne pincode, no file: {\"pincode\": \"560019\"} also returns the post offices it covers with their coordinates. status=not_found means the pincode does not exist; tell the user rather than answering yourself.\n\nA file (including a local CSV the user names): upload it with upload_file first, then pass file_key (and pincode_column if you know it). Do not look the rows up one by one or write the result file yourself — this tool writes it. Every row gains city, district, state and pincode_status columns; the file is written back over file_key as a new version and file_url is a download link. Show the user the preview and offer the link. Each unique pincode costs one lookup. A clarification_required reply asks which column holds the pincodes. Large files return status=accepted with a job_id: poll {\"job_id\": \"...\"} until completed.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "file_key": {
+            "type": "string"
+          },
+          "force_new": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "pincode": {
+            "description": "one 6-digit Indian pincode, e.g. \"560019\" (a number is accepted too)"
+          },
+          "pincode_column": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "pincode_lookup"
+    },
+    {
+      "description": "Render a geographic map from your data. Call upload_file first to ingest a CSV/XLSX file, then pass the returned file_key: {\"question\": \"show total by pincode\", \"file_key\": \"mcp-uploads/\u003cuser-id\u003e/2026/01/15/\u003cuuid\u003e.csv\"}. The file_key is reusable — for additional questions on the same file, pass the same file_key again without re-uploading.\n\nAlternatively, pass rows directly as 'data' (e.g. from the upload_file preview): {\"question\": \"show total by pincode\", \"data\": [\u003crows\u003e]}\n\ngeo_column and value_column are preferred if easily identifiable from the column names, but not required — the server auto-detects them using a geo-match service that matches your data against known Indian geographies (states, districts, ACs, PCs, pincodes, RTOs, cities).\nHints: geo_column usually contains place names (state, district, city, pincode, constituency) or numeric codes (pincode=560049); value_column usually contains the metric to plot (sales, count, total, percentage) or a category (party affiliation, status, type).\nIf value_column is 'total' and doesn't exist in data, all numeric columns are summed automatically. String value columns render as categorical maps (each distinct value gets its own color, e.g. party affiliation). If the server cannot determine which columns to use, it returns a 'clarification_required' response with suggested columns and guidance — pick a geo_column and value_column from the suggestions and re-call.\nSupported geo types: state, district, pincode, rto, city, ac, pc.\n\nPoints mode: if your file has latitude/longitude columns (e.g. from a prior geocoding step, or coordinates you already had) and your question asks to plot/pin/mark locations (\"plot my stores\", \"show me the outlet locations\", \"mark these points\"), the server detects the coordinate columns automatically and renders markers instead of shaded regions — no geo_column/value_column needed. The boundary lines drawn beneath the markers and how far the map zooms are chosen automatically from where the points actually fall (tightens to a state or district for a local cluster, falls back to all-India for a nationwide spread); you can also name a level explicitly (\"plot by assembly constituency\", \"rto wise\") to force it. A response may report points that fall outside every boundary (e.g. offshore or swapped lat/lon) — check for that in the warnings.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "detected_geo": {
+            "additionalProperties": false,
+            "properties": {
+              "column": {
+                "type": "string"
+              },
+              "confidence": {
+                "type": "number"
+              },
+              "geo_type": {
+                "type": "string"
+              },
+              "matched_count": {
+                "type": "integer"
+              },
+              "parent": {
+                "type": "string"
+              },
+              "total_count": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "column",
+              "geo_type",
+              "confidence",
+              "matched_count",
+              "total_count"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "enrich_with": {
+            "additionalProperties": false,
+            "properties": {
+              "columns": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "join_on": {
+                "type": "string"
+              },
+              "table": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "table",
+              "columns"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "file_key": {
+            "type": "string"
+          },
+          "geo_column": {
+            "type": "string"
+          },
+          "geo_level": {
+            "type": "string"
+          },
+          "map_type": {
+            "type": "string"
+          },
+          "output_format": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "render_params": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "sheet": {
+            "type": "string"
+          },
+          "state_hint": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "style": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "table": {
+            "type": "string"
+          },
+          "value_column": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "type": "object"
+      },
+      "name": "question_to_map",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "aggregation_applied": {
+            "additionalProperties": false,
+            "properties": {
+              "aggregated_rows": {
+                "type": "integer"
+              },
+              "grouped_by": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "original_rows": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "original_rows",
+              "aggregated_rows",
+              "method",
+              "note"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "clarification": {
+            "additionalProperties": false,
+            "properties": {
+              "columns": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "class": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "type",
+                    "class"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "guidance": {
+                "additionalProperties": false,
+                "properties": {
+                  "allow_freeform": {
+                    "type": "boolean"
+                  },
+                  "next_actions": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "arguments": {
+                          "additionalProperties": true,
+                          "type": "object"
+                        },
+                        "arguments_from": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "tool": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "tool"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  },
+                  "next_steps_text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "next_actions",
+                  "allow_freeform",
+                  "next_steps_text"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "suggested_geo_columns": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "suggested_value_columns": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "message",
+              "columns",
+              "suggested_geo_columns",
+              "suggested_value_columns"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "computed_data": {
+            "additionalProperties": false,
+            "properties": {
+              "columns": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "returned_rows": {
+                "type": "integer"
+              },
+              "rows": {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "sort_column": {
+                "type": "string"
+              },
+              "sort_order": {
+                "type": "string"
+              },
+              "total_rows": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "columns",
+              "rows",
+              "total_rows",
+              "returned_rows"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "guidance": {
+            "additionalProperties": false,
+            "properties": {
+              "allow_freeform": {
+                "type": "boolean"
+              },
+              "next_actions": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "arguments_from": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "tool": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "tool"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "next_steps_text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "next_actions",
+              "allow_freeform",
+              "next_steps_text"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "level_resolution": {
+            "additionalProperties": false,
+            "properties": {
+              "aggregations": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "columns": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": [
+                        "null",
+                        "array"
+                      ]
+                    },
+                    "dataset": {
+                      "type": "string"
+                    },
+                    "from_level": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "to_level": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "dataset",
+                    "from_level",
+                    "to_level",
+                    "method",
+                    "columns"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "alternatives": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "datasets": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "geo_col": {
+                      "type": "string"
+                    },
+                    "level": {
+                      "type": "string"
+                    },
+                    "rows": {
+                      "type": "integer"
+                    },
+                    "source": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "level",
+                    "geo_col",
+                    "rows"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "method": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "resolved_level": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "datasets",
+              "resolved_level",
+              "method"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "map": {
+            "additionalProperties": false,
+            "properties": {
+              "active_count": {
+                "type": "integer"
+              },
+              "dimensions": {
+                "additionalProperties": false,
+                "properties": {
+                  "height": {
+                    "type": "integer"
+                  },
+                  "width": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "width",
+                  "height"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "expires_at": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string"
+              },
+              "geo_scope": {
+                "type": "string"
+              },
+              "html_url": {
+                "type": "string"
+              },
+              "join_summary": {
+                "additionalProperties": false,
+                "properties": {
+                  "matched": {
+                    "type": "integer"
+                  },
+                  "total": {
+                    "type": "integer"
+                  },
+                  "unmatched": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "matched",
+                  "unmatched",
+                  "total"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "mime_type": {
+                "type": "string"
+              },
+              "preview_image_base64": {
+                "type": "string"
+              },
+              "render_id": {
+                "type": "string"
+              },
+              "subtitle": {
+                "type": "string"
+              },
+              "svg_url": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "total_count": {
+                "type": "integer"
+              },
+              "total_value": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "value_label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "format",
+              "render_id"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "mode": {
+            "type": "string"
+          },
+          "points_plotted": {
+            "type": "integer"
+          },
+          "points_rejected": {
+            "type": "integer"
+          },
+          "rejected_rows": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "resolution_method": {
+            "type": "string"
+          },
+          "resolved_params": {
+            "additionalProperties": false,
+            "properties": {
+              "geo_column": {
+                "type": "string"
+              },
+              "geo_type": {
+                "type": "string"
+              },
+              "map_type": {
+                "type": "string"
+              },
+              "state_hint": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "style": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "value_column": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "map_type",
+              "geo_type",
+              "geo_column",
+              "value_column"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "usage": {
+            "additionalProperties": false,
+            "properties": {
+              "breakdown": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              "month_limit": {
+                "type": "integer"
+              },
+              "month_remaining": {
+                "type": "integer"
+              },
+              "month_used": {
+                "type": "integer"
+              },
+              "this_call": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "this_call",
+              "breakdown",
+              "month_used",
+              "month_limit",
+              "month_remaining"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "description": "Turn latitude/longitude coordinates in an uploaded CSV or XLSX into addresses. Pass a file_key from upload_file.\n\nSingle point, no file: pass only latitude and longitude in decimal degrees (e.g. {\"latitude\": 28.6129, \"longitude\": 77.2295}). The reply carries address, pincode, city, district, state and landmark. status=not_found means no match; tell the user rather than answering yourself.\n\nColumn selection: pass latitude_column and longitude_column, or latlong_column for a single combined column, or coordinate_pairs for several sets. Otherwise the server detects them. When the answer is not unambiguous — several coordinate columns, a weak match, coordinates outside the supported region, or coarse whole-number values — the response is status=clarification_required. Present the choice to the user and re-call with their answer.\n\nResults are written back into the uploaded file: the response carries file_key, a signed file_url, and a small preview. Each pair adds address, pincode, landmark and status columns.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "accept_low_precision": {
+            "type": "boolean"
+          },
+          "coordinate_pairs": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "latitude_column": {
+                  "type": "string"
+                },
+                "latlong_column": {
+                  "type": "string"
+                },
+                "longitude_column": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "file_key": {
+            "type": "string"
+          },
+          "force_new": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "latitude": {
+            "description": "one point's latitude in decimal degrees, e.g. 28.6129 (a string is accepted too)"
+          },
+          "latitude_column": {
+            "type": "string"
+          },
+          "latlong_column": {
+            "type": "string"
+          },
+          "longitude": {
+            "description": "one point's longitude in decimal degrees, e.g. 77.2295 (a string is accepted too)"
+          },
+          "longitude_column": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "reverse_geocode"
+    },
+    {
+      "description": "Run the territory-management pipeline on a branch file uploaded via upload_file. Hybrid async with three modes: pass file_key to START a job (returns a job_id immediately); pass only job_id on subsequent calls to POLL progress; pass job_id AND catchment_type together to RESUME a job that paused for clarification. The pipeline validates that all branches are in one state, computes each branch's isochrone at catchment_distance_km, finds villages (catchment_type='village') or pincodes (catchment_type='pincode') that overlap the isochrone by ≥50%. A village/pincode inside several catchments is kept under EVERY branch (never deduplicated), and the last column closest_branch names the nearest branch by driving distance for those shared units (blank otherwise). Each catchment is split into 5 wedges of 72° (group_number 1-5); each wedge is split into bunches of 1-5 neighbouring units (bunch_number 1..N); each bunch is sequenced via the Trips API (trip_number 1-5); s_no numbers each branch's rows 1..N in that order. Returns a signed URL to an XLSX (download_url) with a Territory sheet of rows and a Maps sheet, and maps: one SVG per branch (map_url) with the branch at the centre, its units shaded by group_number and labelled by s_no, overlaps hatched green (this branch is closest) or red (another branch is closer); render_map=false skips the maps. Optional at start: style_request (the user's words for the map colours, e.g. 'groups in pink shades'; only the 5 group colours and the near/far hatch colours change, applied exactly as asked, pincode maps only) and map_title (replaces the map title). If requested colours make the hatching hard to see, warnings carry a suggestion to pass on to the user. catchment_type is OPTIONAL at start: if omitted, the geo-match service detects the branch file's place columns (a pincode column means pincode, a village column means village), and a catchment_type / area_type / mapping_type column also counts (must be uniform across rows). If the file is unclear (several such columns) or neither the caller nor the file specifies it — or they disagree — the job pauses in phase=awaiting_catchment_type and the poll response carries clarification_needed=true with a clarification_message instead of an error; answer by calling again with that same job_id plus the chosen catchment_type to resume. A file with mixed village/pincode values in its own column fails outright with AMBIGUOUS_CATCHMENT_TYPE. While a job runs, each response carries poll_after_seconds=10: wait 10 seconds, then poll again. Expect phase transitions: validating → isochroning → overlapping → grouping → bunching → routing → distancing → rendering_map → writing_output → complete (or awaiting_catchment_type, from which a resume call re-enters at validating). Flow: upload_file → upload bytes → territory_mapping{file_key,…} → territory_mapping{job_id} until phase=complete or phase=awaiting_catchment_type → if awaiting, territory_mapping{job_id, catchment_type} to resume → territory_mapping{job_id} until phase=complete.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "catchment_distance_km": {
+            "type": "number"
+          },
+          "catchment_type": {
+            "type": "string"
+          },
+          "file_key": {
+            "type": "string"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "map_title": {
+            "type": "string"
+          },
+          "render_map": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "style_request": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "territory_mapping",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "clarification_message": {
+            "type": "string"
+          },
+          "clarification_needed": {
+            "type": "boolean"
+          },
+          "download_url": {
+            "type": "string"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "error_message": {
+            "type": "string"
+          },
+          "guidance": {
+            "additionalProperties": false,
+            "properties": {
+              "allow_freeform": {
+                "type": "boolean"
+              },
+              "next_actions": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "arguments_from": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "tool": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "tool"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "next_steps_text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "next_actions",
+              "allow_freeform",
+              "next_steps_text"
+            ],
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "maps": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "branch_id": {
+                  "type": "string"
+                },
+                "branch_name": {
+                  "type": "string"
+                },
+                "district": {
+                  "type": "string"
+                },
+                "map_url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "branch_id",
+                "map_url"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "percent": {
+            "type": "integer"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "poll_after_seconds": {
+            "type": "integer"
+          },
+          "processed_branches": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "total_branches": {
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "job_id",
+          "phase",
+          "percent"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "description": "Upload a CSV or XLSX file for server-side ingestion under policy (auth, size cap, malware scan, injected-intent scan) and receive a file_key. This is the first step for ANY tool that works on the user's file: question_to_map, geocode, reverse_geocode, pincode_lookup and compute_column all take the returned file_key. When the user names a local CSV/XLSX and wants results added to it (pincodes, cities, coordinates, a computed column), upload it here rather than reading it yourself.\n\nStep 1: Call upload_file with file_name, file_size, and question. The response contains a signed upload_url and a curl command — run the curl command to POST the file bytes. The curl response contains file_key, columns, a row preview, and optionally 'intent' (geo-match service detected geo_column, geo_level, value_column, map_type, confidence) and 'guidance' (a ready-to-fire question_to_map action with all detected parameters pre-filled). Forward the intent fields into question_to_map to skip auto-detection and render immediately.\n\nFor multi-sheet XLSX: the curl response is 'sheet_selection_required' with a file_key and sheets list. Pass file_key and sheet to question_to_map (or any other tool that accepts file_key) — do not call upload_file again.\n\nAfter upload, pass the returned file_key to question_to_map to render a map from the full dataset. The file_key is reusable — for additional questions on the same file, pass the same file_key again without re-uploading. When the upload response includes 'guidance', use its next_actions directly for a zero-round-trip render.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "file_key": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "file_size": {
+            "type": "integer"
+          },
+          "question": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_name",
+          "file_size"
+        ],
+        "type": "object"
+      },
+      "name": "upload_file"
+    }
+  ]
+}

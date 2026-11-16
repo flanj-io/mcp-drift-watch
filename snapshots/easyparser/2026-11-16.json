@@ -1,0 +1,1867 @@
+{
+  "server": "easyparser",
+  "url": "https://mcp.easyparser.com/mcp",
+  "date": "2026-11-16",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "easyparser-mcp",
+    "version": "1.5.0"
+  },
+  "listChangedDeclared": true,
+  "toolCount": 18,
+  "outputSchemaCoveragePct": 100,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Check the Easyparser account: current plan, credit balance (used/remaining/limit), credit reset date, per-minute rate limits, and this month's daily usage breakdown by operation. FREE: this calls the Account API and consumes no credits.\n\nUse this before running expensive multi-page or 12-month-history jobs, when the user asks about their quota or plan, or to analyze usage patterns (e.g. 'which operation consumed the most credits this month?'). Requires an API key.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "check_credits",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "description": "JSON response from the Easyparser Data Service or Account API. Non-object payloads are wrapped as { result }.",
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Get a product's current Best Sellers Rank (BSR): its numerical rank in main categories and sub-category node identifiers. A lightweight, single-purpose tool for popularity and demand tracking.\n\nUse this tool when you only need the rank, e.g. 'Is this product selling well?' or daily rank monitoring. Lower rank number means higher sales velocity. If you also need price, rating or content, use get_product_detail instead (it includes BSR along with everything else). For historical rank trends, use get_sales_history. Costs 1 credit.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "asin": {
+            "description": "Amazon Standard Identification Number, a 10-character alphanumeric product identifier (e.g. B0CJB6V2L5). Found in the product URL after /dp/ or /gp/product/.",
+            "pattern": "^[A-Z0-9]{10}$",
+            "type": "string"
+          },
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "asin"
+        ],
+        "type": "object"
+      },
+      "name": "get_bestseller_rank",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Fetch the parsed result data of a single bulk job item: the actual Amazon data that item produced (product detail, search results, seller profile, etc., depending on the job's operation). This is the same data shown in the item result modal on the Bulk Requests page of the web app.\n\nUse this tool after get_bulk_job_items, when the user wants to see the DATA behind a specific item, not just its status. Typical flow: list_bulk_jobs → get_bulk_job_items → get_bulk_item_result.\n\nIMPORTANT: bulk results are retained for 24 HOURS after the job completes, then they expire. If the item's data has expired, the tool returns a clear message; suggest re-running that item through the matching real-time tool (e.g. get_product_detail for a DETAIL item) to regenerate the data. This tool is free of per-call credits.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "description": "The item_id of a bulk job item. Get it from get_bulk_job_items (each item row has one). This is the same ID the Data Service calls a query ID.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_bulk_item_result",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "description": "JSON response from the Easyparser Data Service or Account API. Non-object payloads are wrapped as { result }.",
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Inspect the individual items inside a bulk job: each item's input value (ASIN, keyword, seller ID...), its status (success/failed/invalid/pending/processing), error message if it failed, credit cost, and completion time.\n\nUse this tool to debug a job after list_bulk_jobs shows failed_items or invalid_items \u003e 0: filter with status='failed' or status='invalid' to see exactly which inputs failed and why. Use search_key to locate one specific ASIN inside a large job. The item's item_id can be used with the Data Service (GET /v1/queries/{id}) to fetch its parsed result.\n\nThis tool is free of per-call credits (monitoring endpoints do not consume credits).",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "description": "ISO date lower bound, e.g. 2026-08-01.",
+            "type": "string"
+          },
+          "date_to": {
+            "description": "ISO date upper bound.",
+            "type": "string"
+          },
+          "group_id": {
+            "description": "The job's group_id. Get it from list_bulk_jobs (each job row has one). Identifies which job's items to inspect.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "description": "Items per page (max 1000). Default 100.",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "page": {
+            "default": 1,
+            "description": "Page number. Default 1.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "search_key": {
+            "description": "Search within item values (e.g. a specific ASIN) to find one item in a large job.",
+            "type": "string"
+          },
+          "sort_direction": {
+            "default": "desc",
+            "description": "Sort by creation time. 'desc' (newest first) is default.",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "description": "Filter items by outcome. Use 'failed' or 'invalid' to debug a partial_success job; omit to see everything.",
+            "enum": [
+              "success",
+              "invalid",
+              "failed",
+              "accepted",
+              "pending",
+              "processing"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_bulk_job_items",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "description": "JSON response from the Easyparser Data Service or Account API. Non-object payloads are wrapped as { result }.",
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Check webhook delivery logs for bulk jobs: whether the completion notification was delivered to the user's callback_url, delivery status, and timestamps. Use this when a job shows as completed but the user's system never received the webhook. This is the classic \"job finished but my integration didn't fire\" debugging case.\n\nScope to one job with group_id (from list_bulk_jobs), or omit it to scan recent deliveries across all jobs. This tool is free of per-call credits.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "bulk_request_id": {
+            "description": "Filter by the job's bulk_request_id.",
+            "type": "string"
+          },
+          "date_from": {
+            "description": "ISO date lower bound.",
+            "type": "string"
+          },
+          "date_to": {
+            "description": "ISO date upper bound.",
+            "type": "string"
+          },
+          "group_id": {
+            "description": "Scope logs to one job's group_id. Omit to see recent webhook deliveries across all jobs.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "description": "Items per page (max 1000). Default 100.",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "page": {
+            "default": 1,
+            "description": "Page number. Default 1.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "request_id": {
+            "description": "Filter by an individual request ID.",
+            "type": "string"
+          },
+          "sort_direction": {
+            "default": "desc",
+            "description": "Sort by creation time. 'desc' (newest first) is default.",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "description": "Filter by delivery status (e.g. 'success', 'failed').",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_bulk_webhook_logs",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "description": "JSON response from the Easyparser Data Service or Account API. Non-object payloads are wrapped as { result }.",
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "List the user's API request error logs: the same data shown on the Errors page of the Easyparser web app. Covers both real-time API errors and bulk job errors: each row has the platform, operation, domain, error code, channel (BULK/REALTIME), the request parameters that caused it, and a timestamp.\n\nUse this tool when the user asks about failures: \"why are my requests failing?\", \"show me recent errors\", \"any webhook errors today?\", \"what went wrong with my DETAIL calls?\". Filter by error_channel (BULK or REALTIME), error_code, operation, or domain to narrow down. Each row includes a request_id and the query_params that triggered the error, so you can trace exactly which input failed.\n\nThis tool is free of per-call credits (monitoring endpoints do not consume credits).",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "description": "ISO date lower bound, e.g. 2026-08-01.",
+            "type": "string"
+          },
+          "date_to": {
+            "description": "ISO date upper bound.",
+            "type": "string"
+          },
+          "domain": {
+            "description": "Filter by marketplace domain.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "error_channel": {
+            "description": "Filter by channel: BULK (bulk job errors) or REALTIME (real-time API errors). Omit for both.",
+            "enum": [
+              "BULK",
+              "REALTIME"
+            ],
+            "type": "string"
+          },
+          "error_code": {
+            "description": "Filter by a specific error code, e.g. 'WEBHOOK_ERROR_404' or 'SOMETHING_WENT_WRONG'.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "description": "Items per page (max 1000). Default 100.",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "operation": {
+            "description": "Filter by operation type, e.g. DETAIL or SEARCH.",
+            "enum": [
+              "DETAIL",
+              "OFFER",
+              "SEARCH",
+              "PRODUCT_LOOKUP",
+              "SALES_ANALYSIS_HISTORY",
+              "BEST_SELLERS_RANK",
+              "PACKAGE_DIMENSION",
+              "SELLER_PROFILE",
+              "SELLER_PRODUCTS",
+              "SELLER_FEEDBACK"
+            ],
+            "type": "string"
+          },
+          "order_by": {
+            "default": "create_date",
+            "description": "Sort field. Default 'create_date'.",
+            "enum": [
+              "create_date",
+              "error_channel",
+              "error_code",
+              "platform",
+              "domain",
+              "operation"
+            ],
+            "type": "string"
+          },
+          "order_type": {
+            "default": "desc",
+            "description": "Sort direction. 'desc' (newest first) is default.",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "default": 1,
+            "description": "Page number. Default 1.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "platform": {
+            "description": "Filter by platform (e.g. 'AMZ').",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_error_logs",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "description": "JSON response from the Easyparser Data Service or Account API. Non-object payloads are wrapped as { result }.",
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Get a product's precise physical and logistical attributes: package height, width, length, weight, and its Amazon fee category (e.g. Computers, Apparel). This is the FBA fee-estimation and shipping-cost tool.\n\nUse this tool when the question is about shipping, storage, FBA fees, or warehouse planning. Do NOT use it for general product info: get_product_detail includes a human-readable dimensions string, but only THIS tool returns the structured fee category and exact measurements needed for fee calculation. Costs 1 credit.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "asin": {
+            "description": "Amazon Standard Identification Number, a 10-character alphanumeric product identifier (e.g. B0CJB6V2L5). Found in the product URL after /dp/ or /gp/product/.",
+            "pattern": "^[A-Z0-9]{10}$",
+            "type": "string"
+          },
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "asin"
+        ],
+        "type": "object"
+      },
+      "name": "get_package_dimensions",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Fetch complete, structured information about a single Amazon product: title, brand, images, feature bullets, description, Buy Box price and availability, Prime eligibility, rating and review count, Best Sellers Rank, category path, variants, specifications, and top reviews. This is the primary tool for product analysis, listing enrichment, and price monitoring.\n\nUse this tool when you need a full product profile. If you only need competing seller prices, use get_product_offers instead (cheaper context). If you only need the sales rank, use get_bestseller_rank. If you only need shipping dimensions or the FBA fee category, use get_package_dimensions.\n\nProvide EITHER the identifier field OR url, never both. Costs 1 credit; set a_plus_content to true only when the user explicitly asks about enhanced brand content, as it costs 1 extra credit.\n\nTo see what a shopper at a specific location sees (price, availability, delivery date), pass the inline address fields (zip_code, or city/district/country_code where the domain needs them); no setup is needed. A new location is saved to the account and counts once against the plan's address limit; repeat requests for the same location reuse it. Requests with inline address fields can take up to 45 seconds. Check applied_address in the response: if it does not contain the values you sent, the address was not applied.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "a_plus_content": {
+            "default": false,
+            "description": "Set true to include the 'From the manufacturer' A+ enhanced brand content. Costs 1 additional credit. Default false.",
+            "type": "boolean"
+          },
+          "address_id": {
+            "description": "ID of an Active saved address for the same domain, from https://app.easyparser.com/addresses. Only use it when the user gives an address ID. For a ZIP code or city, use the inline fields instead. Inline fields override address_id.",
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "asin": {
+            "description": "Amazon Standard Identification Number, a 10-character alphanumeric product identifier (e.g. B0CJB6V2L5). Found in the product URL after /dp/ or /gp/product/.",
+            "pattern": "^[A-Z0-9]{10}$",
+            "type": "string"
+          },
+          "city": {
+            "description": "Inline delivery address: city. Only for .com.au (with zip_code, e.g. 'KEW'), .ae (with district, e.g. 'Abu Dhabi'), .sa and .eg (alone, one of Amazon's delivery cities, e.g. 'Riyadh'). Do not send it on other domains.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "country_code": {
+            "description": "Inline delivery address: destination country for cross-border delivery as an ISO 3166-1 alpha-2 code (e.g. 'GB' on .com). On .nl only 'NL' or 'BE'.",
+            "minLength": 2,
+            "type": "string"
+          },
+          "currency": {
+            "description": "ISO currency code for price display (e.g. usd, eur, try). Prices are converted by Amazon's own display logic.",
+            "type": "string"
+          },
+          "district": {
+            "description": "Inline delivery address: area within city. Only on .ae, together with city (e.g. 'ADCO Compound').",
+            "minLength": 1,
+            "type": "string"
+          },
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "description": "Language code for the Amazon page, in locale format (e.g. en_US, de_DE, tr_TR). Affects the language of titles, descriptions and reviews in the response.",
+            "type": "string"
+          },
+          "seller_id": {
+            "description": "Fetch the product as offered by a specific seller (their Seller ID). Only use when the user asks about a specific merchant's offer.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Full Amazon product URL (e.g. https://www.amazon.com/dp/B0CJB6V2L5). Use this when the user pastes a link instead of an ASIN.",
+            "format": "uri",
+            "type": "string"
+          },
+          "zip_code": {
+            "description": "Inline delivery address: ZIP or postal code, so prices, availability and delivery dates match a shopper at that location. Examples: '10001' on .com, 'SW1A 1AA' on .co.uk. Join two-part codes with a comma: 'N0E,1Y0' on .ca, '01310,100' on .com.br, '241,0014' on .co.jp. On .com.au send it with city.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_product_detail",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Fetch the list of seller offers for an Amazon product: every merchant selling the item with their price, shipping cost, condition (new/used), fulfillment type (FBA/FBM), and seller rating. Also returns the Buy Box winner. This is the tool for competitive price analysis, reseller monitoring, and availability tracking.\n\nUse this tool when the question is about WHO sells the product and at WHAT price. If you need the product's own details (title, images, rating), use get_product_detail instead.\n\nEach requested page costs 1 credit. Start with a single page (default) and only increase max_page if the user needs the full offer list. Use the condition and shipping filters to narrow results instead of paginating; it is cheaper.\n\nTo see what a shopper at a specific location sees (price, availability, delivery date), pass the inline address fields (zip_code, or city/district/country_code where the domain needs them); no setup is needed. A new location is saved to the account and counts once against the plan's address limit; repeat requests for the same location reuse it. Requests with inline address fields can take up to 45 seconds. Check applied_address in the response: if it does not contain the values you sent, the address was not applied.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "address_id": {
+            "description": "ID of an Active saved address for the same domain, from https://app.easyparser.com/addresses. Only use it when the user gives an address ID. For a ZIP code or city, use the inline fields instead. Inline fields override address_id.",
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "asin": {
+            "description": "Amazon Standard Identification Number, a 10-character alphanumeric product identifier (e.g. B0CJB6V2L5). Found in the product URL after /dp/ or /gp/product/.",
+            "pattern": "^[A-Z0-9]{10}$",
+            "type": "string"
+          },
+          "city": {
+            "description": "Inline delivery address: city. Only for .com.au (with zip_code, e.g. 'KEW'), .ae (with district, e.g. 'Abu Dhabi'), .sa and .eg (alone, one of Amazon's delivery cities, e.g. 'Riyadh'). Do not send it on other domains.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "condition": {
+            "description": "Filter offers by item condition. Omit to include all conditions.",
+            "enum": [
+              "new",
+              "used_like_new",
+              "used_very_good",
+              "used_good",
+              "used_acceptable"
+            ],
+            "type": "string"
+          },
+          "country_code": {
+            "description": "Inline delivery address: destination country for cross-border delivery as an ISO 3166-1 alpha-2 code (e.g. 'GB' on .com). On .nl only 'NL' or 'BE'.",
+            "minLength": 2,
+            "type": "string"
+          },
+          "district": {
+            "description": "Inline delivery address: area within city. Only on .ae, together with city (e.g. 'ADCO Compound').",
+            "minLength": 1,
+            "type": "string"
+          },
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "free_shipping": {
+            "description": "If true, return only offers with free shipping.",
+            "type": "boolean"
+          },
+          "max_page": {
+            "default": 1,
+            "description": "Ending page number. Each page costs 1 credit; max 5 pages per request. Default 1.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "min_page": {
+            "default": 1,
+            "description": "Starting page number. Default 1.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prime": {
+            "description": "If true, return only Prime-eligible offers.",
+            "type": "boolean"
+          },
+          "zip_code": {
+            "description": "Inline delivery address: ZIP or postal code, so prices, availability and delivery dates match a shopper at that location. Examples: '10001' on .com, 'SW1A 1AA' on .co.uk. Join two-part codes with a comma: 'N0E,1Y0' on .ca, '01310,100' on .com.br, '241,0014' on .co.jp. On .com.au send it with city.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "asin"
+        ],
+        "type": "object"
+      },
+      "name": "get_product_offers",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Retrieve a product's historical performance over up to 12 months: weekly aggregated trends for estimated views/traffic, sales, price, and Best Sellers Rank. This is Easyparser's 'time machine', the deepest competitive-intelligence tool in this server.\n\nUse this tool for trend forecasting, seasonality analysis, conversion-rate estimation, and investment/sourcing due diligence. Do NOT use it for a simple current price check; get_product_detail is 5x cheaper for that.\n\nIMPORTANT cost rule: the base cost is 5 credits, and each month of history adds 1 credit (3 months = 8 credits, 12 months = 17 credits). Always ask the user how far back they need, or default to 3 months for a quick trend read. The history array in the response is aggregated by WEEK, not by day.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "asin": {
+            "description": "Amazon Standard Identification Number, a 10-character alphanumeric product identifier (e.g. B0CJB6V2L5). Found in the product URL after /dp/ or /gp/product/.",
+            "pattern": "^[A-Z0-9]{10}$",
+            "type": "string"
+          },
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "history_range": {
+            "default": "0",
+            "description": "Depth of historical data in months. '0' returns only the current snapshot (5 credits). '3', '6', '9', '12' add weekly history at +1 credit per month. Default '0'.",
+            "enum": [
+              "0",
+              "3",
+              "6",
+              "9",
+              "12"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "asin"
+        ],
+        "type": "object"
+      },
+      "name": "get_sales_history",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Read individual buyer feedback entries for an Amazon seller: star ratings, comment text, and dates, filterable by rating range and time period. This is the reputation deep-dive tool.\n\nUse this tool when the user wants to read actual buyer comments about a seller, analyze complaint patterns, or audit service quality. For aggregate reputation scores (30/90/365-day percentages) without individual comments, get_seller_profile is sufficient and cheaper in context.\n\nEach page costs 1 credit. To find dissatisfied customers, set max_rating to 3 instead of paging through everything.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "history_range": {
+            "default": "all",
+            "description": "Time period filter: '1' or '3' or '12' for months, 'all' for everything. Default 'all'.",
+            "enum": [
+              "1",
+              "3",
+              "12",
+              "all"
+            ],
+            "type": "string"
+          },
+          "max_page": {
+            "default": 1,
+            "description": "Ending page number. Each page costs 1 credit; max 5 pages per request. Default 1.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_rating": {
+            "default": 5,
+            "description": "Maximum star rating to include (1-5). Set to 3 to focus on negative feedback. Default 5.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "min_page": {
+            "default": 1,
+            "description": "Starting page number. Default 1.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "min_rating": {
+            "default": 1,
+            "description": "Minimum star rating to include (1-5). Default 1.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "seller_id": {
+            "description": "Amazon's unique seller identifier (e.g. A1MCYUGJD2ILFU). Found in seller profile URLs as the 'seller=' or 'me=' parameter.",
+            "minLength": 5,
+            "type": "string"
+          }
+        },
+        "required": [
+          "seller_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_seller_feedback",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Extract a seller's full product catalog: every ASIN they sell with brand, category, price, Prime status, variant counts, and rating data. Also returns dynamic refinement filters (department, shipping, sustainability) for drilling into the catalog.\n\nUse this tool for competitor inventory analysis, stock monitoring, and pricing-strategy research. If you need the seller's legal identity or reputation instead of their products, use get_seller_profile.\n\nEach page costs 1 credit. Start with one page and use sort_by (e.g. 'exact-aware-popularity-rank' for best sellers first) to surface the most relevant products early. Provide EITHER seller_id OR url, never both.\n\nTo see what a shopper at a specific location sees (price, availability, delivery date), pass the inline address fields (zip_code, or city/district/country_code where the domain needs them); no setup is needed. A new location is saved to the account and counts once against the plan's address limit; repeat requests for the same location reuse it. Requests with inline address fields can take up to 45 seconds. Check applied_address in the response: if it does not contain the values you sent, the address was not applied.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "address_id": {
+            "description": "ID of an Active saved address for the same domain, from https://app.easyparser.com/addresses. Only use it when the user gives an address ID. For a ZIP code or city, use the inline fields instead. Inline fields override address_id.",
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "city": {
+            "description": "Inline delivery address: city. Only for .com.au (with zip_code, e.g. 'KEW'), .ae (with district, e.g. 'Abu Dhabi'), .sa and .eg (alone, one of Amazon's delivery cities, e.g. 'Riyadh'). Do not send it on other domains.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "country_code": {
+            "description": "Inline delivery address: destination country for cross-border delivery as an ISO 3166-1 alpha-2 code (e.g. 'GB' on .com). On .nl only 'NL' or 'BE'.",
+            "minLength": 2,
+            "type": "string"
+          },
+          "district": {
+            "description": "Inline delivery address: area within city. Only on .ae, together with city (e.g. 'ADCO Compound').",
+            "minLength": 1,
+            "type": "string"
+          },
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "exclude_refinements": {
+            "default": false,
+            "description": "If true, omits the refinement filter list from the response, reducing payload size. Default false.",
+            "type": "boolean"
+          },
+          "language": {
+            "description": "Language code for the Amazon page, in locale format (e.g. en_US, de_DE, tr_TR). Affects the language of titles, descriptions and reviews in the response.",
+            "type": "string"
+          },
+          "max_page": {
+            "default": 1,
+            "description": "Ending page number. Each page costs 1 credit; max 5 pages per request. Default 1.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "min_page": {
+            "default": 1,
+            "description": "Starting page number. Default 1.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "seller_id": {
+            "description": "Amazon's unique seller identifier (e.g. A1MCYUGJD2ILFU). Found in seller profile URLs as the 'seller=' or 'me=' parameter.",
+            "minLength": 5,
+            "type": "string"
+          },
+          "sort_by": {
+            "description": "Catalog ordering. 'featured-rank' is default; 'exact-aware-popularity-rank' sorts by popularity (best sellers first); 'price-asc-rank'/'price-desc-rank' by price; 'date-desc-rank' by newest.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Full Amazon seller profile or storefront URL (e.g. https://www.amazon.com/sp?seller=A1MCYUGJD2ILFU).",
+            "format": "uri",
+            "type": "string"
+          },
+          "zip_code": {
+            "description": "Inline delivery address: ZIP or postal code, so prices, availability and delivery dates match a shopper at that location. Examples: '10001' on .com, 'SW1A 1AA' on .co.uk. Join two-part codes with a comma: 'N0E,1Y0' on .ca, '01310,100' on .com.br, '241,0014' on .co.jp. On .com.au send it with city.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_seller_products",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Unmask the legal identity and reputation of any Amazon merchant: legal business name, registered business address, and granular feedback trends over 30/90/365 days and lifetime. This is the supplier-verification and brand-protection tool.\n\nUse this tool when the user asks 'who is this seller?', 'is this merchant legitimate?', or needs a supplier's legal entity for compliance or invoicing. To see WHAT the seller sells, use get_seller_products. To read individual buyer reviews about the seller, use get_seller_feedback.\n\nProvide EITHER seller_id OR url, never both. You can discover a product's seller by calling get_product_offers first. Costs 1 credit.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "description": "Language code for the Amazon page, in locale format (e.g. en_US, de_DE, tr_TR). Affects the language of titles, descriptions and reviews in the response.",
+            "type": "string"
+          },
+          "seller_id": {
+            "description": "Amazon's unique seller identifier (e.g. A1MCYUGJD2ILFU). Found in seller profile URLs as the 'seller=' or 'me=' parameter.",
+            "minLength": 5,
+            "type": "string"
+          },
+          "url": {
+            "description": "Full Amazon seller profile or storefront URL (e.g. https://www.amazon.com/sp?seller=A1MCYUGJD2ILFU).",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_seller_profile",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Find products Amazon considers similar to a given ASIN: returns the source product plus a 'similar' list of related ASINs with title, brand, category and image. This is the competitor and alternative discovery tool.\n\nUse this tool when the user asks for alternatives, competing products, or 'what else is like this?' for a specific ASIN. For keyword-based discovery without a starting product, use search_products instead. To compare the found products in depth, follow up with get_product_detail on the ASINs that matter.\n\nCost depends on similar_limit: 10 results = 1 credit (default), 50 = 6 credits, 100 = 11 credits. If no similar products are found, only 1 credit is charged. Keep the default 10 unless the user asks for a broad list. Delivery-address localization is not supported for this operation.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "asin": {
+            "description": "Amazon Standard Identification Number, a 10-character alphanumeric product identifier (e.g. B0CJB6V2L5). Found in the product URL after /dp/ or /gp/product/.",
+            "pattern": "^[A-Z0-9]{10}$",
+            "type": "string"
+          },
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "similar_limit": {
+            "default": "10",
+            "description": "Maximum number of similar products to return: '10' (1 credit, default), '50' (6 credits) or '100' (11 credits).",
+            "enum": [
+              "10",
+              "50",
+              "100"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "asin"
+        ],
+        "type": "object"
+      },
+      "name": "get_similar_products",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "List the user's bulk extraction jobs with their progress: operation, domain, status, total/completed/failed/invalid item counts, and timestamps. This reads the SAME data as the Bulk Requests page in the Easyparser web app, so it can see and track jobs the user started from the app UI, not just jobs submitted through this MCP server.\n\nUse this tool when the user asks about their bulk jobs: \"is my job done?\", \"what bulk jobs are running?\", \"did the DETAIL batch finish?\". Each row includes a group_id: pass it to get_bulk_job_items to drill into individual items, or to get_bulk_webhook_logs to check webhook deliveries.\n\nStatuses: pending (queued), processing (running), completed (all items succeeded), partial_success (some items failed or were dropped; check failed_items/invalid_items counts), failed. This tool is free of per-call credits (monitoring endpoints do not consume credits).",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "bulk_request_id": {
+            "description": "Look up a specific job by its bulk_request_id (returned when the job was submitted).",
+            "type": "string"
+          },
+          "domain": {
+            "description": "Filter by marketplace domain.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "description": "Items per page (max 1000). Default 100.",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "operation": {
+            "description": "Filter by operation type, e.g. DETAIL or SEARCH.",
+            "enum": [
+              "DETAIL",
+              "OFFER",
+              "SEARCH",
+              "PRODUCT_LOOKUP",
+              "SALES_ANALYSIS_HISTORY",
+              "BEST_SELLERS_RANK",
+              "PACKAGE_DIMENSION",
+              "SELLER_PROFILE",
+              "SELLER_PRODUCTS",
+              "SELLER_FEEDBACK"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "default": 1,
+            "description": "Page number. Default 1.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sort_direction": {
+            "default": "desc",
+            "description": "Sort by creation time. 'desc' (newest first) is default.",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "description": "Filter by job status: pending, processing, completed, partial_success (some items failed), failed.",
+            "enum": [
+              "pending",
+              "processing",
+              "completed",
+              "partial_success",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_bulk_jobs",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "description": "JSON response from the Easyparser Data Service or Account API. Non-object payloads are wrapped as { result }.",
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List all Easyparser operations available in this server, with their parameters, credit costs, and example use cases. Works WITHOUT an API key: call this first to understand what the server can do, or when you are unsure which tool fits the user's question. Also returns the list of supported Amazon marketplace domains.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "operation": {
+            "description": "Optional. Get the usage guide for one operation instead of the whole catalog.",
+            "enum": [
+              "DETAIL",
+              "OFFER",
+              "SEARCH",
+              "PRODUCT_LOOKUP",
+              "SALES_ANALYSIS_HISTORY",
+              "BEST_SELLERS_RANK",
+              "PACKAGE_DIMENSION",
+              "SIMILAR_PRODUCTS",
+              "SELLER_PROFILE",
+              "SELLER_PRODUCTS",
+              "SELLER_FEEDBACK"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_operations",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "operations": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "cost": {
+                  "type": "string"
+                },
+                "input": {
+                  "type": "string"
+                },
+                "operation": {
+                  "type": "string"
+                },
+                "tool": {
+                  "type": "string"
+                },
+                "use_case": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "operation",
+                "tool",
+                "cost",
+                "input",
+                "use_case"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "server": {
+            "type": "string"
+          },
+          "signup": {
+            "type": "string"
+          },
+          "supported_domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "server",
+          "operations",
+          "supported_domains",
+          "signup",
+          "note"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Convert an external product identifier (UPC, EAN, GTIN, ISBN, JAN, MINSAN) into the corresponding Amazon ASIN, with an essential product snapshot. This is the bridge between manufacturer/retail barcodes and the Amazon ecosystem.\n\nUse this tool when the user has a barcode or standard product code and wants to find the matching Amazon listing. Typical workflows: catalog matching, inventory synchronization, converting supplier data into Amazon ASINs. Also accepts ASIN as input type if you need to validate one.\n\nYou MUST set identifier_type to match the code you have. Guessing the wrong type returns no results. UPC is 12 digits, EAN/GTIN is 13, ISBN is 10 or 13 (books). If the user gives a keyword instead of a code, use search_products instead. Costs 1 credit.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "identifier": {
+            "description": "The product code value (e.g. '724382975021' for a UPC). Digits only for barcode types.",
+            "type": "string"
+          },
+          "identifier_type": {
+            "description": "The type of code provided. UPC: 12-digit US barcode. EAN/GTIN: 13-digit international barcode. ISBN: book identifier. JAN: Japanese barcode. MINSAN: Italian pharma code. ASIN: Amazon's own identifier.",
+            "enum": [
+              "ASIN",
+              "EAN",
+              "GTIN",
+              "ISBN",
+              "JAN",
+              "MINSAN",
+              "UPC"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "identifier_type"
+        ],
+        "type": "object"
+      },
+      "name": "lookup_product",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Search Amazon by keyword or a full search/category URL and get structured product listings: ASIN, title, price, rating, review count, Prime status, and badges (Best Seller, Amazon's Choice) for each result. Also returns the available refinement filters (category, brand, price range) with their IDs.\n\nUse this tool for market research, keyword analysis, and product discovery. If the user already has an ASIN or product URL, do NOT search; use get_product_detail directly.\n\nEach page costs 1 credit. One page typically returns 20-40 products, which is enough for most questions. Use sort_by and exclude_sponsored to improve result quality instead of fetching more pages. To filter by category or brand, first run one search and read the refinements field in the response to discover valid filter IDs, then pass them in refinements.\n\nTo see what a shopper at a specific location sees (price, availability, delivery date), pass the inline address fields (zip_code, or city/district/country_code where the domain needs them); no setup is needed. A new location is saved to the account and counts once against the plan's address limit; repeat requests for the same location reuse it. Requests with inline address fields can take up to 45 seconds. Check applied_address in the response: if it does not contain the values you sent, the address was not applied.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "address_id": {
+            "description": "ID of an Active saved address for the same domain, from https://app.easyparser.com/addresses. Only use it when the user gives an address ID. For a ZIP code or city, use the inline fields instead. Inline fields override address_id.",
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "city": {
+            "description": "Inline delivery address: city. Only for .com.au (with zip_code, e.g. 'KEW'), .ae (with district, e.g. 'Abu Dhabi'), .sa and .eg (alone, one of Amazon's delivery cities, e.g. 'Riyadh'). Do not send it on other domains.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "country_code": {
+            "description": "Inline delivery address: destination country for cross-border delivery as an ISO 3166-1 alpha-2 code (e.g. 'GB' on .com). On .nl only 'NL' or 'BE'.",
+            "minLength": 2,
+            "type": "string"
+          },
+          "currency": {
+            "description": "ISO currency code for price display (e.g. usd, eur, try). Prices are converted by Amazon's own display logic.",
+            "type": "string"
+          },
+          "district": {
+            "description": "Inline delivery address: area within city. Only on .ae, together with city (e.g. 'ADCO Compound').",
+            "minLength": 1,
+            "type": "string"
+          },
+          "domain": {
+            "default": ".com",
+            "description": "Amazon marketplace domain extension. Determines the regional Amazon site the data is fetched from. Use the domain that matches the user's market, because prices, availability and rankings differ across marketplaces.",
+            "enum": [
+              ".com",
+              ".co.uk",
+              ".de",
+              ".fr",
+              ".it",
+              ".es",
+              ".ca",
+              ".com.mx",
+              ".com.br",
+              ".co.jp",
+              ".in",
+              ".com.au",
+              ".ae",
+              ".sa",
+              ".nl",
+              ".pl",
+              ".se",
+              ".com.be",
+              ".com.tr",
+              ".sg",
+              ".ie",
+              ".eg"
+            ],
+            "type": "string"
+          },
+          "exclude_sponsored": {
+            "default": false,
+            "description": "If true, removes sponsored (paid ad) products from results. Recommended true for organic market analysis.",
+            "type": "boolean"
+          },
+          "keyword": {
+            "description": "Search query as a user would type it into Amazon (e.g. 'stainless steel water bottle 40oz'). Mutually exclusive with url.",
+            "type": "string"
+          },
+          "language": {
+            "description": "Language code for the Amazon page, in locale format (e.g. en_US, de_DE, tr_TR). Affects the language of titles, descriptions and reviews in the response.",
+            "type": "string"
+          },
+          "max_page": {
+            "default": 1,
+            "description": "Ending page number. Each page costs 1 credit; max 5 pages per request. Default 1.",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "min_page": {
+            "default": 1,
+            "description": "Starting page number. Default 1.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "refinements": {
+            "description": "Category/attribute filters in Amazon's format: 'n:\u003ccategory_id\u003e,p_\u003cfilter_group\u003e:\u003cfilter_id\u003e'. Discover valid IDs from the refinements field of a previous search response. Example: 'n:7141123011,p_123:502215'.",
+            "type": "string"
+          },
+          "sort_by": {
+            "default": "featured",
+            "description": "Result ordering. 'featured' is Amazon's default; 'price-asc-rank' cheapest first; 'price-desc-rank' most expensive; 'review-rank' most reviewed; 'date-desc-rank' newest listings; 'exact-aware-popularity-rank' by popularity.",
+            "enum": [
+              "featured",
+              "price-asc-rank",
+              "price-desc-rank",
+              "review-rank",
+              "date-desc-rank",
+              "exact-aware-popularity-rank"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "description": "Full Amazon search or category URL. Use when the user pastes an Amazon link containing filters. Mutually exclusive with keyword.",
+            "format": "uri",
+            "type": "string"
+          },
+          "zip_code": {
+            "description": "Inline delivery address: ZIP or postal code, so prices, availability and delivery dates match a shopper at that location. Examples: '10001' on .com, 'SW1A 1AA' on .co.uk. Join two-part codes with a comma: 'N0E,1Y0' on .ca, '01310,100' on .com.br, '241,0014' on .co.jp. On .com.au send it with city.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "search_products",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "applied_address": {
+            "additionalProperties": {},
+            "description": "Delivery address the request used (zipCode array, city, district, country_code). Without address fields this is the marketplace default.",
+            "type": "object"
+          },
+          "credits_remaining": {
+            "description": "Credits left on the account after this request.",
+            "type": "number"
+          },
+          "credits_used": {
+            "description": "Credits charged for this request.",
+            "type": "number"
+          },
+          "data": {
+            "description": "Parsed Amazon data for the operation."
+          },
+          "operation": {
+            "description": "Easyparser operation that ran, e.g. DETAIL or OFFER.",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Easyparser request ID, useful for support and error logs.",
+            "type": "string"
+          },
+          "success": {
+            "description": "True when the request completed.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "operation"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

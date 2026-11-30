@@ -181,9 +181,17 @@ func hardenedCheckRedirect(record func(*PolicyError)) func(req *http.Request, vi
 // server's ca_bundle).
 func PublicTransport(tlsCfg *tls.Config) http.RoundTripper {
 	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.DialContext = safeDialContext(func(*PolicyError) {})
+	harden(t, func(*PolicyError) {})
 	if tlsCfg != nil {
 		t.TLSClientConfig = tlsCfg
 	}
 	return t
+}
+
+// harden makes t dial only addresses that pass the policy. It also drops any
+// proxy: with a proxy the transport dials the proxy, and the proxy resolves
+// and connects to the target, so the dial-time check would never see it.
+func harden(t *http.Transport, record func(*PolicyError)) {
+	t.Proxy = nil
+	t.DialContext = safeDialContext(record)
 }

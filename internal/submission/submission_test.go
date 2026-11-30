@@ -66,6 +66,7 @@ func TestEachBlockingRuleStopsPromotion(t *testing.T) {
 		RuleOperator:   func(in *Input) { in.Operator = "  " },
 		RuleNotWatched: func(in *Input) { in.Probe.URL = "https://FIRMENWATCH.ch/api/mcp/" },
 		RuleNotAFarm:   func(in *Input) { in.PriorSubmissions = 3 },
+		RulePlainURL:   func(in *Input) { in.Probe.URL += "?v=2" },
 	}
 	for rule, mutate := range cases {
 		t.Run(rule, func(t *testing.T) {
@@ -174,4 +175,22 @@ func TestPRBodyCarriesTheReviewChecklist(t *testing.T) {
 func entryYAML(name, url string) string {
 	return "  - name: " + name + "\n    url: " + url + "\n    transport: streamable-http\n    auth: none\n" +
 		"    source_of_url: test\n    status: reachable\n    tier: vendor\n    operator: X\n    kind: api\n"
+}
+
+// A watched URL with a query, fragment, port or an encoded path is the same
+// endpoint to the fetcher, so none of them may slip past the duplicate check.
+func TestURLVariantsCannotDodgeTheDuplicateCheck(t *testing.T) {
+	for _, u := range []string{
+		"https://firmenwatch.ch/api/mcp?x=1",
+		"https://firmenwatch.ch/api/mcp#frag",
+		"https://firmenwatch.ch:443/api/mcp",
+		"https://user@firmenwatch.ch/api/mcp",
+		"https://firmenwatch.ch/api/%6Dcp",
+	} {
+		in := reachable()
+		in.Probe.URL = u
+		if o := Evaluate(in); o.Promote {
+			t.Errorf("%s was promoted as a new server", u)
+		}
+	}
 }

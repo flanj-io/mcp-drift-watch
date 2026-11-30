@@ -32,14 +32,11 @@ on:
   issues:
     types: [opened, labeled]
 
-# contents and pull-requests are written only by the last step, which pushes
-# a submission/ branch and opens a pull request; the issue text reaches it only
-# through cmd/submission, which validates the entry and strips the operator
-# answer down to plain text.
-permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+# Two jobs, so the one that reads the stranger's issue and contacts the
+# stranger's endpoint never holds a token that can write code. `probe` reads
+# the repo and comments; `propose` only receives cmd/submission's validated
+# output as an artifact, pushes a submission/ branch and opens the PR.
+permissions: {}
 
 concurrency:
   group: probe-submission-${{ github.event.issue.number }}
@@ -47,6 +44,12 @@ concurrency:
 
 jobs:
   probe:
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      promote: ${{ steps.curate.outputs.promote }}
+      name: ${{ steps.curate.outputs.name }}
     if: >-
       (github.event.action == 'opened'
         && startsWith(github.event.issue.title, '[server]')
@@ -57,6 +60,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v7
         with:
@@ -151,18 +156,55 @@ jobs:
             -comment "$RUNNER_TEMP/curation.md" -pr-body "$RUNNER_TEMP/pr.md" >> "$GITHUB_OUTPUT"
           gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/curation.md"
 
-      - name: Open the pull request
+      - name: Hand the proposal to the propose job
         if: steps.curate.outputs.promote == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/proposal"
+          cp servers.yaml "$RUNNER_TEMP/proposal/servers.yaml"
+          cp "$RUNNER_TEMP/pr.md" "$RUNNER_TEMP/proposal/pr.md"
+
+      - if: steps.curate.outputs.promote == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: proposal
+          path: ${{ runner.temp }}/proposal/
+          retention-days: 1
+
+  propose:
+    needs: probe
+    if: needs.probe.outputs.promote == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: proposal
+          path: ${{ runner.temp }}/proposal
+
+      - name: Open the pull request
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.issue.number }}
-          NAME: ${{ steps.curate.outputs.name }}
+          NAME: ${{ needs.probe.outputs.name }}
           REVIEWER: ${{ vars.SUBMISSION_REVIEWER }}
         run: |
           BRANCH="submission/issue-$ISSUE"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The proposal must be this checkout's servers.yaml plus appended
+          # lines only; anything else (main moved, or a tampered artifact) stops.
+          if ! head -c "$(wc -c < servers.yaml)" "$RUNNER_TEMP/proposal/servers.yaml" | cmp -s - servers.yaml; then
+            echo "::error::the proposal does not extend servers.yaml on main; re-apply the server-submission label to retry"
+            exit 1
+          fi
           git switch -c "$BRANCH"
+          cp "$RUNNER_TEMP/proposal/servers.yaml" servers.yaml
           git add servers.yaml
           git commit -m "Watch $NAME (submission #$ISSUE)"
           # The branch belongs to this workflow; a re-queue replaces it.
@@ -173,7 +215,7 @@ jobs:
             gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Re-queued: pull request #$EXISTING now carries the updated entry."
             exit 0
           fi
-          ARGS=(--repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "Watch $NAME (submission #$ISSUE)" --body-file "$RUNNER_TEMP/pr.md")
+          ARGS=(--repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "Watch $NAME (submission #$ISSUE)" --body-file "$RUNNER_TEMP/proposal/pr.md")
           if [ -n "$REVIEWER" ]; then ARGS+=(--reviewer "$REVIEWER"); fi
           if ! gh pr create "${ARGS[@]}"; then
             # Actions may be barred from opening pull requests; leave a link a

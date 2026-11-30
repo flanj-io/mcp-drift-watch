@@ -26,6 +26,7 @@ const (
 	RuleNotWatched = "not-already-watched"
 	RuleNotAFarm   = "not-a-content-farm"
 	RuleDomain     = "domain-not-watched"
+	RulePlainURL   = "plain-url"
 )
 
 // FarmThreshold is how many earlier submissions from one account make the
@@ -85,6 +86,8 @@ func Evaluate(in Input) Outcome {
 		}
 	}
 	add(RuleNotWatched, watched == "", true, orElse(watched, "already watched as "+watched, "URL not in servers.yaml"))
+	add(RulePlainURL, plainURL(in.Probe.URL), true,
+		"no query, fragment, port or credentials, so the URL cannot alias a watched one")
 	add(RuleNotAFarm, in.PriorSubmissions < FarmThreshold, true,
 		fmt.Sprintf("%d earlier submissions from @%s", in.PriorSubmissions, in.Author))
 
@@ -264,12 +267,24 @@ func hostOf(raw string) string {
 	return strings.ToLower(u.Hostname())
 }
 
+// normalize reduces a URL to the endpoint the fetcher reaches: host without
+// a default port, decoded path without a trailing slash.
 func normalize(raw string) string {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
 		return raw
 	}
-	return strings.ToLower(u.Hostname()) + strings.TrimRight(u.EscapedPath(), "/")
+	host := strings.ToLower(u.Hostname())
+	if p := u.Port(); p != "" && p != "443" {
+		host += ":" + p
+	}
+	return host + strings.TrimRight(u.Path, "/")
+}
+
+func plainURL(raw string) bool {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	return err == nil && u.RawQuery == "" && u.Fragment == "" && !strings.Contains(raw, "#") &&
+		u.Port() == "" && u.User == nil
 }
 
 func domainOf(host string) string {

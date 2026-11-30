@@ -259,7 +259,10 @@ themselves. Opening one triggers `.github/workflows/probe-submission.yml`,
 which probes the endpoint unauthenticated through the hardened path and
 comments the verdict back — tool count and `outputSchema` coverage when
 reachable, the challenge type when auth is required, the policy reason when
-rejected.
+rejected. GitHub applies the form's label only for people who can triage the
+repository, so the workflow recognises an outsider's submission by its
+`[server]` title and labels it itself; applying the `server-submission` label
+to any issue queues (or re-queues) a probe of what the issue says now.
 
 Two rules the front door never breaks:
 

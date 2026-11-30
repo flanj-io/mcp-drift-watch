@@ -18,11 +18,18 @@
 # script, and the only thing extracted from it is the one line under the
 # "Endpoint URL" heading — which the probe then validates before any network
 # I/O happens.
+#
+# Two ways in. GitHub applies the form's label only when the opener can triage
+# this repository, so an outsider's submission arrives unlabelled: on `opened`
+# the job recognises it by the form's title prefix and applies the label
+# itself (a label added with the workflow token starts no second run). On
+# `labeled` — the form's own label for a triager, or a maintainer applying it
+# by hand to queue or re-queue an issue — it probes whatever the issue says now.
 name: probe-submission
 
 on:
   issues:
-    types: [opened]
+    types: [opened, labeled]
 
 permissions:
   contents: read
@@ -34,7 +41,12 @@ concurrency:
 
 jobs:
   probe:
-    if: contains(github.event.issue.labels.*.name, 'server-submission')
+    if: >-
+      (github.event.action == 'opened'
+        && startsWith(github.event.issue.title, '[server]')
+        && !contains(github.event.issue.labels.*.name, 'server-submission'))
+      || (github.event.action == 'labeled'
+        && github.event.label.name == 'server-submission')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -43,6 +55,13 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: stable
+
+      - name: Label the submission
+        if: github.event.action == 'opened'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --add-label server-submission
 
       - name: Extract endpoint URL from the issue form
         id: extract
@@ -63,7 +82,7 @@ jobs:
           ISSUE: ${{ github.event.issue.number }}
         run: |
           gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body \
-            "No endpoint URL found under the **Endpoint URL** heading. Edit the issue to add one and ask a maintainer to re-run the probe."
+            "No endpoint URL found under the **Endpoint URL** heading. Edit the issue to add one and ask a maintainer to re-apply the \`server-submission\` label."
 
       - name: Probe the endpoint (unauthenticated, hardened)
         if: steps.extract.outputs.url != ''

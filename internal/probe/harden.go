@@ -22,6 +22,7 @@ package probe
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"net"
 	"net/http"
@@ -170,4 +171,19 @@ func hardenedCheckRedirect(record func(*PolicyError)) func(req *http.Request, vi
 		}
 		return nil
 	}
+}
+
+// PublicTransport is an http.Transport that connects only to public unicast
+// addresses, checked on every resolved address at dial time, so a hostname
+// that later resolves to a private, loopback or link-local address (a cloud
+// metadata service, say) is refused. Redirect hops dial through the same
+// check. tlsCfg, when non-nil, replaces the default TLS configuration (for a
+// server's ca_bundle).
+func PublicTransport(tlsCfg *tls.Config) http.RoundTripper {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.DialContext = safeDialContext(func(*PolicyError) {})
+	if tlsCfg != nil {
+		t.TLSClientConfig = tlsCfg
+	}
+	return t
 }

@@ -591,7 +591,7 @@ func TestEventsListAndServersSection(t *testing.T) {
 }
 
 // TestWaitlistCapture: the page carries the "add a server" capture — the
-// public-endpooint issue-template link and the authenticated-server mailto.
+// public-endpoint submission mailto and the authenticated-server mailto.
 // The mailto's inbox volume IS the demand signal that gates the hosted tier,
 // so the copy stays a capture, never a product promise: no tier, no pricing,
 // no feature list.
@@ -609,7 +609,7 @@ func TestWaitlistCapture(t *testing.T) {
 	out := buf.String()
 
 	for _, want := range []string{
-		`https://github.com/flanj-io/mcp-drift-watch/issues/new?template=server-submission.yml`,
+		`mailto:watch@flanj.io?subject=Submit%20a%20public%20MCP%20server`,
 		`mailto:watch@flanj.io?subject=Watch%20my%20MCP%20server`,
 		"Submit it",
 		"Email us",
@@ -617,6 +617,13 @@ func TestWaitlistCapture(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("page missing %q", want)
 		}
+	}
+	// This repository is private, so a link into it (issue form, file, tree)
+	// is a 404 for every public reader. Submissions go by email until the
+	// repository is public; flip this assertion in the same change that
+	// flips the repository.
+	if strings.Contains(out, "github.com/flanj-io/mcp-drift-watch") {
+		t.Errorf("page links into the private mcp-drift-watch repository — a 404 for the public")
 	}
 	// The ceiling on the copy: a capture, not an announcement.
 	for _, unwanted := range []string{"hosted tier", "free tier", "pricing", "sign up", "waitlist"} {

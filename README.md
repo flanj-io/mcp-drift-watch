@@ -253,6 +253,13 @@ confirmed by a real Actions run, not by a local probe alone.
 
 ### The front door: submissions by issue
 
+> **While this repository is private, the site's "Submit it" link is a
+> `mailto:watch@flanj.io` (subject "Submit a public MCP server")**, because an
+> issue-form link into a private repo is a 404 for every public reader.
+> Submissions arriving by email are run through `cmd/probe -url` by hand.
+> `TestWaitlistCapture` fails if the page links into this repository; switch
+> the link back to the issue form in the same change that makes the repo public.
+
 Outsiders propose servers through the **"Submit a server to the watch"** issue
 template (`.github/ISSUE_TEMPLATE/server-submission.yml`): endpoint URL, who
 operates it, why it is worth watching, and whether the submitter operates it

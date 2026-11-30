@@ -2,9 +2,9 @@
 #
 # The `snapshot` job fetches and commits to THIS repo only. The `site` job
 # deploys the generated page — and nothing else — to GitHub Pages at
-# drift.flanj.io. The repository itself stays private: Pages serves the single
-# rendered HTML file it is handed, never the snapshots, the seed list or the
-# history. Nothing here posts, opens or pushes anywhere else.
+# drift.flanj.io. Pages serves the single rendered HTML file it is handed; the
+# snapshots, the seed list and the history are in this repository. Nothing
+# here posts, opens or pushes anywhere else.
 #
 # Before launch the page carries noindex,nofollow and no flanj.io cross-link.
 # That is the SITE_PUBLIC repository variable (default "false"), not a code
@@ -36,7 +36,7 @@ jobs:
   # deploy_only exists because a second fetch on the same day overwrites the
   # first snapshot while its findings stay in data/changes.jsonl — the one
   # documented way to break this repo's "everything derives from disk"
-  # invariant (mcp-drift-dataset.md). So re-deploying the page — after flipping
+  # invariant. So re-deploying the page — after flipping
   # SITE_PUBLIC, or to verify the deploy path — must not re-fetch.
   snapshot:
     if: ${{ !inputs.deploy_only }}
@@ -77,17 +77,17 @@ jobs:
             git push
           fi
 
-      # ---- Classification (v0.5 Step F) ----------------------------------
+      # ---- Classification ----------------------------------
       # Runs strictly AFTER the snapshot commit: a classify failure can never
       # lose the day's snapshots. The classifier itself is the collector
       # repo's contract + diff packages (one implementation, ever), imported
       # by the nested module ./classify — which is why only these steps, and
-      # never the fetch above, need access to the private collector module.
+      # never the fetch above, need access to the collector module.
       # COLLECTOR_READ_TOKEN is a fine-grained PAT (or GitHub App token) with
       # read-only Contents access to flanj-io/collector, stored ONLY in
       # Actions secrets; it exists solely in the runner's git config and is
       # never written to the repo or logs.
-      - name: Grant Go access to the private collector module
+      - name: Grant Go access to the collector module
         env:
           COLLECTOR_READ_TOKEN: ${{ secrets.COLLECTOR_READ_TOKEN }}
         run: |

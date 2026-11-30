@@ -136,7 +136,7 @@ func TestLoadRealSeedFile(t *testing.T) {
 }
 
 // TestDiscoveryValidation: the discovery block is config a human writes, so
-// it is validated as strictly as the rest of the entry — including R-E's
+// it is validated as strictly as the rest of the entry — including the
 // rule that toolset_enable runs only on public, unauthenticated servers.
 func TestDiscoveryValidation(t *testing.T) {
 	entry := func(auth, disc string) string {

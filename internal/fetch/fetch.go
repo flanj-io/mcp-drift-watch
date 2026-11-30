@@ -59,7 +59,7 @@ type Status struct {
 	// MetaGated is set for a server with a `discovery:` block: the ok tier's
 	// sub-tier meta_gated_expanded | meta_gated_partial |
 	// meta_gated_unexpanded (brief §2.5). Internal: the share of meta-gated
-	// servers is tracked, never published (R-E).
+	// servers is tracked, never published.
 	MetaGated string `json:"meta_gated,omitempty"`
 	// MetaReason says why the catalog is partial or unexpanded.
 	MetaReason string `json:"meta_reason,omitempty"`
@@ -318,7 +318,7 @@ func fetchOne(root string, srv config.Server, date string) Status {
 		return st
 	}
 
-	// A meta-gated server's run is bounded by R-E's politeness budget, which
+	// A meta-gated server's run is bounded by the politeness budget, which
 	// counts EVERY request — the surface included — so the one Budget wraps
 	// the whole client. Ordinary servers are not budgeted: their request
 	// pattern is unchanged by this feature.

@@ -238,7 +238,7 @@ func TestReportMixedRoster(t *testing.T) {
 		{server: "delta", status: "unreachable", detail: "timeout after 1m30s"},
 	})
 
-	// alpha: 3 days, one added tool on day 2. Under R-B an added tool is
+	// alpha: 3 days, one added tool on day 2. Since additive changes are not reported, an added tool is
 	// ADDITIVE and not reported at all, so alpha's history yields zero
 	// findings and zero change events while keeping its two comparison pairs.
 	// That combination is the assertion: the denominator survives even when
@@ -346,7 +346,7 @@ func TestReportFooterFallsBackToLiveStatus(t *testing.T) {
 // TestMetaGatedTiersAreInternalAndConfigDriven: a server is meta-gated in the
 // summary ONLY when servers.yaml gives it a `discovery:` block — its sub-tier
 // comes from its latest snapshot's expansion — while a heuristic hit on an
-// unconfigured server is a nomination, never a reclassification (R-E).
+// unconfigured server is a nomination, never a reclassification.
 func TestMetaGatedTiersAreInternalAndConfigDriven(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "servers.yaml"), []byte(`servers:

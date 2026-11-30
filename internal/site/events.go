@@ -29,14 +29,14 @@ type Event struct {
 	Rows   []Finding
 	// Breaking, Warning and Info count the event's rows by severity; Tools
 	// counts distinct tools touched. Highest is the event's own severity —
-	// the highest of its rows (ruling R-D) — which is what the event list,
+	// the highest of its rows — which is what the event list,
 	// the headline and the per-server table count the event under.
 	Breaking, Warning, Info, Tools int
 	Highest                        string
 	// RuleCounts is the event's rows by rule, most frequent first.
 	RuleCounts []RuleCount
 	// Renames lists the event's input-property-renamed rows as old -> new.
-	// Since 2026-09-17 the CLASSIFIER pairs renames (ruling 1: same tool, same
+	// Since 2026-09-17 the CLASSIFIER pairs renames (same tool, same
 	// comparison, same declared type, names equal after folding case and
 	// `_`/`-`) and records each as ONE row; the page used to pair a removal
 	// with an addition itself, which was a second, unrecorded classification.

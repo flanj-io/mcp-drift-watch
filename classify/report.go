@@ -77,15 +77,15 @@ type ServerSummary struct {
 	OutputSchemaCoveragePct *float64 `json:"output_schema_coverage_pct,omitempty"`
 	ListChangedDeclared     *bool    `json:"list_changed_declared,omitempty"`
 	// Reported findings over the full stored history. `rows_by_severity` and
-	// `rows_by_kind` are the two INDEPENDENT axes of ruling R-A; they replace
+	// `rows_by_kind` are the two INDEPENDENT axes of the kind/severity split; they replace
 	// `changes_by_class`, which mixed them. Additive changes are not counted
-	// at all (R-B), so TotalRows is smaller than the old TotalChanges by every
+	// at all, so TotalRows is smaller than the old TotalChanges by every
 	// new tool, new optional param, widened input and newly declared output
 	// schema in the history.
 	RowsBySeverity map[string]int `json:"rows_by_severity"`
 	RowsByKind     map[string]int `json:"rows_by_kind"`
 	TotalRows      int            `json:"total_rows"`
-	// ChangeEvents is ruling R-D's unit: ONE server x ONE day with at least
+	// ChangeEvents is the event unit: ONE server x ONE day with at least
 	// one reported finding. Per-field rows remain as detail underneath, but
 	// every PUBLISHED number is an event count. EventsBySeverity keys each
 	// event by its HIGHEST severity, so the buckets partition ChangeEvents
@@ -118,7 +118,7 @@ type ServerSummary struct {
 	// meta_gated_unexpanded, from its latest snapshot (a configured server not
 	// yet snapshotted with the block reads unexpanded). INTERNAL: never in
 	// summary.json, which the site publishes verbatim; written to
-	// data/internal/meta-gated.json instead (R-E: tracked, not published).
+	// data/internal/meta-gated.json instead (tracked, not published).
 	MetaGated string `json:"-"`
 }
 
@@ -138,10 +138,10 @@ func (r ServerSummary) reportable() bool {
 //	1 — the original shape (unversioned on disk; absent field means 1)
 //	2 — adds totals.schema_census, totals.tiers, totals.versions and the
 //	    per-server census/tier fields
-//	3 — ruling R-A/R-B/R-D (2026-09-17). REPLACES changes_by_class /
+//	3 — two-axis rows and event counting. REPLACES changes_by_class /
 //	    total_changes with rows_by_severity + rows_by_kind + total_rows (the
 //	    two axes, counted separately), adds change_events +
-//	    events_by_severity (R-D's unit: one server x one day), replaces
+//	    events_by_severity (the event unit: one server x one day), replaces
 //	    reported.signal_days with reported.signal_events, and adds
 //	    totals.exclusions. This is a BREAKING shape change, deliberately: a
 //	    consumer still reading changes_by_class would otherwise keep rendering
@@ -208,13 +208,13 @@ type Totals struct {
 	// Versions is the protocol-version distribution over the corpus.
 	Versions VersionCensus `json:"versions"`
 	// Exclusions lists every declared field-path exclusion, with the reason.
-	// Publishing it is half the mechanism (ruling 2, 2026-09-17): an exclusion
+	// Publishing it is half the mechanism: an exclusion
 	// nobody can see is indistinguishable from a silent filter, so the site's
 	// methodology note renders this list verbatim.
 	Exclusions []DeclaredExclusion `json:"exclusions,omitempty"`
 	// MetaGated counts servers by meta-gated sub-tier; MetaGatedCandidates
 	// lists servers the heuristic NOMINATES for a `discovery:` block (never a
-	// reclassification: only config decides, R-E). Both INTERNAL — tracked,
+	// reclassification: only config decides). Both INTERNAL — tracked,
 	// never published.
 	MetaGated           map[string]int `json:"-"`
 	MetaGatedCandidates []Nomination   `json:"-"`
@@ -278,7 +278,7 @@ type ReportedTotals struct {
 	// reported finding. Kept as a property of the record; the headline is an
 	// event count, not a pair count.
 	PairsWithChanges int `json:"pairs_with_changes"`
-	// ChangeEvents is R-D's unit over the reported set: server-days carrying
+	// ChangeEvents is the event unit over the reported set: server-days carrying
 	// at least one reported finding, keyed on (server, day) so a day observed
 	// twice cannot count twice. EventsBySeverity partitions it by each
 	// event's HIGHEST severity.
@@ -287,7 +287,7 @@ type ReportedTotals struct {
 	// SignalEvents is the PUBLISHED numerator: change events carrying at
 	// least one WARNING or BREAKING finding, over ComparisonDays. It replaces
 	// SignalDays, whose numerator was "BREAKING or DESCRIPTION" — a mixture of
-	// one severity and one kind, which is precisely what R-A abolished.
+	// one severity and one kind, which is precisely what the two-axis split abolished.
 	SignalEvents       int            `json:"signal_events"`
 	Rows               int            `json:"rows"`
 	RowsBySeverity     map[string]int `json:"rows_by_severity"`
@@ -559,7 +559,7 @@ func buildSummary(root string, excl exclusions) (*Summary, error) {
 		}
 	}
 
-	// Rows on both R-A axes, then R-D events. An event is (server, day); its
+	// Rows on both kind/severity axes, then events. An event is (server, day); its
 	// severity is the HIGHEST of the findings in it, so the per-severity
 	// buckets partition the event count instead of overlapping.
 	eventHighest := map[string]string{} // "server|date" -> highest severity
@@ -721,10 +721,10 @@ func buildSummary(root string, excl exclusions) (*Summary, error) {
 		}
 	}
 
-	// The published numerator (R-D): change EVENTS carrying at least one
+	// The published numerator: change EVENTS carrying at least one
 	// WARNING or BREAKING finding. The old numerator was "BREAKING or
 	// DESCRIPTION" days — one severity OR-ed with one kind, which is the
-	// confusion R-A was issued to end, and which quietly excluded a
+	// confusion the two-axis split ends, and which quietly excluded a
 	// WARNING-severity input change while including a harmless re-wording.
 	//
 	// The kind x severity matrix is built over the reported set here too, so
@@ -747,7 +747,7 @@ func buildSummary(root string, excl exclusions) (*Summary, error) {
 	tot.Reported.PairsWithChanges = len(pairs)
 	tot.Reported.SignalEvents = len(signalEvents)
 
-	// Meta-gated servers are counted INTERNALLY (R-E: the share is tracked,
+	// Meta-gated servers are counted INTERNALLY (the share is tracked,
 	// never published — the site does not read these fields).
 	tot.MetaGated = map[string]int{}
 	for _, r := range sum.Servers {
@@ -789,7 +789,7 @@ func writeSummary(root string, s *Summary) error {
 	return writeInternal(root, s)
 }
 
-// writeInternal records what R-E says to TRACK but not publish: which servers
+// writeInternal records what is TRACKED but not published: which servers
 // are meta-gated, at which sub-tier, and which the heuristic nominates. It
 // lives outside summary.json because the site publishes that file verbatim,
 // and a published per-server tier is the forbidden share with the division
@@ -830,9 +830,8 @@ func renderReport(s *Summary) string {
 
 	fmt.Fprintf(&b, `# MCP contract drift — daily report
 
-**Private until launch. Internal doc.** Generated by %s over the stored
-snapshots — do not edit by hand; a re-run regenerates it. Publishing this
-dataset is a manual, deliberate act at launch; nothing here publishes anything.
+Generated by %s over the stored
+snapshots — do not edit by hand; a re-run regenerates it.
 
 Watching since **%s**, %d calendar days · as of **%s** · classifier %s@%s · %d candidate servers · %d server-days stored · **%d classified changes** (%s)
 
@@ -851,7 +850,7 @@ in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 		b.WriteString("**No server currently qualifies for the table** " +
 			"(none is both reachable and observed at least once).\n")
 	} else {
-		// Events first, then rows. R-D makes the event the unit, so the
+		// Events first, then rows. Event counting makes the event the unit, so the
 		// column a reader's eye lands on must be the event count, not the row
 		// count that used to inflate one server's one bad day into 149.
 		b.WriteString("| Server | Observation days | Server-days compared | Change events | BREAKING ev | WARNING ev | INFO ev | Rows | outputSchema coverage | listChanged |\n")
@@ -885,7 +884,7 @@ in `+"`servers.yaml`"+` and `+"`data/summary.json`"+`; the footer counts them.
 		b.WriteString("**No drift rate computable yet** — the reported servers have 0 server-days compared " +
 			"between them, so there is no denominator. Zeros above mean \"no history\", not \"no drift\".\n")
 	} else {
-		// ONE published rate, in R-D's unit: the share of comparison DAYS that
+		// ONE published rate, in the event unit: the share of comparison DAYS that
 		// carried a change EVENT of WARNING or BREAKING severity. Rows stay
 		// underneath as detail. A mean per server-day is deliberately not
 		// stated, because on a lopsided record it describes the noisiest
@@ -1057,7 +1056,7 @@ func renderVersions(s *Summary) string {
 	return b.String()
 }
 
-// severityCounts renders the severity axis of R-A. INFO is printed even at
+// severityCounts renders the severity axis of the kind/severity split. INFO is printed even at
 // zero: a reader must be able to tell "no INFO findings" from "INFO not
 // counted here", which the old single-class line could not express.
 func severityCounts(m map[string]int) string {
@@ -1084,7 +1083,7 @@ func kindSeverityCounts(m map[string]int) string {
 }
 
 // renderExclusions publishes every declared field-path exclusion with its
-// reason. Ruling 2 (2026-09-17) requires it in the site's methodology note,
+// reason. The site's methodology note renders it too,
 // and it belongs here for the same reason: an exclusion nobody can see is
 // indistinguishable from a silent filter.
 func renderExclusions(s *Summary) string {
@@ -1115,8 +1114,8 @@ func trimFloat(f float64) string {
 	return strconv.FormatFloat(f, 'f', -1, 64)
 }
 
-// Severity spellings, as the classifier emits them (R-B is written in upper
-// case and this dataset publishes it that way).
+// Severity spellings, as the classifier emits them (upper case, and this
+// dataset publishes it that way).
 const (
 	sevInfo     = "INFO"
 	sevWarning  = "WARNING"

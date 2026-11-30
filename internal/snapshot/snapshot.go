@@ -3,8 +3,7 @@
 // A snapshot is the raw contract surface of one MCP server at one observation.
 // Its CONTENT deliberately carries no time-of-day and no ordering that depends
 // on the server's response order, so a re-run within the same day serializes
-// byte-identically unless the server itself changed (idempotency requirement,
-// v0.5 spec §4 F) — which is exactly what lets WriteAt skip a no-op re-run.
+// byte-identically unless the server itself changed (idempotency requirement) — which is exactly what lets WriteAt skip a no-op re-run.
 // Time-of-day lives in the FILENAME when a day holds more than one observation.
 package snapshot
 
@@ -38,7 +37,7 @@ type Snapshot struct {
 	// or the snapshot stops being a valid tools/list payload (see New).
 	Tools []*mcp.Tool `json:"tools"`
 	// Expanded is the catalog resolved behind discovery meta-tools, for a
-	// server with a `discovery:` block (brief 2026-09-17 §2.3). Tools above
+	// server with a `discovery:` block. Tools above
 	// stays the surface exactly as served, meta-tools included, so every
 	// ordinary server's snapshot is byte-identical to before this field
 	// existed. Nil for ordinary servers.

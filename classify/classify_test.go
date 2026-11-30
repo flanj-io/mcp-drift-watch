@@ -41,7 +41,7 @@ func TestFixtureBattery(t *testing.T) {
 	}
 
 	// Each line is date|prev|server|KIND|SEVERITY|rule|tool|field — the two
-	// axes of ruling R-A, where a single class used to sit.
+	// axes of the kind/severity split, where a single class used to sit.
 	want := []string{
 		// pair 2026-08-01 → 2026-08-02, classifier's deterministic order
 		"2026-08-02|2026-08-01|synthetic|catalog|BREAKING|operation-renamed|create_refund|",
@@ -55,12 +55,12 @@ func TestFixtureBattery(t *testing.T) {
 		"2026-08-02|2026-08-01|synthetic|wording|WARNING|description-changed|refund_create|description",
 	}
 	// FOUR fixture changes are deliberately ABSENT from that list, and their
-	// absence is the assertion: R-B does not report additive changes, so
+	// absence is the assertion: additive changes are not reported, so
 	// input-optional-property-added (list_transactions.cursor),
 	// output-schema-declared (list_transactions.output), operation-added
 	// (new_tool) and output-optional-property-added (refund_create.status)
 	// produce no row at all. They were 1,507 of the 1,934 rows the published
-	// record carried before this ruling.
+	// record carried before additive changes stopped being reported.
 	notWant := []string{
 		"input-optional-property-added", "output-schema-declared",
 		"operation-added", "output-optional-property-added",
@@ -134,8 +134,8 @@ func TestFixtureBattery(t *testing.T) {
 	if syn.DaysObserved != 3 || syn.FirstDate != "2026-08-01" || syn.LastDate != "2026-08-03" {
 		t.Fatalf("synthetic observation window: %+v", syn)
 	}
-	// Both R-A axes, counted independently — and the kind counts do NOT
-	// reproduce the severity counts, which is the property R-A exists for.
+	// Both kind/severity axes, counted independently — and the kind counts do NOT
+	// reproduce the severity counts, which is the property the two-axis split exists for.
 	wantSev := map[string]int{"BREAKING": 3, "WARNING": 4}
 	if !reflect.DeepEqual(syn.RowsBySeverity, wantSev) {
 		t.Fatalf("rows_by_severity = %v, want %v", syn.RowsBySeverity, wantSev)
@@ -147,7 +147,7 @@ func TestFixtureBattery(t *testing.T) {
 	if syn.TotalRows != 7 {
 		t.Fatalf("total_rows = %d, want 7", syn.TotalRows)
 	}
-	// R-D: all seven rows fall on ONE day for ONE server, so they are ONE
+	// Event counting: all seven rows fall on ONE day for ONE server, so they are ONE
 	// change event — and its severity is the HIGHEST in it, not a tally.
 	if syn.ChangeEvents != 1 || !reflect.DeepEqual(syn.EventsBySeverity, map[string]int{"BREAKING": 1}) {
 		t.Fatalf("change_events = %d by severity %v, want 1 BREAKING event",
@@ -163,7 +163,7 @@ func TestFixtureBattery(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, wantStr := range []string{
-		// Events column first, rows last: R-D's unit is the event.
+		// Events column first, rows last: the event is the unit.
 		"| synthetic | 3 | 2 | 1 | 1 | 0 | 0 | 7 | 75% | no |",
 		"classifier `github.com/flanj-io/collector`@",
 		// Seven reported findings over 2 server-days compared, all on ONE day
@@ -357,7 +357,7 @@ func TestIntraDayObservationsAreChained(t *testing.T) {
 	// A second observation on 08-02 that rewords list_transactions.
 	//
 	// It used to reword get_balance — but get_balance's description ALREADY
-	// changed in the 08-01 → 08-02 pair, so R-B's "at most one wording finding
+	// changed in the 08-01 → 08-02 pair, so the "at most one wording finding
 	// per tool per day" cap now swallows a second edit to the same tool on the
 	// same day, and this test would pass or fail on the cap rather than on the
 	// chaining it is about. list_transactions saw only additive changes in the
@@ -454,7 +454,7 @@ func TestIntraDayObservationsAreChained(t *testing.T) {
 	}
 }
 
-// TestWordingCappedPerToolPerDay is R-B's cap: two description edits to ONE
+// TestWordingCappedPerToolPerDay is the wording cap: two description edits to ONE
 // tool on ONE day are ONE wording finding. Without it a provider who revised
 // their wording twice before lunch would contribute two days' worth of drift
 // to a rate whose denominator is days.
@@ -495,7 +495,7 @@ func TestWordingCappedPerToolPerDay(t *testing.T) {
 		}
 	}
 	if n != 1 {
-		t.Errorf("get_balance wording findings on 2026-08-02 = %d, want exactly 1 (R-B caps at one per tool per day)", n)
+		t.Errorf("get_balance wording findings on 2026-08-02 = %d, want exactly 1 (the cap is one per tool per day)", n)
 	}
 	// The FIRST of the day survives, not the last: the cap must not rewrite
 	// which evidence the record carries.
@@ -557,7 +557,7 @@ func TestTrivialWordingIsNotAFinding(t *testing.T) {
 	}
 }
 
-// TestNeonMigration_RenamesArePairedNotDoubled is ruling 1's acceptance case,
+// TestNeonMigration_RenamesArePairedNotDoubled is the acceptance case for rename pairing,
 // on the real snapshot pair that motivated it.
 //
 // On 2026-08-29 Neon migrated its whole tool surface from camelCase to
@@ -568,9 +568,9 @@ func TestTrivialWordingIsNotAFinding(t *testing.T) {
 // its 213 BREAKING rows came from this ONE day. Paired, it is 86 renames and 7
 // genuine removals, which is what actually happened.
 //
-// The expected numbers are Idan's, stated in the ruling, and they are pinned
-// here rather than derived so that a change to the pairing rule has to argue
-// with the ruling instead of quietly re-deriving a new truth.
+// The expected numbers are pinned here rather than derived, so that a change
+// to the pairing rule has to argue with them instead of quietly re-deriving a
+// new truth.
 func TestNeonMigration_RenamesArePairedNotDoubled(t *testing.T) {
 	root := ".."
 	const server, before, after = "neon", "2026-08-28", "2026-08-29"
@@ -728,7 +728,7 @@ func restoreCase(t *testing.T, obs map[string][]map[string]any) []Line {
 	return lines
 }
 
-// TestSameDayRestore is Idan's ruling of 2026-09-17: a removal restored within
+// TestSameDayRestore pins the same-day-restore rule: a removal restored within
 // the same snapshot day is marked `restored_same_day`, its severity drops to
 // WARNING (by the day's end the contract is unchanged, but callers saw it gone
 // for part of the day), and the restore itself is never recorded.
@@ -779,7 +779,7 @@ func TestSameDayRestore(t *testing.T) {
 	})
 }
 
-// --- meta-tool expansion (brief 2026-09-17 §2, rulings R-E) ----------------
+// --- meta-tool expansion (discovery meta-tools) ----------------
 
 var metaNames = []string{"call_tool", "search_tools", "toolset_enable"}
 
@@ -897,7 +897,7 @@ func TestPartialSnapshotReportsNoRemovals(t *testing.T) {
 
 // TestChangeBehindSearchIsSeenOnTheExpandedCatalog: brief §2.6 — a parameter
 // renamed and an output type changed behind the search tool fire on the
-// expanded catalog while the surface is unchanged. Under R-B the rename is
+// expanded catalog while the surface is unchanged. Since additive changes are not reported, the rename is
 // input/INFO and the output type change output/BREAKING.
 func TestChangeBehindSearchIsSeenOnTheExpandedCatalog(t *testing.T) {
 	root := t.TempDir()

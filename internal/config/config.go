@@ -109,7 +109,7 @@ type Server struct {
 	// in place of its catalog, and says how the watch may reach the catalog
 	// behind them. Heuristics may only NOMINATE a server for this block; a
 	// server is meta-gated in the dataset only when a human wrote it here
-	// (ruling R-E, Idan 2026-09-17). Nil for every ordinary server.
+	// (never inferred). Nil for every ordinary server.
 	Discovery *Discovery `yaml:"discovery,omitempty"`
 }
 
@@ -120,7 +120,7 @@ const (
 	// StrategyConnectSelection passes the server's connection-time selector for "all".
 	StrategyConnectSelection = "connect_selection"
 	// StrategyToolsetEnable lists toolsets, enables each within ONE connection,
-	// and re-lists. Public, unauthenticated servers only (R-E).
+	// and re-lists. Public, unauthenticated servers only.
 	StrategyToolsetEnable = "toolset_enable"
 	// StrategySearchEnumerate calls the search meta-tool and unions the results.
 	StrategySearchEnumerate = "search_enumerate"
@@ -130,7 +130,7 @@ const (
 	StrategyNone = "none"
 )
 
-// DefaultDiscoveryBudget is R-E's politeness budget: at most this many
+// DefaultDiscoveryBudget is the politeness budget: at most this many
 // requests per server per watch run, EVERY request counted (initialize,
 // tools/list, search, enable, lookups).
 const DefaultDiscoveryBudget = 50
@@ -189,7 +189,7 @@ func (d *Discovery) EffectiveBudget() int {
 
 // DiscoveryTools is every tool the watch may ever CALL on this server: the
 // configured discovery meta-tools, and nothing else. The dispatcher and every
-// domain tool are outside it by construction (R-E).
+// domain tool are outside it by construction.
 func (d *Discovery) DiscoveryTools() map[string]bool {
 	out := map[string]bool{}
 	if d == nil {
@@ -225,7 +225,7 @@ func (d *Discovery) validate(server, auth string) error {
 		if d.ToolsetListTool == "" || d.ToolsetEnableTool == "" {
 			return fmt.Errorf("server %q: toolset_enable needs toolset_list_tool and toolset_enable_tool", server)
 		}
-		// R-E: enabling a toolset mutates session state on someone else's
+		// Enabling a toolset mutates session state on someone else's
 		// server; the watch does it only where no credential is involved.
 		if auth != "none" {
 			return fmt.Errorf("server %q: toolset_enable is allowed only on public, unauthenticated servers (auth %q)", server, auth)

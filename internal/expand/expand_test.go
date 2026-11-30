@@ -158,7 +158,7 @@ func TestSearchEnumerate(t *testing.T) {
 	})
 }
 
-// TestBudgetExhaustionIsPartial: R-E's budget counts EVERY request; spending
+// TestBudgetExhaustionIsPartial: the budget counts EVERY request; spending
 // it makes the result partial, and the transport refuses the request past it.
 func TestBudgetExhaustionIsPartial(t *testing.T) {
 	m := expandtest.New(t)
@@ -235,8 +235,8 @@ func TestToolsetEnableUnavailableWhenStateDoesNotPersist(t *testing.T) {
 	}
 }
 
-// TestNoExpansionWithACredential: "No credentials for the watch" (Idan,
-// 2026-09-17). A connection carrying a credential is never expanded, and no
+// TestNoExpansionWithACredential: the watch never expands with a
+// credential. A connection carrying a credential is never expanded, and no
 // meta-tool is called on it.
 func TestNoExpansionWithACredential(t *testing.T) {
 	m := expandtest.New(t).Start()

@@ -57,7 +57,7 @@ type findingRow struct {
 	PrevKey      string `json:"prev_snapshot_key"`
 	Snapshot     string `json:"snapshot"`
 	PrevSnapshot string `json:"prev_snapshot"`
-	// Kind and Severity are the two independent fields of ruling R-A; the
+	// Kind and Severity are the two independent fields of the kind/severity split; the
 	// single `class` field they replace mixed them.
 	Kind         string `json:"kind"`
 	Severity     string `json:"severity"`
@@ -82,7 +82,7 @@ type serverRowJSON struct {
 	DaysObserved    int    `json:"days_observed"`
 	ComparisonPairs int    `json:"comparison_pairs"`
 	ComparisonDays  int    `json:"comparison_days"`
-	// Change events by each event's HIGHEST severity (R-D), then rows.
+	// Change events by each event's HIGHEST severity, then rows.
 	Events          int    `json:"change_events"`
 	EventsBreaking  int    `json:"events_breaking"`
 	EventsWarning   int    `json:"events_warning"`
@@ -248,7 +248,7 @@ func probeCommand(url string) string {
 }
 
 // internalKeys are fields the record keeps for us and the site never
-// publishes. R-E (Idan, 2026-09-17): which servers sit behind meta-tools, and
+// publishes. Which servers sit behind meta-tools, and
 // how many, is tracked internally and NOT published — a published per-server
 // tier is that share with the division left to the reader.
 var internalKeys = map[string]bool{

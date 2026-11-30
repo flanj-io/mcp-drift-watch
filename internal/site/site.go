@@ -3,7 +3,7 @@
 //
 // It reads only the derived artifacts (data/summary.json, data/changes.jsonl),
 // never the snapshots and never the classifier — so it stays in the root module
-// with no dependency on the private collector module, exactly like the fetch
+// with no dependency on the collector module, exactly like the fetch
 // path. The JSON files are the seam.
 //
 // The page's job is to make individual findings visible: REPORT.md rolls them
@@ -65,7 +65,7 @@ const serversPerPage = 25
 // shape is refused rather than rendered: the failure mode this guards against
 // is a page that silently drops a section because the field it reads moved,
 // which looks exactly like "the number is zero".
-// Version 3 (2026-09-17) is ruling R-A/R-B/R-D: rows are counted on two
+// Version 3 (2026-09-17) is two-axis rows and event counting: rows are counted on two
 // independent axes (kind, severity), additive changes are no longer in the
 // record, the unit is the change EVENT, and declared exclusions are listed.
 // A version-2 file is refused too: its changes_by_class cannot be read under
@@ -77,7 +77,7 @@ const MinSummarySchema = 3
 
 // summaryFile mirrors the fields of data/summary.json this package needs. It is
 // a local struct on purpose: importing the classify module would drag the
-// private collector dependency into the root module.
+// collector dependency into the root module.
 type summaryFile struct {
 	// SchemaVersion is absent (0) in every file written before 2026-09-02;
 	// that is shape 1 and renders fine.
@@ -160,7 +160,7 @@ type summaryFile struct {
 
 // Exclusion is one declared field-path exclusion (servers.yaml
 // exclude_field_paths), published in the method section with its reason.
-// Ruling 2 (2026-09-17): an exclusion nobody can see is indistinguishable from
+// An exclusion nobody can see is indistinguishable from
 // a silent filter, so the page lists every one.
 type Exclusion struct {
 	Server           string `json:"server"`
@@ -197,7 +197,7 @@ type Finding struct {
 	Date, PrevDate, Server, Rule, Tool, FieldPath string
 	// ChangeKind is WHAT moved (wording | input | output | catalog) and
 	// Severity HOW MUCH it matters (breaking | warning | info) — the two
-	// separate fields of ruling R-A, rendered as two separate labels. The
+	// separate fields of the kind/severity split, rendered as two separate labels. The
 	// severity is the classifier's, lower-cased to the collector store's
 	// vocabulary so the page and the product agree on what is serious. (Kind,
 	// below, is the servers.yaml kind of the SERVER — docs, api, hub — and is
@@ -205,7 +205,7 @@ type Finding struct {
 	ChangeKind string
 	Severity   string
 	// RestoredSameDay marks a removal whose subject came back later the same
-	// snapshot day (Idan, 2026-09-17). The classifier has already capped its
+	// snapshot day. The classifier has already capped its
 	// severity at warning; the page shows the label.
 	RestoredSameDay bool
 	Before, After   string
@@ -320,7 +320,7 @@ const (
 	SeverityInfo     = "info"
 )
 
-// severityFor maps the classifier's severity (R-B's upper-case INFO /
+// severityFor maps the classifier's severity (upper-case INFO /
 // WARNING / BREAKING) onto the store's lower-case vocabulary. An unknown or
 // empty severity maps to "" — never to a default — so reportable refuses it
 // instead of the page quietly publishing a row nobody graded.
@@ -349,8 +349,8 @@ func sevRank(s string) int {
 	return 0
 }
 
-// reportable reports whether a line belongs on the page: it carries a ruled
-// severity. Since ruling R-B the record holds ONLY reported findings — a new
+// reportable reports whether a line belongs on the page: it carries a graded
+// severity. Since 2026-09-17 the record holds ONLY reported findings — a new
 // tool, a new optional param, a widened input or a newly declared output
 // schema never reaches changes.jsonl — so every line with a severity is shown,
 // INFO included. INFO rows matter here: Neon's 86 renamed parameters are INFO,
@@ -360,7 +360,7 @@ func reportable(sev string) bool {
 }
 
 // isSignal reports whether a row counts toward the headline rate: WARNING or
-// BREAKING (R-D). INFO rows are shown but never make a day count.
+// BREAKING. INFO rows are shown but never make a day count.
 func isSignal(sev string) bool {
 	return sev == SeverityWarning || sev == SeverityBreaking
 }
@@ -401,7 +401,7 @@ type ServerRow struct {
 type RuleCount struct {
 	Rule  string
 	Count int
-	// Kind and Severity are the rule's two R-A fields, as the record carries
+	// Kind and Severity are the rule's two independent fields, as the record carries
 	// them.
 	Kind, Severity string
 	Pct            float64 // share of all findings, for the distribution bar
@@ -581,12 +581,12 @@ type Page struct {
 	// never the headline.
 	RowsBreaking, RowsWarning, RowsInfo int
 	// EventsBreaking / EventsWarning / EventsInfo partition the change events
-	// by each event's HIGHEST severity (R-D). EventsBreaking is the tile a
+	// by each event's HIGHEST severity. EventsBreaking is the tile a
 	// reader reads as "how often did something break", shown plainly however
 	// small it is.
 	EventsBreaking, EventsWarning, EventsInfo int
 	// KindSeverity is the rows-by-kind-by-severity matrix, the detail table
-	// under the headline: kind and severity are separate axes (R-A), so the
+	// under the headline: kind and severity are separate axes, so the
 	// table has one row per kind and one column per severity.
 	KindSeverity []KindSeverityRow
 	// Exclusions lists every declared field-path exclusion with its reason,
@@ -684,7 +684,7 @@ func (p *Page) JSONLD() (template.JS, error) {
 	// dataset would be picked apart for, and structured data is precisely the
 	// form in which a number travels away from its caveats.
 	// The unit is the CHANGE EVENT — one server on one day with at least one
-	// reported finding (R-D). Rows are detail under it and are not published
+	// reported finding. Rows are detail under it and are not published
 	// here, because a row count lets one server's one release masquerade as a
 	// trend.
 	measured := []any{
@@ -953,7 +953,7 @@ func Build(root string) (*Page, error) {
 	}
 
 	// The rate is over change EVENTS (server, day) that carried a WARNING or
-	// BREAKING finding, over comparison days (R-D). Keying the numerator on
+	// BREAKING finding, over comparison days. Keying the numerator on
 	// (server, day) makes the headline independent of cadence: fetching more
 	// often buys resolution, and cannot move the number by itself. INFO rows
 	// are shown but never make a day count.
@@ -985,7 +985,7 @@ func Build(root string) (*Page, error) {
 	// several: a server that changed and changed back within a day flapped
 	// once. The record keeps every comparison — only the presentation folds
 	// them — so the feed states what happened without double-counting it.
-	// Grouped over every line of the record. Since R-B the record holds only
+	// Grouped over every line of the record. Since additive changes are not reported, the record holds only
 	// reported findings, so a field that goes away and returns via an ADDITIVE
 	// step shows the departure without the return: the return was never
 	// classified as a finding. markFlaps still catches a value that moved back
@@ -1154,8 +1154,7 @@ func Build(root string) (*Page, error) {
 
 	// The row-level detail — severity counts, the kind x severity matrix and
 	// the rule bar — counts ROWS from the same set as the feed and its tab.
-	// There is deliberately NO per-server concentration figure: ruling 2
-	// (2026-09-17) keeps it off the page, and after the apify exclusion there
+	// There is deliberately NO per-server concentration figure: after the apify exclusion there
 	// is no concentration to report (one server with two BREAKING events, five
 	// with one each).
 	ruleCount, ruleKind, ruleSev := map[string]int{}, map[string]string{}, map[string]string{}
@@ -1390,7 +1389,7 @@ func trimFloat(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
 var pageTemplate string
 
 // tokensCSS is the Flanj design system's token layer, vendored from
-// docs/design/tokens.css. It is inlined into the page rather than linked: the
+// the canonical design-token source. It is inlined into the page rather than linked: the
 // output has to stand alone as a single file, so the only network request the
 // page may make is the one webfont stylesheet (Space Grotesk + IBM Plex Mono).
 //

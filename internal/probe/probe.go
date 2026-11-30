@@ -455,7 +455,7 @@ func attempt(root string, c Candidate, transportKind string, opts Options) Resul
 	watch := &watchTransport{base: base}
 	httpClient := &http.Client{Timeout: opts.Timeout, Transport: watch}
 	if opts.Hardened {
-		base.DialContext = safeDialContext(watch.recordPolicy)
+		harden(base, watch.recordPolicy)
 		httpClient.CheckRedirect = hardenedCheckRedirect(watch.recordPolicy)
 	}
 

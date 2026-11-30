@@ -318,11 +318,23 @@ repository, so the workflow recognises an outsider's submission by its
 `[server]` title and labels it itself; applying the `server-submission` label
 to any issue queues (or re-queues) a probe of what the issue says now.
 
+A reachable submission then goes through `cmd/submission`, which applies the
+curation rules that are mechanical and comments the result: reachable from the
+Actions runner, at least one tool, a named operator, URL not already watched,
+and fewer than three earlier submissions from the same account. A second
+server on an already-watched domain is flagged for review, not blocked. When
+every blocking rule passes, it appends a `long-tail` entry to `servers.yaml`
+on a `submission/issue-<n>` branch and opens a pull request that closes the
+issue, requesting review from the `SUBMISSION_REVIEWER` repository variable.
+The judgment calls (whether the operator is checkable, `tier`, `kind`, naming)
+are a checklist in the pull request body. After merge, the next daily run
+takes the server's first snapshot and redeploys the site.
+
 Two rules the front door never breaks:
 
-- **It never enlarges the watched set on its own.** The workflow touches
-  nothing but the issue comment; promotion into `servers.yaml` stays a
-  reviewed human step against the curation rules above.
+- **It never enlarges the watched set on its own.** It never commits to
+  `main`; a submission joins `servers.yaml` only when a maintainer merges its
+  pull request after reviewing it against the curation rules above.
 - **It never echoes response bodies or error bodies** — not into comments, not
   into artifacts, not into committed files. The comment is built from the
   classified fields only; `detail` and `auth_challenge` stay in the runner's

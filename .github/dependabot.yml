@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Actions only: this repo has no per-PR CI, so a gomod bump would land
+  # untested. Go modules are bumped by hand alongside the collector pin.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"

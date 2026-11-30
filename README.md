@@ -227,9 +227,9 @@ fields of every entry, validated on load. Names are readable vendor-first names
 decoration, it says *which* of that vendor's servers is being watched, and docs
 servers are over-represented because they are what answers anonymously.
 
-Current seed: **76 entries — 31 vendor, 45 long-tail.** With credentials
-attached, the Actions run surveys **67** of them and records 9 as
-`auth_required`; anonymously it is 58 and 18. The outputSchema coverage figure
+Current seed: **77 entries — 31 vendor, 46 long-tail.** With credentials
+attached, the Actions run surveys **68** of them and records 9 as
+`auth_required`; anonymously it is 59 and 18. The outputSchema coverage figure
 is **not** repeated here: this prose does not move with the daily commits and
 went stale within days of being written. The current number, with its
 denominator, is in `REPORT.md`'s "outputSchema coverage" section and in

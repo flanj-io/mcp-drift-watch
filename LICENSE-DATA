@@ -1,0 +1,21 @@
+Data license
+
+The code in this repository is licensed under the Apache License 2.0 (LICENSE).
+
+The derived dataset this repository produces is licensed under the Creative
+Commons Attribution 4.0 International license (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+That covers the files Flanj generates from observation:
+
+  data/            (changes.jsonl, summary.json, daily status and census files)
+  REPORT.md
+  the published page and its exports (findings.json, rules.json, ...)
+
+Attribution: "Flanj Daily MCP Contract Drift Watch (https://drift.flanj.io)".
+
+Third-party content is NOT covered by either license. Files under snapshots/
+reproduce each MCP server's tool catalog (names, descriptions, schemas) exactly
+as that server served it on the date in the file name. That text belongs to the
+server's operator; it is published here unmodified as evidence for the
+classified changes, and its own terms apply.

@@ -540,3 +540,11 @@ Tests:
   rosters — zero reachable servers, reachable with zero comparison pairs, and
   mixed — asserting that `auth_required` servers never reach the main table and
   that the footer counts are right.
+
+## License
+
+Code: [Apache License 2.0](LICENSE). Derived data (`data/`, `REPORT.md`, the
+published page and its exports): [CC BY 4.0](LICENSE-DATA). Files under
+`snapshots/` are each MCP server's tool catalog as its operator served it; that
+text is the operator's and is reproduced unmodified as evidence — see
+[LICENSE-DATA](LICENSE-DATA).

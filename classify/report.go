@@ -208,7 +208,7 @@ type Totals struct {
 	// Versions is the protocol-version distribution over the corpus.
 	Versions VersionCensus `json:"versions"`
 	// Exclusions lists every declared field-path exclusion, with the reason.
-	// Publishing it is half the mechanism an exclusion
+	// Publishing it is half the mechanism: an exclusion
 	// nobody can see is indistinguishable from a silent filter, so the site's
 	// methodology note renders this list verbatim.
 	Exclusions []DeclaredExclusion `json:"exclusions,omitempty"`

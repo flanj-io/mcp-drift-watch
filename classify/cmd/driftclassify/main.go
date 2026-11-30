@@ -3,7 +3,7 @@
 //	driftclassify [-root DIR]
 //
 // It is the implementation behind `driftwatch classify` (the root binary
-// launches it) and lives in its own module because it links the private
+// launches it) and lives in its own module because it links the
 // collector module — see ../../go.mod for why the snapshot path must not.
 package main
 

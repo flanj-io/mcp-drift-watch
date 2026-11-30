@@ -2,19 +2,18 @@ package site
 
 // Rule describes one classifier rule id as the page explains it. The ids, and
 // the kind and severity each carries, belong to the collector's contract/diff
-// package — the one classifier, ever (its table is contract/diff/severity.go,
-// ruling R-A/R-B of 2026-09-17) — and are copied here as data so the page can
+// package — the one classifier, ever (its table is contract/diff/severity.go) — and are copied here as data so the page can
 // name a consequence beside every rule. Nothing here classifies: a rule id the
 // record carries that this table does not know is rendered with its id and
 // the kind and severity the RECORD states, never re-interpreted.
 type Rule struct {
 	ID string `json:"rule"`
 	// Kind is WHAT moved (wording | input | output | catalog) and Severity
-	// HOW MUCH it matters (breaking | warning | info) — two separate fields
-	// (R-A); the single `class` label they replace mixed the two.
+	// HOW MUCH it matters (breaking | warning | info) — two separate fields;
+	// the single `class` label they replace mixed the two.
 	Kind     string `json:"kind"`
 	Severity string `json:"severity"`
-	// Reported is false for R-B's additive cells: the classifier returns the
+	// Reported is false for additive cells: the classifier returns the
 	// change, but it is not a finding and never reaches the record.
 	Reported bool `json:"reported"`
 	// Trigger is what the classifier saw between the two contracts.

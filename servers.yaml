@@ -148,14 +148,14 @@ servers:
     # meta-tools — search_sentry_tools ("Many Sentry operations are
     # intentionally not exposed as top-level tools") and the dispatcher
     # execute_sentry_tool. The only reachable strategy is search_enumerate,
-    # and this server is CREDENTIALED. Idan, 2026-09-17: record it as
-    # meta_gated_unexpanded; no credentials for the watch's expansion. The
+    # and this server is CREDENTIALED, and the watch never expands with a
+    # credential, so it is recorded as meta_gated_unexpanded. The
     # surface keeps being snapshotted exactly as before.
     discovery:
       strategy: none
       meta_tools: [search_sentry_tools, execute_sentry_tool]
       dispatcher: execute_sentry_tool
-      reason: "credentialed: the watch expands only public, unauthenticated servers (Idan, 2026-09-17)"
+      reason: "credentialed: the watch expands only public, unauthenticated servers"
 
   - name: cloudflare-docs
     url: https://docs.mcp.cloudflare.com/mcp
@@ -292,7 +292,7 @@ servers:
     operator: "Apify"
     kind: hub
     status: auth_required
-    # Excluded from classification (Idan, 2026-09-17). EXPLICIT, per server and
+    # Excluded from classification. EXPLICIT, per server and
     # per subtree — never a heuristic, and never inferred from how noisy a
     # subtree looks. The reason is the provider's own words: the subtree's
     # `description` says, verbatim,
@@ -308,14 +308,14 @@ servers:
     # page content re-sampled daily — `jsonLd…@graph.items.articleSection`
     # flipping string -> array, `logo.height` flipping string -> number.
     #
-    # It was 1,256 of the dataset's 1,935 rows (64.9%) and, once R-D counts
+    # It was 1,256 of the dataset's 1,935 rows (64.9%) and, once event counting counts
     # change EVENTS instead of rows, it would have been 12 of 19 BREAKING
     # events (63%) — a headline concentration claim that was really a statement
     # about crawled HTML. Left in, it is a false RED, and "verifiable or
     # silent" cuts the same way against reds as against greens.
     #
     # apify's rows OUTSIDE this subtree are kept and classified normally.
-    # Published in the site's methodology note, per the same ruling.
+    # Published in the site's methodology note.
     exclude_field_paths:
       - path: output.storages.datasets.default.itemsSchema
         reason: "provider declares this subtree inferred from historical runs, and the rows it describes are not in the response"

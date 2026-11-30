@@ -32,7 +32,7 @@ this cannot be checked programmatically. When it lapses, every cron run will
 snapshot and commit normally and then fail classification — the snapshots keep
 accruing, the classifications silently stop. Calendar the renewal.
 
-The classify step (v0.5 Step F) imports the private `flanj-io/collector`
+The classify step imports the `flanj-io/collector`
 module (the one classifier implementation) and needs a token to `go get` it in
 Actions. **If this secret is ever removed, the daily job's snapshot + commit
 steps still succeed — the classification steps fail with a clear error.**

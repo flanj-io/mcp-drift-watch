@@ -3,7 +3,7 @@
 //	site [-root .] [-out site/index.html] [-standalone] [-exports=true] [-pages=true]
 //
 // It reads only data/summary.json + data/changes.jsonl — what `driftwatch
-// classify` already committed — so it needs neither the network nor the private
+// classify` already committed — so it needs neither the network nor the
 // collector module. With -exports (the default) it also publishes the data
 // behind the page beside it — the record verbatim, the rendered rows as JSON,
 // the run records, and the two snapshots behind every rendered finding — so

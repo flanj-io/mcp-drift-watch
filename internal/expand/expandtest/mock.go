@@ -1,5 +1,5 @@
 // Package expandtest is a meta-gated MCP server for tests: tools/list returns
-// only discovery meta-tools over a 30-tool catalog (brief 2026-09-17 §2.6).
+// only discovery meta-tools over a 30-tool catalog.
 package expandtest
 
 import (

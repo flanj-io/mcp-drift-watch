@@ -1,10 +1,9 @@
 # mcp-drift-watch
 
-**Private until launch. Internal doc.** Publishing this dataset is a manual,
-deliberate act at launch — nothing in this repo publishes, posts, or opens
-anything publicly, ever. The repo flips public *with its full history*: the
-dated commit trail is the provenance proof for the dataset, which is also why
-nothing sensitive may ever land in a commit.
+This repository is public, with its full history: the dated commit trail is
+the provenance proof for the dataset, which is also why nothing sensitive may
+ever land in a commit. Nothing in the fetch or classify path posts or opens
+anything outside this repository.
 
 ## What this measures
 
@@ -15,8 +14,8 @@ surface for the servers in `servers.yaml` (61 as of 2026-08-27: the original
 vendor set — Stripe, GitHub, PayPal, Visa, Linear, Notion, Sentry, Cloudflare,
 Atlassian, Vercel, Hugging Face, Supabase, Neon, Square, Shopify, Twilio, Plaid,
 Slack, Apify, ZoomInfo — plus 39 anonymously-reachable servers promoted from the
-first discovery probe). The calendar time the dataset accrues is the point: by
-launch it shows, with commit-history provenance, how live these contracts really
+first discovery probe). The calendar time the dataset accrues is the point: over time it
+shows, with commit-history provenance, how live these contracts really
 are.
 
 Sample size is the binding constraint, and auth is why: most remote MCP servers
@@ -270,7 +269,7 @@ Two rules the front door never breaks:
 - **It never echoes response bodies or error bodies** — not into comments, not
   into artifacts, not into committed files. The comment is built from the
   classified fields only; `detail` and `auth_challenge` stay in the runner's
-  temp dir and die with it. This repo flips public with its full history, so a
+  temp dir and die with it. This repo is public with its full history, so a
   stray error body in a comment would be a permanent leak.
 
 An authenticated server can't join the public watch (the dataset only claims
@@ -312,7 +311,7 @@ It reads `data/summary.json` + `data/changes.jsonl` (what classify already
 committed) plus `servers.yaml` for operator, kind and tier, and the run records
 under `data/status/` for the calendar coverage; for the lead event only, it
 reads the two snapshot headers (tool count, `serverInfo.version`, protocol
-revision). Like the fetch path it needs neither the network nor the private
+revision). Like the fetch path it needs neither the network nor the
 collector module. Without `-standalone` the output is a fragment. **It writes
 files and publishes nothing** — deploying is the `site` job in the daily
 workflow, which hands the `site/` directory to GitHub Pages at `drift.flanj.io`,
@@ -376,12 +375,12 @@ set with anchors, snapshot keys and raw fragments), `servers.json`,
 `status/<date>.json` for every run, and the two snapshots behind every rendered
 finding under `snapshots/<server>/<key>.json` — nothing else from `snapshots/`.
 
-**Every finding carries two separate fields** (ruling R-A, 2026-09-17): a
+**Every finding carries two separate fields** (since 2026-09-17): a
 **kind** — what moved: `catalog`, `input`, `output` or `wording` — and a
 **severity** — how much it matters: `BREAKING`, `WARNING` or `INFO`. A kind never
 implies a severity. They replace the single `class` (BREAKING / NON_BREAKING /
 DESCRIPTION), which mixed the two. Severity comes from ONE table in the
-collector (`contract/diff/severity.go`, ruling R-B); the page lower-cases it to
+collector (`contract/diff/severity.go`); the page lower-cases it to
 the collector store's vocabulary and renders kind and severity as two labels:
 
 | severity | rendered as | examples |
@@ -395,11 +394,12 @@ param, a widened input, a newly declared output schema. They never reach
 `data/changes.jsonl`. A description counts **once per tool per day**, and an edit
 that changes only whitespace, case or punctuation does not count.
 
-**The unit is the change event** (ruling R-D): one server on one day with at
+**The unit is the change event:** one server on one day with at
 least one finding, taking the severity of its most serious one. The headline is
 the share of comparison days carrying a WARNING-or-BREAKING event; the BREAKING
 event count is its own tile. Rows are detail. There is no per-server
-concentration figure on the page, by ruling.
+concentration figure on the page: once the excluded subtree is out, there is
+no concentration to report.
 
 **Declared exclusions.** A server may list schema subtrees in `servers.yaml`
 (`exclude_field_paths`, each with a mandatory `reason`) whose changes are not
@@ -425,8 +425,8 @@ on one day are one row — so the tiles, the events, the rule bar and the server
 table cannot disagree. **The rate is a share of comparison days**, not a mean
 per server-day: one release that touches a hundred fields counts once, and a
 day observed twice cannot count twice. Calendar age is stated as "N of M days
-observed" with the missed days named. The full design notes and the
-`changes.jsonl` field contract are in the docs vault: `mcp-drift-dataset.md`.
+observed" with the missed days named. The `changes.jsonl` field contract is documented above and in
+`classify/classify.go`.
 
 ## Meta-gated servers (discovery meta-tools)
 
@@ -469,13 +469,13 @@ exports, and the fetcher's per-server meta fields are stripped from the
 published `status/` files. Today: `sentry` is `meta_gated_unexpanded` (the only
 strategy is search, and it is credentialed).
 
-## Classification (v0.5 Step F)
+## Classification
 
 `driftwatch classify` classifies each server's snapshots against the previous
 day's — **using the collector repo's transport-neutral `Contract` + diff
 packages** (`contract.ParseToolsList` → `contract.FromToolsList` →
 `diff.Classify`), the SINGLE implementation of the definition-diff classifier
-(kind + severity per ruling R-A/R-B, v0.5 spec §4 Step A, §5) — including the
+(kind + severity) — including the
 rename pairing: a removed and an added input property on the same tool, in the
 same comparison, with the same declared type and names equal after folding case
 and `_`/`-`, are ONE `input-property-renamed` row. Nothing in
@@ -503,7 +503,7 @@ regenerates:
   classifier version.
 
 The classification code lives in `classify/` — a **nested Go module** on
-purpose: it is the only module requiring the private collector module, so the
+purpose: it is the only module requiring the collector module, so the
 snapshot path (`cmd/driftwatch fetch`, root module) builds and runs even if
 collector-module auth is ever missing or expired. `driftwatch classify` is a
 thin launcher for `classify/cmd/driftclassify`. In Actions the collector module

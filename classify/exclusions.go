@@ -10,7 +10,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Field-path exclusions (ruling 2, Idan 2026-09-17).
+// Field-path exclusions .
 //
 // A server may declare, in servers.yaml, schema subtrees whose changes are NOT
 // classified. This is EXPLICIT — per server, per path, with a written reason —
@@ -25,7 +25,7 @@ import (
 // this response". So the subtree is a schema sampled from whatever web pages
 // the actor last crawled, describing data that is not in the response at all:
 // nothing a consumer of that response reads can break on it. It was 64.9% of
-// every classified row, and under R-D's event counting it would have supplied
+// every classified row, and under event counting it would have supplied
 // 63% of all BREAKING events — a headline concentration number that was
 // really a statement about third-party HTML. That is a false RED, and the
 // dataset's "verifiable or silent" posture applies to reds exactly as it does

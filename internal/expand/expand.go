@@ -1,5 +1,5 @@
 // Package expand reaches the catalog behind a server's discovery meta-tools
-// (brief 2026-09-17 §2, rulings R-E).
+// (see the discovery strategies in internal/config).
 //
 // Some MCP servers answer tools/list with a handful of meta-tools — a search
 // tool, a toolset switch, a generic dispatcher — instead of their catalog.
@@ -14,7 +14,7 @@
 //   - Only DISCOVERY meta-tools are ever called. The dispatcher and every
 //     domain tool are refused by name before a request is built (Call), and
 //     the tests assert it on the wire.
-//   - Every request counts against the server's budget (default 50, R-E) —
+//   - Every request counts against the server's budget (default 50) —
 //     initialize, tools/list, search, enable, lookup alike. The counting
 //     transport refuses the request past the budget, so the budget cannot be
 //     exceeded by a code path that forgot to check it. Hitting it makes the
@@ -137,8 +137,7 @@ func Run(ctx context.Context, srv config.Server, surface *mcp.ClientSession, dia
 	if d.Strategy == config.StrategyNone {
 		return finish(None, d.Reason)
 	}
-	// The watch expands with no credential (Idan, 2026-09-17: "No
-	// credentials for the watch"). A server snapshotted with one keeps its
+	// The watch expands with no credential: a server snapshotted with one keeps its
 	// surface; its catalog stays unexpanded.
 	if authed {
 		return finish(None, "credentialed: the watch expands only public, unauthenticated servers")

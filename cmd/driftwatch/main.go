@@ -45,8 +45,8 @@ func main() {
 	case "classify":
 		// Classification is implemented in ./classify — a NESTED module,
 		// because it imports the collector's Contract + diff packages (the one
-		// classifier implementation, v0.5 spec §4-A/F §5) and that module is
-		// private: keeping the dependency out of THIS module means the daily
+		// classifier implementation) and that module is a separate dependency:
+		// keeping the dependency out of THIS module means the daily
 		// snapshot path builds even if collector-module auth breaks. This case
 		// just launches it, so `driftwatch classify` stays the pipeline verb.
 		// Do NOT re-implement any classification rule in this repo.

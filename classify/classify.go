@@ -1,8 +1,8 @@
 // Package classify runs the retroactive definition-diff classification over
-// the stored snapshots (v0.5 spec §4 Step F).
+// the stored snapshots.
 //
 // It imports the collector's transport-neutral contract + diff packages — the
-// SINGLE implementation of the classifier (spec §5 "Classifier placement").
+// SINGLE implementation of the classifier.
 // Nothing in this module re-implements, copies, or approximates any
 // classification rule; every judgment call is contract.FromToolsList +
 // diff.Classify.
@@ -44,13 +44,13 @@ import (
 //	kind        wording | input | output | catalog (diff.Kind) — WHAT moved
 //	severity    INFO | WARNING | BREAKING (diff.Severity) — HOW MUCH it matters
 //
-//	            The two REPLACE the single `class` field (ruling R-A, Idan
-//	            2026-09-17), which mixed them: "DESCRIPTION" named a kind
+//	            The two REPLACE the single `class` field (since 2026-09-17), which
+//	            mixed them: "DESCRIPTION" named a kind
 //	            while "BREAKING" named a severity. A kind never implies a
 //	            severity. Consumers that read `class` must move; the field is
 //	            gone rather than kept as a derived alias, because any mapping
 //	            back onto it would have to pick one axis and drop the other,
-//	            which is the bug R-A was issued to end.
+//	            which is the bug the two-axis split exists to end.
 //	rule        the classifier's stable rule id (diff.Rule*)
 //	tool        the operation id (MCP: the tool name; renames: the OLD name)
 //	field_path  dotted path into the schema ("input.currency", "output.amount");
@@ -74,7 +74,7 @@ type Line struct {
 	// optional input removal.
 	Detail string `json:"detail,omitempty"`
 	// RestoredSameDay marks a REMOVAL whose subject came back later on the
-	// same snapshot day (Idan, 2026-09-17). The restore itself is never
+	// same snapshot day. The restore itself is never
 	// recorded; this flag is how the record says the removal did not last.
 	// Its severity is capped at WARNING: by the day's end the contract is
 	// unchanged, but for part of the day callers saw it gone — the flap is
@@ -258,7 +258,7 @@ func classifyServer(root, server string, keys []string, excl exclusions) ([]Line
 		// same-day restore.
 		var all []diff.Change
 		// A catalog that moved behind meta-tools is ONE event, never one
-		// removal per tool no longer listed (R-B). The move is known only
+		// removal per tool no longer listed. The move is known only
 		// here — the diff sees two tool lists, not how they were obtained —
 		// so it is emitted here, graded by the collector's own table.
 		if prevMeta.Expanded == nil && curMeta.Expanded != nil {
@@ -312,13 +312,13 @@ func classifyServer(root, server string, keys []string, excl exclusions) ([]Line
 			}
 		}
 		for _, ch := range diff.Reportable(kept) {
-			// R-B's additive cells are dropped by Reportable, not filtered
+			// additive cells are dropped by Reportable, not filtered
 			// here: a new tool, a new optional param, a widened input and a
 			// newly declared output schema are real changes but not findings,
 			// and they must never reach a published count. They were 1,507 of
 			// the 1,934 rows this file used to carry.
 			if ch.Kind == diff.KindWording && diff.TrivialWordingChange(str(ch.Before), str(ch.After)) {
-				// R-B: a diff that is whitespace-, case- or punctuation-only
+				// a diff that is whitespace-, case- or punctuation-only
 				// is not a wording change. One published finding's entire
 				// content was an em dash becoming a hyphen.
 				continue
@@ -393,7 +393,7 @@ func Run(root string) (*Result, error) {
 		return lines[i].Server < lines[j].Server
 	})
 
-	// R-B's wording cap is applied LAST, because it is the only rule that
+	// the wording cap is applied LAST, because it is the only rule that
 	// spans comparisons: "at most ONE wording finding per tool per day". A day
 	// can hold several observations of one server (an unreachable re-fetch, a
 	// same-day retry), so two edits to one description can arrive as two
@@ -512,7 +512,7 @@ func readChanges(root string) ([]Line, error) {
 	return out, sc.Err()
 }
 
-// capWordingPerToolPerDay enforces R-B's "at most ONE wording finding per tool
+// capWordingPerToolPerDay enforces the "at most ONE wording finding per tool
 // per day". Input must already be in chronological order; the first finding
 // for a (server, date, tool) survives and later ones that day are dropped.
 //

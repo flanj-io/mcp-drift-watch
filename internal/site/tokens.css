@@ -1,8 +1,6 @@
-/* vendored from docs/design/tokens.css — do not edit here.
-   Canonical source lives in the docs vault (flanj-io/docs, docs/design/tokens.css),
-   generated from docs/design/tokens.json. Same discipline as CONTRACTS.md: change
-   the vault copy, then re-vendor — everything below this header is byte-identical
-   to the vault copy. Inlined into the generated page at build time via go:embed,
+/* Vendored — do not edit here.
+   Everything below this header is a byte-identical copy of the Flanj design
+   tokens; change the canonical source, then re-vendor. Inlined into the generated page at build time via go:embed,
    so the output stays self-contained: no external stylesheet.
 
    Webfonts are deliberately not imported here; the page loads Space Grotesk and
@@ -10,13 +8,11 @@
    and every stack below renders acceptably without it. */
 
 /* Flanj design tokens — CANONICAL SOURCE. **Blueprint direction, locked 2026-09-09.**
-   Generated from tokens.json; pulled from the Flanj Design System project in
-   Claude Design (project 185ce19f-45dd-4ed0-a18e-78972c4ee077, styles.css +
-   tokens/*.css) on 2026-09-12.
+   Generated from tokens.json; exported from the Flanj design system on
+   2026-09-12.
 
    New surfaces consume this file VERBATIM rather than redefining values.
-   Surfaces that vendor a copy must carry a "vendored from docs/design/tokens.css
-   — do not edit here" header, the same discipline as CONTRACTS.md.
+   Surfaces that vendor a copy must carry a "Vendored — do not edit here" header.
 
    Webfonts are deliberately NOT imported here. Space Grotesk + IBM Plex Mono are
    loaded per surface as a single stylesheet link; every stack below must render

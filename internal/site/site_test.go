@@ -206,7 +206,7 @@ func TestBuildRollup(t *testing.T) {
 		t.Errorf("calendar age = %s / %d days, want 2026-08-25 / 3", p.FirstDate, p.CalendarDays)
 	}
 	// The rate counts change EVENTS (server, day) carrying a WARNING or
-	// BREAKING finding (R-D): loud 25->26, loud 26->27, quiet 26->27 = 3 of 6.
+	// BREAKING finding: loud 25->26, loud 26->27, quiet 26->27 = 3 of 6.
 	if p.SignalEvents != 3 {
 		t.Errorf("signal events = %d, want 3", p.SignalEvents)
 	}
@@ -223,7 +223,7 @@ func TestBuildRollup(t *testing.T) {
 			p.RowsBreaking, p.RowsWarning, p.RowsInfo, p.FindingsTotal)
 	}
 
-	// Kind and severity are TWO fields on every row (R-A), and the severity is
+	// Kind and severity are TWO fields on every row, and the severity is
 	// the classifier's, lower-cased to the collector store's vocabulary.
 	for _, f := range p.Findings {
 		if f.ChangeKind == "" || f.Severity == "" {
@@ -368,7 +368,7 @@ func TestRenderCarriesTheEvidence(t *testing.T) {
 		`{&#34;type&#34;:&#34;string&#34;}`,
 		`class="finding s-breaking"`,
 		`class="finding s-warning"`,
-		// Severity and kind are two separate labels on every row (R-A).
+		// Severity and kind are two separate labels on every row.
 		`<span class="chip s-breaking" title="Severity: how much it matters."><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>breaking<svg`,
 		`<span class="chip s-warning" title="Severity: how much it matters."><svg class="hx sm" aria-hidden="true"><use href="#hxbolt"/></svg>warning<svg`,
 		`<span class="chip is-kind" title="Kind: what moved. A kind never implies a severity.">output</span>`,
@@ -682,7 +682,7 @@ func TestPageIsSelfContained(t *testing.T) {
 func TestTokensAreInlined(t *testing.T) {
 	out := renderFixture(t, true, false)
 	for _, want := range []string{
-		"vendored from docs/design/tokens.css — do not edit here",
+		"Vendored — do not edit here",
 		"--sev-breaking: #b03a43;", // light severity red, the product-fixed tier
 		"--sev-warning: #9d6428;",  // warning is copper: the accent's hue, on purpose
 		"--sev-warning-edge: #9d6428;",
@@ -1053,11 +1053,10 @@ func renderPage(t *testing.T, p *Page) string {
 //
 // This test used to exercise the 2026-08-28 neon shape — a required input
 // removed, then restored by an ADDITIVE line the same day, the restore joining
-// the row as its return leg. Since ruling R-B (2026-09-17) additive changes
+// the row as its return leg. Since 2026-09-17 additive changes
 // never reach the record, so that return leg no longer exists to join, and a
 // field removed and restored within a day now reads as a plain removal. That
-// gap is recorded as an open question for the ruling's owner (docs session
-// note 2026-09-17, "same-day restore"), not papered over here: this test pins
+// gap is an open question, not papered over here: this test pins
 // what the page can still do honestly, which is fold a flap whose BOTH legs are
 // reported findings.
 func TestFlapWithinDay(t *testing.T) {
@@ -1255,7 +1254,7 @@ func TestBuildRefusesNewerSchemaVersion(t *testing.T) {
 
 // Only the current shape renders. An unversioned (v1) or v2 file is REFUSED:
 // its changes_by_class mixed kind and severity in one label, and reading it
-// under the R-A model would mean guessing which axis each class belonged to.
+// under the kind/severity model would mean guessing which axis each class belonged to.
 func TestBuildAcceptsOnlyTheCurrentSchema(t *testing.T) {
 	for _, tc := range []struct {
 		v    any // nil = remove the field
@@ -1296,7 +1295,7 @@ func TestBuildRefusesSummaryDisagreement(t *testing.T) {
 	}
 }
 
-// TestInfoOnlyEventIsAnEventButNotSignal: R-D counts an event for any
+// TestInfoOnlyEventIsAnEventButNotSignal: event counting counts an event for any
 // reported finding, but the headline rate counts only WARNING-or-BREAKING
 // events. An INFO-only day is shown and counted as an event, never in the rate.
 func TestInfoOnlyEventIsAnEventButNotSignal(t *testing.T) {
@@ -1319,7 +1318,7 @@ func TestInfoOnlyEventIsAnEventButNotSignal(t *testing.T) {
 }
 
 // TestExclusionsArePublished: every declared exclusion is listed in the
-// method section with its server, subtree and reason (ruling 2) — an
+// method section with its server, subtree and reason — an
 // exclusion nobody can see is indistinguishable from a silent filter.
 func TestExclusionsArePublished(t *testing.T) {
 	root := fixtureRoot(t)
@@ -1756,7 +1755,7 @@ func TestRowsNameTheirSnapshots(t *testing.T) {
 // TestExportsArePublished: the multi-file emit. Beside the page: the record and
 // the rollup verbatim, the rendered rows and tables as JSON, every run record,
 // and both snapshots behind every rendered finding — nothing more from
-// snapshots/, because the repository is private until launch.
+// snapshots/: the rest is in the repository.
 func TestExportsArePublished(t *testing.T) {
 	root := fixtureRoot(t)
 	writeSeedList(t, root, map[string]string{"loud": "long-tail", "quiet": "vendor", "fresh": "vendor"})
@@ -1995,14 +1994,14 @@ func TestHashSyncAndProvenance(t *testing.T) {
 		"pinned at <code>v0.0.0-test</code>",
 		`<a href="changes.jsonl" title="`,
 		`<a href="findings.json" title="`,
-		"is private until launch",
+		`<a href="https://github.com/flanj-io/mcp-drift-watch">repository</a>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("page missing %q", want)
 		}
 	}
 	if strings.Contains(out, "kept per server per day under <code>snapshots/</code>") {
-		t.Error("the footer still points readers at a private directory as if it were published")
+		t.Error("the footer still points readers at a directory as if it were published")
 	}
 }
 
@@ -2727,14 +2726,14 @@ func TestIndexLinksToThePages(t *testing.T) {
 	}
 }
 
-// TestHeroCarriesTheRuledStandfirst: the hero's standfirst is ruled copy
-// (Idan, 2026-09-17), verbatim, above the headline figures — and the line it
+// TestHeroCarriesTheStandfirst: the hero's standfirst is fixed copy,
+// verbatim, above the headline figures — and the line it
 // replaced ("Nothing threw. Nothing 500'd. The response was 200 OK and a field
 // was renamed.") is RETIRED everywhere, in any of its variants: it restated
 // one point three times, spoke REST (threw, 500) on an MCP page, and buried
 // its one new idea at the end. The retired-line half is the guard: it fails
 // the moment any variant comes back, anywhere on the page.
-func TestHeroCarriesTheRuledStandfirst(t *testing.T) {
+func TestHeroCarriesTheStandfirst(t *testing.T) {
 	out := renderPage(t, buildFixture(t, fixtureRoot(t)))
 	h := strings.Index(out, `id="h-headline"`)
 	prev := -1
@@ -2747,7 +2746,7 @@ func TestHeroCarriesTheRuledStandfirst(t *testing.T) {
 	} {
 		i := strings.Index(out, line)
 		if i < 0 {
-			t.Fatalf("hero lacks the ruled standfirst line %q", line)
+			t.Fatalf("hero lacks the standfirst line %q", line)
 		}
 		if i < prev || (h >= 0 && i > h) {
 			t.Errorf("standfirst line %q is out of order or below the headline figures", line)
@@ -2755,7 +2754,7 @@ func TestHeroCarriesTheRuledStandfirst(t *testing.T) {
 		prev = i
 	}
 	if !strings.Contains(out, "<h1>Flanj &mdash; Daily MCP Contract Drift Watch</h1>") {
-		t.Error("the headline changed; the ruling keeps it exactly as it was")
+		t.Error("the headline changed; it is kept exactly as it was")
 	}
 	lower := strings.ToLower(out)
 	for _, retired := range []string{"nothing threw", "500&rsquo;d", "500'd", "nothing 500", "200 ok and a field", "a field was renamed"} {
@@ -2793,7 +2792,7 @@ func TestRestoredSameDayIsLabelled(t *testing.T) {
 
 // TestExclusionNoteSitsByTheHeadline: an exclusion that removes most of the
 // record must be visible from the headline, not only in the method section
-// (Idan, 2026-09-17), with its size computed from the record.
+// , with its size computed from the record.
 func TestExclusionNoteSitsByTheHeadline(t *testing.T) {
 	root := fixtureRoot(t)
 	patchSummary(t, root, func(sum map[string]any) {
@@ -2817,7 +2816,7 @@ func TestExclusionNoteSitsByTheHeadline(t *testing.T) {
 }
 
 // TestInternalMetaGatedFieldsAreNeverPublished: which servers sit behind
-// meta-tools is tracked internally and NOT published (R-E). The fetcher's day
+// meta-tools is tracked internally and NOT published. The fetcher's day
 // records carry per-server meta-gated fields, so the exported status/ files
 // have them stripped, at any depth, with every other field kept; and the
 // classifier's data/internal/ file is never exported at all.

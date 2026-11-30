@@ -1,20 +1,76 @@
-# mcp-drift-watch
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/flanj-io/collector/main/docs/brand/flanj-lockup-dark.svg">
+  <img alt="Flanj" src="https://raw.githubusercontent.com/flanj-io/collector/main/docs/brand/flanj-lockup.svg" width="166" height="48">
+</picture>
 
-This repository is public, with its full history: the dated commit trail is
-the provenance proof for the dataset, which is also why nothing sensitive may
-ever land in a commit. Nothing in the fetch or classify path posts or opens
-anything outside this repository.
+# MCP drift watch
 
-## What this measures
+**How often do MCP tool contracts change underneath the agents calling them?**
+
+A daily, dated record of every remote MCP server's `tools/list`, with each change classified.
+
+[![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](LICENSE)
+[![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey.svg)](LICENSE-DATA)
+[![daily-snapshot](https://github.com/flanj-io/mcp-drift-watch/actions/workflows/snapshot.yml/badge.svg)](https://github.com/flanj-io/mcp-drift-watch/actions/workflows/snapshot.yml)
+[![Site: drift.flanj.io](https://img.shields.io/badge/site-drift.flanj.io-1f2933)](https://drift.flanj.io)
+
+[drift.flanj.io](https://drift.flanj.io) · [flanj.io](https://flanj.io)
+
+An MCP tool is a contract (`name`, `description`, `inputSchema`, optional `outputSchema`), and agents
+consume it verbatim. When a server renames a field, tightens an enum or rewords a description, nothing
+fails: the agent just starts behaving differently. This repository snapshots those contracts for dozens
+of public MCP servers every day, classifies each change as breaking, wording or additive, and publishes
+the result. The snapshots, the classification and the history are all here, so every number on the site
+can be traced to a commit.
+
+## Browse the data
+
+- **[drift.flanj.io](https://drift.flanj.io)** is the rendered report: headline drift rates, every change
+  event, and per-server history.
+- **[`REPORT.md`](REPORT.md)** is the same findings as Markdown, regenerated every run.
+- **[`data/changes.jsonl`](data/changes.jsonl)** has one classified change per line (date, server, kind,
+  severity, rule, tool, field path). [`data/summary.json`](data/summary.json) carries the headline numbers
+  with their denominators.
+- **[`snapshots/<server>/<date>.json`](snapshots/)** is each server's catalog exactly as served that day.
+- The page's `Dataset` JSON-LD block describes the published files for programmatic use.
+
+## Submit a server
+
+Run a public, remote MCP server that answers `tools/list` without credentials?
+[Open a submission](https://github.com/flanj-io/mcp-drift-watch/issues/new?template=server-submission.yml).
+An automated probe checks the endpoint from GitHub Actions and comments its verdict on the issue, and a
+maintainer reviews reachable servers against the [curation rules](#promotion-is-curated-not-automatic)
+before they join the watch. Details in [The front door](#the-front-door-submissions-by-issue).
+
+## Run it locally
+
+Requires Go (see `go.mod`).
+
+```bash
+go run ./cmd/driftwatch fetch        # snapshot every server in servers.yaml (credentials optional)
+go run ./cmd/driftwatch classify     # classify against the previous day, regenerate REPORT.md
+go run ./cmd/site -standalone        # render the site into site/ from the committed record
+go run ./cmd/probe -url https://mcp.example.com/mcp   # probe one endpoint, unauthenticated
+go test ./...
+```
+
+`fetch` and `classify` write today's files into the working tree, so run them on a scratch branch. A
+fetch without credentials records credentialed servers as `auth_required`, which is the honest result, and
+a laptop can reach servers that refuse the GitHub Actions runner, so a local run is not the record.
+[docs/enabling-fetch.md](docs/enabling-fetch.md) explains each provider's credential.
+
+## How it works
+
+### What this measures
 
 How often remote MCP servers change their tool contracts. An MCP tool is a
 contract — `name`, `description`, `inputSchema`, optional `outputSchema` — and
 agents consume it verbatim from `tools/list`. Every day this repo snapshots that
-surface for the servers in `servers.yaml` (61 as of 2026-08-27: the original
-vendor set — Stripe, GitHub, PayPal, Visa, Linear, Notion, Sentry, Cloudflare,
-Atlassian, Vercel, Hugging Face, Supabase, Neon, Square, Shopify, Twilio, Plaid,
-Slack, Apify, ZoomInfo — plus 39 anonymously-reachable servers promoted from the
-first discovery probe). The calendar time the dataset accrues is the point: over time it
+surface for the servers in `servers.yaml`: a vendor set (Stripe, GitHub,
+PayPal, Visa, Linear, Notion, Sentry, Cloudflare, Atlassian, Vercel, Hugging
+Face, Supabase, Neon, Square, Shopify, Twilio, Plaid, Slack, Apify, ZoomInfo and
+others) plus anonymously reachable servers promoted from discovery sweeps and
+submissions. The current count is in `REPORT.md`. The calendar time the dataset accrues is the point: over time it
 shows, with commit-history provenance, how live these contracts really
 are.
 
@@ -23,7 +79,7 @@ refuse `tools/list` without credentials. Widening the watched set therefore
 means finding servers that answer anonymously — see **Widening the seed list**
 below.
 
-## Method
+### Method
 
 A daily GitHub Actions job (`.github/workflows/snapshot.yml`, also runnable via
 `workflow_dispatch`) runs `driftwatch fetch`, which uses the **official MCP Go
@@ -66,7 +122,7 @@ servers (Notion, Vercel, Square, Shopify's setup endpoint, Visa's VIC endpoint)
 stay as daily status probes. **The per-provider setup guide — exactly which
 credential to create where — is [docs/enabling-fetch.md](docs/enabling-fetch.md).**
 
-## What the report publishes
+### What the report publishes
 
 Three numbers, each with its denominator. `REPORT.md` and `data/summary.json`
 carry all three; the rendered page describes them in its `Dataset` JSON-LD.
@@ -98,13 +154,12 @@ publishable. See the table below.
 version taken from a negotiated session is a **floor, not a ceiling** — the
 server may support a newer revision than this client settled on — so the report
 says how many were *declared* (via `server/discover`) rather than negotiated.
-This also tells the collector-side work how much pre-2026-07-28 shape the SDK
-still has to read.
+It also shows how much of the ecosystem still speaks a pre-2026-07-28 shape.
 
 Where a percentage rests on fewer than 10 servers the report says so in the
 rendered text, rather than presenting it as a population estimate.
 
-### Reachability tiers
+#### Reachability tiers
 
 | Tier | Meaning |
 |---|---|
@@ -117,7 +172,7 @@ rendered text, rather than presenting it as a population estimate.
 A `discover_only` server is **never** a drift-comparison candidate: discover
 carries no tools. It counts toward reachability and the version census only.
 
-### `server/discover` yield: zero, measured 2026-09-02
+#### `server/discover` yield: zero, measured 2026-09-02
 
 Protocol revision 2026-07-28 makes `server/discover` mandatory **for servers**,
 and it is exempt from the stateful session requirement — one JSON-RPC POST, no
@@ -134,9 +189,8 @@ This is a finding, not a gap, and it is reported explicitly every run —
 including the zero. It settles the cheap option, and leaves the corpus-widening
 choice between credentialed fetch (expensive, per-vendor, and arguably changes
 what the dataset measures) and publishing over a candidly stated denominator.
-That is a positioning call, not an engineering one.
 
-## Widening the seed list
+### Widening the seed list
 
 `cmd/probe` is the one-shot discovery command. It takes a candidate list and
 reports, per candidate, whether `tools/list` answers with **no credentials at
@@ -197,7 +251,7 @@ the interesting problem rather than *discovery*. Twenty were promoted (see
 `outputSchema` rate — 33% of reachable servers publish at least one — is
 recorded here so any future promotion can be checked against it for bias.
 
-### Promotion is curated, not automatic
+#### Promotion is curated, not automatic
 
 Reachability gets a candidate reviewed; it does not get it watched. 39 were
 promoted, then 5 were removed on review against these rules:
@@ -250,7 +304,7 @@ CI contributes only a permanent `auth_required` row. Both were dropped the same
 day and replaced by the same neutral rule. Promotion should therefore be
 confirmed by a real Actions run, not by a local probe alone.
 
-### The front door: submissions by issue
+#### The front door: submissions by issue
 
 Outsiders propose servers through the **"Submit a server to the watch"** issue
 template (`.github/ISSUE_TEMPLATE/server-submission.yml`): endpoint URL, who
@@ -280,7 +334,7 @@ what it can observe anonymously). The probe's comment and the site's capture
 section both point operators of such servers at **watch@flanj.io** instead;
 that inbox is a demand signal, nothing more.
 
-## Snapshot format
+### Snapshot format
 
 ```json
 {
@@ -299,7 +353,7 @@ that inbox is a demand signal, nothing more.
 `tools` is the server's own JSON, as received (the Go SDK decodes schemas as
 raw JSON, it does not re-infer them).
 
-## Rendering the findings (`cmd/site`)
+### Rendering the findings (`cmd/site`)
 
 `REPORT.md` rolls findings up to counts per class, which cannot show that a
 vendor flipped a field from `object` to `string`. `cmd/site` renders the
@@ -431,7 +485,7 @@ day observed twice cannot count twice. Calendar age is stated as "N of M days
 observed" with the missed days named. The `changes.jsonl` field contract is documented above and in
 `classify/classify.go`.
 
-## Meta-gated servers (discovery meta-tools)
+### Meta-gated servers (discovery meta-tools)
 
 Some servers answer `tools/list` with a few discovery **meta-tools** — a search
 tool, a toolset switch, a generic dispatcher — instead of their catalog.
@@ -472,7 +526,7 @@ exports, and the fetcher's per-server meta fields are stripped from the
 published `status/` files. Today: `sentry` is `meta_gated_unexpanded` (the only
 strategy is search, and it is credentialed).
 
-## Classification
+### Classification
 
 `driftwatch classify` classifies each server's snapshots against the previous
 day's — **using the collector repo's transport-neutral `Contract` + diff
@@ -543,6 +597,22 @@ Tests:
   rosters — zero reachable servers, reachable with zero comparison pairs, and
   mixed — asserting that `auth_required` servers never reach the main table and
   that the footer counts are right.
+
+## Status
+
+Running daily since 2026-08-24. The record is append-only: snapshots and classifications are committed
+by the daily job, and the dated commit history is the dataset's provenance, which is also why nothing
+sensitive may ever land in a commit. The fetch and classify path writes to this repository only.
+
+## Contributing
+
+Server submissions go through the [issue form](https://github.com/flanj-io/mcp-drift-watch/issues/new?template=server-submission.yml).
+For code, method or classification changes, see [CONTRIBUTING.md](CONTRIBUTING.md). This project follows
+a [code of conduct](CODE_OF_CONDUCT.md).
+
+## Security
+
+Please report vulnerabilities privately, not in a public issue. See [SECURITY.md](SECURITY.md).
 
 ## License
 

@@ -4,9 +4,10 @@
 # redirects) and comment the verdict back.
 #
 # Two rules this workflow must never break:
-#   - It never touches servers.yaml or commits anything. Promotion is a
-#     reviewed human step against the README's curation rules; the front door
-#     never enlarges the watched set on its own.
+#   - It never enlarges the watched set on its own. A submission that passes
+#     the mechanical curation rules (cmd/submission) becomes a pull request on a
+#     `submission/issue-<n>` branch with the reviewer requested; it never
+#     commits to main, and promotion happens only when a maintainer merges.
 #   - It never echoes response bodies or error bodies — not into comments, not
 #     into artifacts, not into committed files. The comment is built from the
 #     probe's classified fields only (verdict, reason, status code, tool
@@ -31,9 +32,11 @@ on:
   issues:
     types: [opened, labeled]
 
-permissions:
-  contents: read
-  issues: write
+# Two jobs, so the one that reads the stranger's issue and contacts the
+# stranger's endpoint never holds a token that can write code. `probe` reads
+# the repo and comments; `propose` only receives cmd/submission's validated
+# output as an artifact, pushes a submission/ branch and opens the PR.
+permissions: {}
 
 concurrency:
   group: probe-submission-${{ github.event.issue.number }}
@@ -41,6 +44,12 @@ concurrency:
 
 jobs:
   probe:
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      promote: ${{ steps.curate.outputs.promote }}
+      name: ${{ steps.curate.outputs.name }}
     if: >-
       (github.event.action == 'opened'
         && startsWith(github.event.issue.title, '[server]')
@@ -51,6 +60,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@v7
         with:
@@ -123,3 +134,93 @@ jobs:
             end
           ' "$RUNNER_TEMP/probe.json" > "$RUNNER_TEMP/comment.md"
           gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"
+
+      - name: Curation checks
+        id: curate
+        if: steps.extract.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          if [ "$(jq -r '.results[0].verdict' "$RUNNER_TEMP/probe.json")" != reachable ]; then
+            echo "promote=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BODY="$(gh issue view "$ISSUE" --repo "$GITHUB_REPOSITORY" --json body -q .body | tr -d '\r')"
+          OPERATOR="$(printf '%s\n' "$BODY" | awk '/^### Who operates it[[:space:]]*$/{f=1; next} f && NF {print; exit}')"
+          PRIOR="$(gh issue list --repo "$GITHUB_REPOSITORY" --author "$AUTHOR" --label server-submission --state all --limit 100 --json number \
+            --jq "[.[] | select(.number != $ISSUE)] | length")"
+          go run ./cmd/submission -probe "$RUNNER_TEMP/probe.json" -seed servers.yaml \
+            -issue "$ISSUE" -author "$AUTHOR" -operator "$OPERATOR" -prior "$PRIOR" \
+            -comment "$RUNNER_TEMP/curation.md" -pr-body "$RUNNER_TEMP/pr.md" >> "$GITHUB_OUTPUT"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/curation.md"
+
+      - name: Hand the proposal to the propose job
+        if: steps.curate.outputs.promote == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/proposal"
+          cp servers.yaml "$RUNNER_TEMP/proposal/servers.yaml"
+          cp "$RUNNER_TEMP/pr.md" "$RUNNER_TEMP/proposal/pr.md"
+
+      - if: steps.curate.outputs.promote == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: proposal
+          path: ${{ runner.temp }}/proposal/
+          retention-days: 1
+
+  propose:
+    needs: probe
+    if: needs.probe.outputs.promote == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: proposal
+          path: ${{ runner.temp }}/proposal
+
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          NAME: ${{ needs.probe.outputs.name }}
+          REVIEWER: ${{ vars.SUBMISSION_REVIEWER }}
+        run: |
+          BRANCH="submission/issue-$ISSUE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The proposal must be this checkout's servers.yaml plus appended
+          # lines only; anything else (main moved, or a tampered artifact) stops.
+          if ! head -c "$(wc -c < servers.yaml)" "$RUNNER_TEMP/proposal/servers.yaml" | cmp -s - servers.yaml; then
+            echo "::error::the proposal does not extend servers.yaml on main; re-apply the server-submission label to retry"
+            exit 1
+          fi
+          git switch -c "$BRANCH"
+          cp "$RUNNER_TEMP/proposal/servers.yaml" servers.yaml
+          git add servers.yaml
+          git commit -m "Watch $NAME (submission #$ISSUE)"
+          # The branch belongs to this workflow; a re-queue replaces it.
+          git push --force origin "$BRANCH"
+
+          EXISTING="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number -q '.[0].number')"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Re-queued: pull request #$EXISTING now carries the updated entry."
+            exit 0
+          fi
+          ARGS=(--repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "Watch $NAME (submission #$ISSUE)" --body-file "$RUNNER_TEMP/proposal/pr.md")
+          if [ -n "$REVIEWER" ]; then ARGS+=(--reviewer "$REVIEWER"); fi
+          if ! gh pr create "${ARGS[@]}"; then
+            # Actions may be barred from opening pull requests; leave a link a
+            # maintainer can open with one click instead of failing silently.
+            gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body \
+              "The proposed entry is on branch \`$BRANCH\`, but this workflow could not open the pull request. A maintainer can open it here: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
+            exit 1
+          fi

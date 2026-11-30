@@ -264,3 +264,22 @@ func TestUnhardenedUnchanged(t *testing.T) {
 		t.Fatalf("got %s (%s), want %s", r.Verdict, r.Reason, Reachable)
 	}
 }
+
+// With a proxy configured (HTTPS_PROXY on a runner, say) the transport dials
+// the proxy, and the proxy connects to the target, so the dial-time address
+// check never sees the real destination. Every hardened transport must ignore
+// proxy settings.
+func TestHardenedTransportsIgnoreProxies(t *testing.T) {
+	pt, ok := PublicTransport(nil).(*http.Transport)
+	if !ok {
+		t.Fatal("PublicTransport is not an *http.Transport")
+	}
+	if pt.Proxy != nil {
+		t.Error("PublicTransport keeps a proxy, which bypasses the address check")
+	}
+	base := http.DefaultTransport.(*http.Transport).Clone()
+	harden(base, func(*PolicyError) {})
+	if base.Proxy != nil || base.DialContext == nil {
+		t.Error("harden must drop the proxy and install the checked dialer")
+	}
+}

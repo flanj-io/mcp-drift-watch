@@ -24,6 +24,7 @@ import (
 	"github.com/flanj-io/mcp-drift-watch/internal/config"
 	"github.com/flanj-io/mcp-drift-watch/internal/discover"
 	"github.com/flanj-io/mcp-drift-watch/internal/expand"
+	"github.com/flanj-io/mcp-drift-watch/internal/probe"
 	"github.com/flanj-io/mcp-drift-watch/internal/snapshot"
 )
 
@@ -260,10 +261,24 @@ func Run(root string, cfg *config.Config, date string) ([]Status, error) {
 	return statuses, os.WriteFile(filepath.Join(dir, date+".json"), append(b, '\n'), 0o644)
 }
 
+// newBaseTransport builds every connection the daily fetch makes to a watched
+// server. It refuses private, loopback and link-local addresses, so a watched
+// hostname that is repointed at one (for instance the runner's metadata
+// service) is never contacted. Tests swap in plainTransport to reach httptest.
+var newBaseTransport = probe.PublicTransport
+
+func plainTransport(tlsCfg *tls.Config) http.RoundTripper {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	if tlsCfg != nil {
+		t.TLSClientConfig = tlsCfg
+	}
+	return t
+}
+
 func fetchOne(root string, srv config.Server, date string) Status {
 	st := Status{Server: srv.Name, URL: srv.URL}
 
-	base := http.DefaultTransport
+	var tlsCfg *tls.Config
 	if srv.CABundle != "" {
 		pem, err := os.ReadFile(filepath.Join(root, srv.CABundle))
 		if err != nil {
@@ -273,8 +288,9 @@ func fetchOne(root string, srv config.Server, date string) Status {
 		if !pool.AppendCertsFromPEM(pem) {
 			return fail(st, config.TierUnreachable, "ca_bundle: no certificates parsed from "+srv.CABundle)
 		}
-		base = &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool}}
+		tlsCfg = &tls.Config{RootCAs: pool}
 	}
+	base := newBaseTransport(tlsCfg)
 
 	// The version recorder wraps the raw transport, so the unauthenticated
 	// discover client below can reuse `base` without inheriting a credential.

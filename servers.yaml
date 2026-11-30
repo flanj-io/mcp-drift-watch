@@ -933,6 +933,16 @@ servers:
     tier: long-tail
     operator: "Floreal Holidays"
     kind: api
+  - name: archivedotorg-unofficial
+    url: "https://archivedotorg-mcp-unofficial.defcronyke.workers.dev/mcp"
+    transport: streamable-http
+    auth: none
+    source_of_url: "[submission] issue #21 via the submission form, from the operator (source: github.com/defcron/archivedotorg-mcp-unofficial); an independent connector to Internet Archive search and Wayback Machine capture/replay, not operated by the Internet Archive; unauthenticated tools/list verified from the Actions runner 2026-11-30 (17 tools)"
+    status: reachable
+    first_seen: "2026-11-30"
+    tier: long-tail
+    operator: "Jeremy Carter (unofficial)"
+    kind: data
   #
   # dubai-wealth-index and latzerus-lernbereich were promoted in this sweep and
   # then dropped the same day: both answer an anonymous tools/list from a

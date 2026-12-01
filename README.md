@@ -281,13 +281,17 @@ fields of every entry, validated on load. Names are readable vendor-first names
 decoration, it says *which* of that vendor's servers is being watched, and docs
 servers are over-represented because they are what answers anonymously.
 
-Current seed: **77 entries — 31 vendor, 46 long-tail.** With credentials
-attached, the Actions run surveys **68** of them and records 9 as
-`auth_required`; anonymously it is 59 and 18. The outputSchema coverage figure
-is **not** repeated here: this prose does not move with the daily commits and
-went stale within days of being written. The current number, with its
-denominator, is in `REPORT.md`'s "outputSchema coverage" section and in
-`data/summary.json` (`totals.schema_census`), both regenerated every run.
+<!-- seed-counts -->
+Current seed: **77 entries — 31 vendor, 46 long-tail.** 59 answer
+`tools/list` anonymously and 18 need credentials; the Actions run attaches
+credentials to 10 of those.
+<!-- /seed-counts -->
+
+These counts come from `servers.yaml` and are rewritten by `cmd/seedcounts`
+whenever a submission adds an entry. How many servers a given run actually
+reached, and the outputSchema coverage figure, change daily and are **not**
+repeated here: they are in `REPORT.md` and `data/summary.json`, both
+regenerated every run.
 The last 20 came from a 2026-09-02 sweep of the official MCP registry — 2,874
 unknown remote URLs found, 400 probed (`data/probe/2026-09-02.json`), 219
 anonymously reachable. They were chosen by registry recency, one per
@@ -324,8 +328,9 @@ Actions runner, at least one tool, a named operator, URL not already watched,
 and fewer than three earlier submissions from the same account. A second
 server on an already-watched domain is flagged for review, not blocked. When
 every blocking rule passes, it appends a `long-tail` entry to `servers.yaml`
-on a `submission/issue-<n>` branch and opens a pull request that closes the
-issue, requesting review from the `SUBMISSION_REVIEWER` repository variable.
+on a `submission/issue-<n>` branch, rewrites the README's seed counts to match,
+and opens a pull request that closes the issue, requesting review from the
+`SUBMISSION_REVIEWER` repository variable.
 The judgment calls (whether the operator is checkable, `tier`, `kind`, naming)
 are a checklist in the pull request body. After merge, the next daily run
 takes the server's first snapshot and redeploys the site.

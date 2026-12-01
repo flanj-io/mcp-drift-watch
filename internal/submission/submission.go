@@ -208,7 +208,7 @@ func PRBody(o Outcome) string {
 	if o.In.Probe.ToolCount > LargeSurface {
 		fmt.Fprintf(&b, "- [ ] %d tools is a large surface; the operator's identity holds up for a server that will weigh on the findings.\n", o.In.Probe.ToolCount)
 	}
-	b.WriteString("- [ ] The README's seed counts are updated.\n\n")
+	b.WriteString("- [ ] If you change `tier`, rerun `go run ./cmd/seedcounts` on this branch so the README counts follow.\n\n")
 	b.WriteString("After merge, the next daily run takes this server's first snapshot as its baseline and redeploys the site.\n")
 	return b.String()
 }

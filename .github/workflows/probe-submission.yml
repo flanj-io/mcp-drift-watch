@@ -174,13 +174,17 @@ jobs:
     needs: probe
     if: needs.probe.outputs.promote == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
       issues: write
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
 
       - uses: actions/download-artifact@v8
         with:
@@ -205,7 +209,9 @@ jobs:
           fi
           git switch -c "$BRANCH"
           cp "$RUNNER_TEMP/proposal/servers.yaml" servers.yaml
-          git add servers.yaml
+          # Counted here, from the checked file, so the README never trusts the artifact.
+          go run ./cmd/seedcounts
+          git add servers.yaml README.md
           git commit -m "Watch $NAME (submission #$ISSUE)"
           # The branch belongs to this workflow; a re-queue replaces it.
           git push --force origin "$BRANCH"

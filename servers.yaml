@@ -952,3 +952,13 @@ servers:
   # auth_required row. Recorded because it means "anonymously reachable" is
   # relative to where you ask from: a probe run from a laptop overstates what
   # the daily job can actually survey.
+  - name: release-data-qa
+    url: https://release-data-qa.defcronyke.workers.dev/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: '[submission] issue #27 via the submission form, from @defcron; unauthenticated tools/list verified from the Actions runner 2026-12-01 (6 tools)'
+    status: reachable
+    first_seen: "2026-12-01"
+    tier: long-tail
+    operator: 'Jeremy Carter (GitHub: defcron)'
+    kind: api

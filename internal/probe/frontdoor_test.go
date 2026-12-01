@@ -88,3 +88,24 @@ func TestFrontDoorProbesSubmissionsFromOutsiders(t *testing.T) {
 		t.Errorf("the workflow must apply the %q label itself, so maintainers can find and re-queue submissions", label)
 	}
 }
+
+// A proposed entry changes the seed counts, and the README states them; the
+// propose job must rewrite and commit the README with the entry, or every
+// automated pull request ships a README that the seed-count test rejects.
+func TestProposeJobUpdatesReadmeCounts(t *testing.T) {
+	var wf probeWorkflow
+	readYAML(t, "../../.github/workflows/probe-submission.yml", &wf)
+	job, ok := wf.Jobs["propose"]
+	if !ok {
+		t.Fatal("probe workflow has no propose job")
+	}
+	for _, s := range job.Steps {
+		sync := strings.Index(s.Run, "go run ./cmd/seedcounts")
+		add := strings.Index(s.Run, "git add servers.yaml README.md")
+		commit := strings.Index(s.Run, "git commit")
+		if sync >= 0 && add > sync && commit > add {
+			return
+		}
+	}
+	t.Error("the propose job must run cmd/seedcounts, then stage README.md with servers.yaml, before it commits")
+}

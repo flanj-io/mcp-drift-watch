@@ -1,0 +1,3255 @@
+{
+  "server": "dimhour-catalog",
+  "url": "https://mcp.dimhour.com/sse",
+  "date": "2026-12-03",
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "Dim Hour",
+    "title": "Dim Hour",
+    "description": "A verified catalog of 22,000+ restaurants and bars across 27 North American cities, scored 0-100 from awards, critic reviews and press coverage where rated, with hours, neighborhoods, price tiers and working booking links.",
+    "version": "2.4.0",
+    "websiteUrl": "https://dimhour.com",
+    "icons": [
+      {
+        "src": "https://dimhour.com/icons/icon-512.png",
+        "mimeType": "image/png",
+        "sizes": [
+          "512x512"
+        ]
+      },
+      {
+        "src": "https://dimhour.com/icons/icon-180.png",
+        "mimeType": "image/png",
+        "sizes": [
+          "180x180"
+        ]
+      }
+    ]
+  },
+  "listChangedDeclared": true,
+  "toolCount": 14,
+  "outputSchemaCoveragePct": 100,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Fetch a Dim Hour venue"
+      },
+      "description": "Get the full Dim Hour record for one venue by the id returned from `search`: description, signature dishes, address, hours, phone, happy hour, reservation platform, awards, website and Instagram.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Venue id from `search`, in the form 'city:id' e.g. 'nyc:1367'",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "fetch",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "additionalProperties": false,
+            "properties": {
+              "address": {
+                "anyOf": [
+                  {
+                    "$ref": "#/properties/evidence/properties/hours/anyOf/0"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hours": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "address_bound": {
+                        "enum": [
+                          "at_read",
+                          "at_first_snapshot"
+                        ],
+                        "type": "string"
+                      },
+                      "address_hash": {
+                        "type": "string"
+                      },
+                      "checked_at": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "freshness": {
+                        "enum": [
+                          "fresh",
+                          "stale",
+                          "value_changed",
+                          "address_changed",
+                          "unknown",
+                          "invalid_future_date"
+                        ],
+                        "type": "string"
+                      },
+                      "receipt": {
+                        "type": "string"
+                      },
+                      "source_url": {
+                        "type": "string"
+                      },
+                      "stale_after": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "value_hash": {
+                        "type": "string"
+                      },
+                      "verdict": {
+                        "enum": [
+                          "match",
+                          "applied_diff"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "source_url",
+                      "checked_at",
+                      "stale_after",
+                      "verdict",
+                      "receipt",
+                      "value_hash",
+                      "address_hash",
+                      "address_bound",
+                      "freshness"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "phone": {
+                "anyOf": [
+                  {
+                    "$ref": "#/properties/evidence/properties/hours/anyOf/0"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reserveUrl": {
+                "anyOf": [
+                  {
+                    "$ref": "#/properties/evidence/properties/hours/anyOf/0"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "hours",
+              "address",
+              "phone",
+              "reserveUrl"
+            ],
+            "type": "object"
+          },
+          "evidence_note": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text",
+          "url",
+          "receipt",
+          "evidence",
+          "evidence_note"
+        ],
+        "type": "object"
+      },
+      "title": "Fetch a Dim Hour venue"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Find places"
+      },
+      "description": "Find places for a specific occasion in one city — the task-shaped entry point. Give the city and what the evening needs (a cuisine, a neighborhood, a budget, a vibe) and it returns ranked, citable venues with a freshness receipt. Use it to plan an outing; use search_venues to browse. It never returns a permanently closed venue; search_venues and get_venue still show one, with closed: true.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "City name or key from list_cities",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Max results, default 6",
+            "maximum": 25,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "looking_for": {
+            "description": "What the occasion needs, e.g. 'omakase', 'patio', 'birthday dinner'",
+            "type": "string"
+          },
+          "max_price": {
+            "description": "Max price tier 1-4",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "neighborhood": {
+            "description": "Narrow to a neighborhood",
+            "type": "string"
+          }
+        },
+        "required": [
+          "city"
+        ],
+        "type": "object"
+      },
+      "name": "find_places",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "showing": {
+            "type": "number"
+          },
+          "total_matches": {
+            "type": "number"
+          },
+          "venues": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "awards": {
+                  "type": "string"
+                },
+                "closed": {
+                  "type": "boolean"
+                },
+                "cuisine": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "happy_hour": {
+                  "type": "string"
+                },
+                "iconic": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "neighborhood": {
+                  "type": "string"
+                },
+                "opened": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "reservation": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "trending": {
+                  "type": "boolean"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "cuisine",
+                "neighborhood",
+                "happy_hour",
+                "reservation",
+                "description",
+                "url"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "city",
+          "total_matches",
+          "showing",
+          "venues",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "title": "Find places"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get booking options"
+      },
+      "description": "How to book one venue: its booking platform and link from the Dim Hour catalog. For SevenRooms venues only, given a date, it also returns real bookable times from SevenRooms. Times are a snapshot from SevenRooms at checkedAt. No table is held. Confirm on the booking page before telling anyone it is booked. Other platforms (Resy, OpenTable and the rest) return no times and a times_note saying so. Given a date, a venue whose stored link is a Resy venue page, an OpenTable /r/ page or a Tock venue or search page also gets booking_url_for_date: the same booking page opened on that date and party size (and time, where the platform takes one). Other link shapes get none and keep booking_url only. It is a link, not a table: nothing is held or checked.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "City name or key",
+            "type": "string"
+          },
+          "date": {
+            "description": "Day to check, YYYY-MM-DD. Without it, no times are read.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "id": {
+            "description": "Venue id from search_venues",
+            "type": "integer"
+          },
+          "party": {
+            "description": "Party size, 1-20. Default 2.",
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "time": {
+            "description": "Preferred time, HH:MM 24-hour, used in booking_url_for_date where the platform takes one (OpenTable, Tock). Default 19:00. Reads no times.",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "city",
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "get_booking_options",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "booking_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "booking_url_for_date": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notice": {
+            "type": "string"
+          },
+          "platform": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prefill": {
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "party": {
+                "type": "number"
+              },
+              "time": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "date",
+              "party",
+              "time"
+            ],
+            "type": "object"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "times": {
+            "additionalProperties": false,
+            "properties": {
+              "checkedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "date": {
+                "type": "string"
+              },
+              "party": {
+                "type": "number"
+              },
+              "slots": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "requiresCard": {
+                      "type": "boolean"
+                    },
+                    "time": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "time",
+                    "label",
+                    "requiresCard"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "source": {
+                "const": "sevenrooms",
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "OK",
+                  "UNREADABLE"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "source",
+              "checkedAt"
+            ],
+            "type": "object"
+          },
+          "times_note": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "city",
+          "id",
+          "name",
+          "platform",
+          "booking_url",
+          "url",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "title": "Get booking options"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get opening hours"
+      },
+      "description": "Opening hours for one venue, from the Dim Hour catalog. Every answer carries `as_of` and never claims to be live — hours are catalog data, not a live feed, and the receipt says how old they are. Measured 2026-09-16, 82% of venues carry hours; when a venue has none this ABSTAINS and says so rather than guessing. The evidence block separately names each field source and read date; null means unknown. The city-file receipt is not the hours verification date. Confirm with the venue before relying on it.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "City name or key",
+            "type": "string"
+          },
+          "id": {
+            "description": "Venue id from search_venues",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Venue name (used if id not given)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "city"
+        ],
+        "type": "object"
+      },
+      "name": "get_hours",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "evidence": {
+            "additionalProperties": false,
+            "properties": {
+              "address": {
+                "anyOf": [
+                  {
+                    "$ref": "#/properties/evidence/properties/hours/anyOf/0"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hours": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "address_bound": {
+                        "enum": [
+                          "at_read",
+                          "at_first_snapshot"
+                        ],
+                        "type": "string"
+                      },
+                      "address_hash": {
+                        "type": "string"
+                      },
+                      "checked_at": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "freshness": {
+                        "enum": [
+                          "fresh",
+                          "stale",
+                          "value_changed",
+                          "address_changed",
+                          "unknown",
+                          "invalid_future_date"
+                        ],
+                        "type": "string"
+                      },
+                      "receipt": {
+                        "type": "string"
+                      },
+                      "source_url": {
+                        "type": "string"
+                      },
+                      "stale_after": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "value_hash": {
+                        "type": "string"
+                      },
+                      "verdict": {
+                        "enum": [
+                          "match",
+                          "applied_diff"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "source_url",
+                      "checked_at",
+                      "stale_after",
+                      "verdict",
+                      "receipt",
+                      "value_hash",
+                      "address_hash",
+                      "address_bound",
+                      "freshness"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "phone": {
+                "anyOf": [
+                  {
+                    "$ref": "#/properties/evidence/properties/hours/anyOf/0"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reserveUrl": {
+                "anyOf": [
+                  {
+                    "$ref": "#/properties/evidence/properties/hours/anyOf/0"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "hours",
+              "address",
+              "phone",
+              "reserveUrl"
+            ],
+            "type": "object"
+          },
+          "evidence_note": {
+            "type": "string"
+          },
+          "hours": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "url": {
+            "type": "string"
+          },
+          "warning": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "city",
+          "id",
+          "name",
+          "hours",
+          "warning",
+          "evidence",
+          "evidence_note",
+          "url",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "title": "Get opening hours"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get menu coverage"
+      },
+      "description": "How many venues in each city have menus Dim Hour can stand behind, counted from one menu snapshot. Every city is listed, including cities with none. Each city splits its public venues three ways, and each split covers every venue once: applicability (food or drink venue, not one, or unknown), source (verified_source, unverified_catalog_link, no_link) and completeness (complete, partial, unavailable, requirements_unknown, not_applicable). structured_content counts venues with verified menu sections; fresh_complete counts complete venues whose every verified menu is 90 days old or less at measured_at. These are counts, not a claim that menus are covered. status is unavailable, with no counts, when the menu snapshot does not match the live catalog; reasons names each city that failed.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "City name or key. Omit for every city.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_menu_coverage",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "cities": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "applicability": {
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "type": "object"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "completeness": {
+                  "$ref": "#/properties/cities/items/properties/applicability"
+                },
+                "denominator": {
+                  "type": "number"
+                },
+                "fresh_complete": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "reasons": {
+                  "$ref": "#/properties/cities/items/properties/applicability"
+                },
+                "source": {
+                  "$ref": "#/properties/cities/items/properties/applicability"
+                },
+                "structured_content": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "city",
+                "name",
+                "denominator",
+                "applicability",
+                "source",
+                "completeness",
+                "structured_content",
+                "fresh_complete",
+                "reasons"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "covers": {
+            "type": "string"
+          },
+          "measured_at": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "policy_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stale_after_days": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "snapshot_id",
+          "policy_version",
+          "measured_at",
+          "stale_after_days",
+          "note",
+          "reasons",
+          "cities",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "title": "Get menu coverage"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get my usage"
+      },
+      "description": "Your own Dim Hour MCP usage for the current UTC day: total calls, the daily limit for your plan, and calls per tool. Identified callers only (a read-only connection or an API key). Calling it does not count as a call.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {},
+        "type": "object"
+      },
+      "name": "get_my_usage",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "day": {
+            "type": "string"
+          },
+          "limit": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "metered": {
+            "type": "boolean"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "tools": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "day",
+          "plan",
+          "metered",
+          "limit"
+        ],
+        "type": "object"
+      },
+      "title": "Get my usage"
+    },
+    {
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://dimhour/venue-card.html"
+        },
+        "ui/resourceUri": "ui://dimhour/venue-card.html"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get venue details"
+      },
+      "description": "Get the full Dim Hour record for one venue: description, signature dishes, address, hours, phone, happy hour, reservation platform, awards, website, Instagram, and (for Iconic 50 venues) the long-form story.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "City name or key",
+            "type": "string"
+          },
+          "id": {
+            "description": "Venue id from search_venues",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Venue name (used if id not given)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "city"
+        ],
+        "type": "object"
+      },
+      "name": "get_venue",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "awards": {
+            "type": "string"
+          },
+          "city_name": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "cuisine": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "dishes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "embedded_menu": {
+            "additionalProperties": false,
+            "properties": {
+              "link": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "status": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "status"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "menus": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "age_days": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "currency": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "freshness": {
+                          "enum": [
+                            "fresh",
+                            "stale"
+                          ],
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "menu_id": {
+                          "type": "string"
+                        },
+                        "receipt": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "assets": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "fetched_at": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "sha256": {
+                                    "pattern": "^[0-9a-f]{64}$",
+                                    "type": "string"
+                                  },
+                                  "url": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "url",
+                                  "sha256",
+                                  "fetched_at"
+                                ],
+                                "type": "object"
+                              },
+                              "minItems": 1,
+                              "type": "array"
+                            },
+                            "transcribed_by": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "verified_by": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "transcribed_by",
+                            "verified_by",
+                            "assets"
+                          ],
+                          "type": "object"
+                        },
+                        "sections": {
+                          "items": {
+                            "additionalProperties": true,
+                            "properties": {
+                              "items": {
+                                "items": {
+                                  "additionalProperties": true,
+                                  "properties": {
+                                    "description": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "price": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "name"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "items"
+                            ],
+                            "type": "object"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "source_url": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "verified_at": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "menu_id",
+                        "type",
+                        "label",
+                        "source_url",
+                        "verified_at",
+                        "freshness",
+                        "age_days",
+                        "currency",
+                        "sections",
+                        "receipt"
+                      ],
+                      "type": "object"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "snapshot_mismatch",
+                      "venue_not_in_snapshot",
+                      "catalog_changed_since_snapshot",
+                      "no_two_pass_verified_menu",
+                      "verified_date_in_future"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "snapshot_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "stale_after_days": {
+                "const": 90,
+                "type": "number"
+              },
+              "truncated": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "items_omitted": {
+                        "type": "integer"
+                      },
+                      "menus_omitted": {
+                        "type": "integer"
+                      },
+                      "sections_omitted": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "items_omitted",
+                      "sections_omitted",
+                      "menus_omitted"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "menus",
+              "reason",
+              "stale_after_days",
+              "snapshot_id",
+              "link",
+              "truncated"
+            ],
+            "type": "object"
+          },
+          "evidence": {
+            "additionalProperties": false,
+            "properties": {
+              "address": {
+                "anyOf": [
+                  {
+                    "$ref": "#/properties/evidence/properties/hours/anyOf/0"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hours": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "address_bound": {
+                        "enum": [
+                          "at_read",
+                          "at_first_snapshot"
+                        ],
+                        "type": "string"
+                      },
+                      "address_hash": {
+                        "type": "string"
+                      },
+                      "checked_at": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "freshness": {
+                        "enum": [
+                          "fresh",
+                          "stale",
+                          "value_changed",
+                          "address_changed",
+                          "unknown",
+                          "invalid_future_date"
+                        ],
+                        "type": "string"
+                      },
+                      "receipt": {
+                        "type": "string"
+                      },
+                      "source_url": {
+                        "type": "string"
+                      },
+                      "stale_after": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "value_hash": {
+                        "type": "string"
+                      },
+                      "verdict": {
+                        "enum": [
+                          "match",
+                          "applied_diff"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "source_url",
+                      "checked_at",
+                      "stale_after",
+                      "verdict",
+                      "receipt",
+                      "value_hash",
+                      "address_hash",
+                      "address_bound",
+                      "freshness"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "phone": {
+                "anyOf": [
+                  {
+                    "$ref": "#/properties/evidence/properties/hours/anyOf/0"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reserveUrl": {
+                "anyOf": [
+                  {
+                    "$ref": "#/properties/evidence/properties/hours/anyOf/0"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "hours",
+              "address",
+              "phone",
+              "reserveUrl"
+            ],
+            "type": "object"
+          },
+          "evidence_note": {
+            "type": "string"
+          },
+          "happy_hour": {
+            "type": "string"
+          },
+          "highlights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "hours": {
+            "type": "string"
+          },
+          "iconic": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "number"
+          },
+          "instagram": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "neighborhood": {
+            "type": "string"
+          },
+          "opened": {
+            "type": "string"
+          },
+          "other_locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "photoUrl": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string"
+          },
+          "price_tier": {
+            "type": "number"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "reservation": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "story": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "trending": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence",
+          "evidence_note",
+          "id",
+          "name",
+          "cuisine",
+          "neighborhood",
+          "tags",
+          "description",
+          "dishes",
+          "happy_hour",
+          "address",
+          "hours",
+          "phone",
+          "reservation",
+          "awards",
+          "website",
+          "instagram",
+          "url",
+          "city_name",
+          "photoUrl",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "title": "Get venue details"
+    },
+    {
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://dimhour/venue-card.html"
+        },
+        "ui/resourceUri": "ui://dimhour/venue-card.html"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get venue menus"
+      },
+      "description": "The menus Dim Hour holds for one venue, with the source and date of each. status is verified (menus read from the venue's own site, with sections and prices), link_only (a menu link from the catalog that nobody has verified), no_link, or unavailable. A link_only answer proves nothing about what the menu says. Each menu carries verified_at and a freshness state; past 90 days it is stale, and with no date it is unknown, never fresh. completeness says whether every menu this venue is expected to have is verified; requirements_unknown means nobody has recorded which menus to expect. At most 300 menu items are returned per call; `truncated` counts the rest. Prices and dishes change: confirm with the venue before relying on them.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "City name or key",
+            "type": "string"
+          },
+          "id": {
+            "description": "Venue id from search_venues",
+            "type": "integer"
+          },
+          "type": {
+            "description": "Only this menu type, e.g. dinner, brunch, cocktails, wine",
+            "type": "string"
+          }
+        },
+        "required": [
+          "city",
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "get_venue_menus",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "applicability": {
+            "anyOf": [
+              {
+                "enum": [
+                  "applicable",
+                  "not_applicable",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "type": "string"
+          },
+          "city_name": {
+            "type": "string"
+          },
+          "completeness": {
+            "anyOf": [
+              {
+                "enum": [
+                  "complete",
+                  "partial",
+                  "unavailable",
+                  "requirements_unknown",
+                  "not_applicable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fresh_complete": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "number"
+          },
+          "link": {
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "const": "catalog_link_unverified",
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "status"
+            ],
+            "type": "object"
+          },
+          "menus": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "age_days": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "binding": {
+                  "type": "string"
+                },
+                "canonical_type": {
+                  "type": "boolean"
+                },
+                "captured_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "currency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "freshness": {
+                  "enum": [
+                    "fresh",
+                    "stale",
+                    "unknown",
+                    "invalid_future_date"
+                  ],
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "menu_id": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sections": {
+                  "items": {
+                    "additionalProperties": true,
+                    "properties": {
+                      "items": {
+                        "items": {
+                          "additionalProperties": true,
+                          "properties": {
+                            "description": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "price": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "items"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "source_line": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_url": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "verified_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "menu_id",
+                "type",
+                "label",
+                "canonical_type",
+                "source_url",
+                "binding",
+                "state",
+                "captured_at",
+                "verified_at",
+                "method",
+                "freshness",
+                "age_days",
+                "source_line"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "missing_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "policy_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "requirements": {
+            "additionalProperties": false,
+            "properties": {
+              "basis": {
+                "type": "string"
+              },
+              "evidenced": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "required": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "basis",
+              "required",
+              "evidenced"
+            ],
+            "type": "object"
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stale_after_days": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "verified",
+              "link_only",
+              "no_link",
+              "unavailable"
+            ],
+            "type": "string"
+          },
+          "truncated": {
+            "additionalProperties": false,
+            "properties": {
+              "items_omitted": {
+                "type": "number"
+              },
+              "sections_omitted": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "items_omitted",
+              "sections_omitted"
+            ],
+            "type": "object"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "city",
+          "city_name",
+          "id",
+          "name",
+          "address",
+          "url",
+          "status",
+          "applicability",
+          "completeness",
+          "missing_types",
+          "fresh_complete",
+          "menus",
+          "reasons",
+          "snapshot_id",
+          "policy_version",
+          "stale_after_days",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "title": "Get venue menus"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "List cities"
+      },
+      "description": "List the 27 cities Dim Hour covers, with the city key to pass to the other tools.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_cities",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "cities": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "children": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "city",
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "parent": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "name",
+                      "state",
+                      "kind",
+                      "parent"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "city",
+                    "state"
+                  ],
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "state",
+                "kind"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "cities"
+        ],
+        "type": "object"
+      },
+      "title": "List cities"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "List editorial lists"
+      },
+      "description": "Dim Hour's editorial themed lists for a city (e.g. 'Unmarked Doors' speakeasies). Without list_id: returns all list titles. With list_id: returns that list's venues with editorial notes.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "City name or key",
+            "type": "string"
+          },
+          "list_id": {
+            "description": "A list id from the no-arg call",
+            "type": "string"
+          }
+        },
+        "required": [
+          "city"
+        ],
+        "type": "object"
+      },
+      "name": "list_curated",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lists": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "subtitle": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "venue_count": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "subtitle",
+                "venue_count"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "note": {
+            "type": "string"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "venues": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "closed": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "neighborhood": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "note",
+                "url"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "city",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "title": "List editorial lists"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "List new venues"
+      },
+      "description": "Venues recently added to the Dim Hour catalog — across all 27 cities or one city. Use for 'what's new on Dim Hour' / new-opening alerts / weekly digests. Scored places to eat and drink come first; hotels, malls, museums and landmarks carry no `score` and follow them. Recency orders within each group. Dates earlier than 2026-06-06 are estimates reconstructed from history.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "Optional city name or key; omit for all cities",
+            "type": "string"
+          },
+          "days": {
+            "description": "Look-back window in days, default 30 (max 90)",
+            "maximum": 90,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "limit": {
+            "description": "Max results, default 25",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_new_venues",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "feed_generated": {
+            "type": "string"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "showing": {
+            "type": "number"
+          },
+          "total_new": {
+            "type": "number"
+          },
+          "venues": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "awards": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "city_name": {
+                  "type": "string"
+                },
+                "closed": {
+                  "type": "boolean"
+                },
+                "cuisine": {
+                  "type": "string"
+                },
+                "estimated": {
+                  "type": "boolean"
+                },
+                "first_seen": {
+                  "type": "string"
+                },
+                "happy_hour": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "neighborhood": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city",
+                "city_name",
+                "id",
+                "name",
+                "cuisine",
+                "neighborhood",
+                "awards",
+                "happy_hour",
+                "first_seen",
+                "url"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "window_days": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "window_days",
+          "city",
+          "total_new",
+          "showing",
+          "receipt",
+          "venues"
+        ],
+        "type": "object"
+      },
+      "title": "List new venues"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Search Dim Hour"
+      },
+      "description": "Search Dim Hour's restaurant, bar and venue catalog across all 27 cities. Returns ranked venues with a dimhour.com link for each. Use for questions about where to eat or drink — by cuisine, dish, neighborhood, city, vibe, or award.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "description": "What to look for, e.g. 'best ramen in NYC', 'michelin dallas', 'rooftop bar miami'",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "url"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "title": "Search Dim Hour"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Search menus"
+      },
+      "description": "Find dishes and drinks by name on the menus Dim Hour has verified from venues' own sites, in one city. Each result names the venue, the dish, its printed price (null when the menu prints none), the menu and section, and source_line, the same source and check date the venue page prints. Only verified menus are searched: a venue whose menu nobody has verified never appears, so zero results means no verified menu lists the dish, not that no venue serves it. Terms match at word starts, in the dish name first and then its description (matched_in says which). Optional filters: max_price keeps rows whose ONE printed price is at or under it (a row with no printed price, or several, never matches and is counted in unpriced_excluded); kind is food or drink; menu matches the printed menu name, e.g. 'happy hour'. total_matches counts the filtered rows. Past 90 days a menu is stale and its rows say so. At most 50 results per call; truncated says how many more matched. Prices and dishes change: confirm with the venue before relying on them.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "description": "City name or key",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Only food or only drink sections",
+            "enum": [
+              "food",
+              "drink"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "description": "Results to return (default 20)",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_price": {
+            "description": "Highest printed price, in the menu's currency, e.g. 12",
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "menu": {
+            "description": "Printed menu name, e.g. 'happy hour', 'brunch'",
+            "minLength": 1,
+            "type": "string"
+          },
+          "query": {
+            "description": "A dish or drink, e.g. 'guacamole', 'espresso martini'",
+            "type": "string"
+          }
+        },
+        "required": [
+          "city",
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_menus",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "city_name": {
+            "type": "string"
+          },
+          "filters": {
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "food",
+                  "drink"
+                ],
+                "type": "string"
+              },
+              "max_price": {
+                "type": "number"
+              },
+              "menu": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "policy_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "query": {
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "type": "string"
+                },
+                "age_days": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "currency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dish": {
+                  "type": "string"
+                },
+                "freshness": {
+                  "enum": [
+                    "fresh",
+                    "stale"
+                  ],
+                  "type": "string"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "kind": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "food",
+                        "drink"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "matched_in": {
+                  "enum": [
+                    "name",
+                    "description"
+                  ],
+                  "type": "string"
+                },
+                "menu": {
+                  "type": "string"
+                },
+                "menu_type": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "section": {
+                  "type": "string"
+                },
+                "source_line": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_url": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "venue": {
+                  "type": "string"
+                },
+                "verified_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "venue",
+                "address",
+                "dish",
+                "price",
+                "description",
+                "matched_in",
+                "kind",
+                "menu",
+                "menu_type",
+                "section",
+                "currency",
+                "source_line",
+                "source_url",
+                "verified_at",
+                "freshness",
+                "age_days"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object"
+          },
+          "snapshot_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stale_after_days": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "type": "string"
+          },
+          "terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "total_matches": {
+            "type": "number"
+          },
+          "truncated": {
+            "additionalProperties": false,
+            "properties": {
+              "results_omitted": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "results_omitted"
+            ],
+            "type": "object"
+          },
+          "unpriced_excluded": {
+            "type": "number"
+          },
+          "venues_matched": {
+            "type": "number"
+          },
+          "venues_searched": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "city",
+          "city_name",
+          "query",
+          "terms",
+          "results",
+          "total_matches",
+          "venues_matched",
+          "venues_searched",
+          "skipped",
+          "reasons",
+          "snapshot_id",
+          "policy_version",
+          "stale_after_days",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "title": "Search menus"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Search venues"
+      },
+      "description": "Search Dim Hour's restaurant, bar and venue catalog. Pass `city` to search one city, or OMIT `city` to search every venue across every city at once (e.g. 'best ramen anywhere', 'michelin spots'). Returns ranked matches with score (0-100 quality), price tier, neighborhood, happy-hour info, and a dimhour.com link. Free-text `query` matches each content word individually across cuisine, dish, vibe, and name (filler like 'best' or 'tonight' is ignored) - one strong keyword beats a sentence; combine with filters.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "awards_contains": {
+            "description": "Only venues whose awards field matches, e.g. 'michelin', 'james beard', 'bib gourmand'",
+            "type": "string"
+          },
+          "city": {
+            "description": "City name or key, e.g. 'NYC', 'dallas'. OMIT to search ALL cities at once.",
+            "type": "string"
+          },
+          "cuisine": {
+            "description": "Filter to a cuisine (substring match)",
+            "type": "string"
+          },
+          "fields": {
+            "description": "Return only these fields on each venue, to keep a result small. `id`, `name` and `url` are in every result, whatever you ask for — `url` is the citation link.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "happy_hour_only": {
+            "description": "Only venues with happy hour info",
+            "type": "boolean"
+          },
+          "iconic_only": {
+            "description": "Only 'Iconic 50' venues (NYC has these today)",
+            "type": "boolean"
+          },
+          "limit": {
+            "description": "Max results, default 10",
+            "maximum": 25,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_price": {
+            "description": "Max price tier 1-4 ($-$$$$)",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "min_score": {
+            "description": "Minimum quality score 0-100",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "neighborhood": {
+            "description": "Filter to a neighborhood (substring match)",
+            "type": "string"
+          },
+          "query": {
+            "description": "Free text; every content word must appear in name, cuisine, neighborhood, tags, dishes, or description (filler like 'best'/'tonight' is ignored). One strong keyword beats a full sentence.",
+            "type": "string"
+          },
+          "sort": {
+            "description": "Result order. Default score_desc (highest quality first). Unscored venues come last in both score orders.",
+            "enum": [
+              "score_desc",
+              "score_asc",
+              "name_asc"
+            ],
+            "type": "string"
+          },
+          "trending_only": {
+            "description": "Only trending venues",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "name": "search_venues",
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "receipt": {
+            "additionalProperties": false,
+            "properties": {
+              "abstained": {
+                "type": "boolean"
+              },
+              "age_days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "as_of": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "as_of_scope": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "as_of",
+              "as_of_scope",
+              "source",
+              "abstained",
+              "age_days",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "showing": {
+            "type": "number"
+          },
+          "total_exact": {
+            "type": "boolean"
+          },
+          "total_matches": {
+            "type": "number"
+          },
+          "venues": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "awards": {
+                  "type": "string"
+                },
+                "closed": {
+                  "type": "boolean"
+                },
+                "cuisine": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "happy_hour": {
+                  "type": "string"
+                },
+                "iconic": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "neighborhood": {
+                  "type": "string"
+                },
+                "opened": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "reservation": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "trending": {
+                  "type": "boolean"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "url"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "total_matches",
+          "total_exact",
+          "showing",
+          "venues",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "title": "Search venues"
+    }
+  ]
+}

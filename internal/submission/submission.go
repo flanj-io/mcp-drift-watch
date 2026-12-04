@@ -216,11 +216,13 @@ func PRBody(o Outcome) string {
 var (
 	unsafeChars = regexp.MustCompile("[`<>@\\[\\]\\\\|*_#]")
 	spaces      = regexp.MustCompile(`\s+`)
+	mdLink      = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
 	nonSlug     = regexp.MustCompile(`[^a-z0-9]+`)
 )
 
 // clean makes stranger-supplied text safe for YAML, Markdown and a single
-// line: no control characters, no Markdown or mention syntax, 80 runes max.
+// line: no control characters, no Markdown or mention syntax (a link keeps its
+// text), and at most 80 runes, cut at a word.
 func clean(s string) string {
 	s = strings.Map(func(r rune) rune {
 		if r < 0x20 || r == 0x7f {
@@ -228,10 +230,15 @@ func clean(s string) string {
 		}
 		return r
 	}, s)
+	s = mdLink.ReplaceAllString(s, "$1")
 	s = unsafeChars.ReplaceAllString(s, "")
 	s = strings.TrimSpace(spaces.ReplaceAllString(s, " "))
 	if r := []rune(s); len(r) > 80 {
-		s = strings.TrimSpace(string(r[:80]))
+		s = string(r[:79]) // room for the ellipsis
+		if i := strings.LastIndex(s, " "); i > 0 {
+			s = s[:i]
+		}
+		s = strings.TrimRight(s, " ,;:") + "…"
 	}
 	return s
 }

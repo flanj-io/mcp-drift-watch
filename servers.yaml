@@ -962,3 +962,13 @@ servers:
     tier: long-tail
     operator: 'Jeremy Carter (GitHub: defcron)'
     kind: api
+  - name: mint-mcp
+    url: https://mcp.mint.gg/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: '[submission] issue #30 via the submission form, from @carrabre; unauthenticated tools/list verified from the Actions runner 2026-12-03 (58 tools)'
+    status: reachable
+    first_seen: "2026-12-03"
+    tier: long-tail
+    operator: Mint (mint.gg)
+    kind: api

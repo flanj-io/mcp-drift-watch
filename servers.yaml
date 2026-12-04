@@ -970,5 +970,5 @@ servers:
     status: reachable
     first_seen: "2026-12-03"
     tier: long-tail
-    operator: Mint (https://mint.gg), publisher of the production MCP reference(https://mcp.mi
+    operator: Mint (mint.gg)
     kind: api

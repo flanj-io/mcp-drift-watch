@@ -194,3 +194,18 @@ func TestURLVariantsCannotDodgeTheDuplicateCheck(t *testing.T) {
 		}
 	}
 }
+
+// A long form answer with Markdown links must not be cut mid-URL: links keep
+// their text, and the 80-rune cap falls on a word boundary.
+func TestOperatorKeepsLinkTextAndCutsAtAWord(t *testing.T) {
+	in := reachable()
+	in.Operator = "Mint (https://mint.gg), publisher of the [production MCP reference](https://mcp.mint.gg) and [connection guide](https://docs.mint.gg/integrations/mcp). The official registry ID is `gg.mint.mcp/mcp`."
+	got := Evaluate(in).Entry.Operator
+	want := "Mint (https://mint.gg), publisher of the production MCP reference and…"
+	if got != want {
+		t.Errorf("operator = %q, want %q", got, want)
+	}
+	if n := len([]rune(got)); n > 80 {
+		t.Errorf("operator is %d runes, want at most 80", n)
+	}
+}

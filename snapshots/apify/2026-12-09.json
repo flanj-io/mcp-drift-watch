@@ -1,0 +1,3013 @@
+{
+  "server": "apify",
+  "url": "https://mcp.apify.com/",
+  "date": "2026-12-09",
+  "protocolVersion": "2026-07-28",
+  "serverInfo": {
+    "name": "apify-mcp-server",
+    "title": "Apify",
+    "description": "Extract data from any website with thousands of scrapers, crawlers, and automations on Apify Store ⚡",
+    "version": "0.23.5",
+    "websiteUrl": "https://mcp.apify.com",
+    "icons": [
+      {
+        "src": "https://mcp.apify.com/images/apify-icon.png",
+        "mimeType": "image/png",
+        "sizes": [
+          "512x512"
+        ]
+      },
+      {
+        "src": "https://mcp.apify.com/images/apify-icon.svg",
+        "mimeType": "image/svg+xml",
+        "sizes": [
+          "any"
+        ]
+      }
+    ]
+  },
+  "listChangedDeclared": false,
+  "toolCount": 15,
+  "outputSchemaCoveragePct": 93.33,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Abort Actor run"
+      },
+      "description": "Abort an Actor run that is currently starting or running.\nFor runs with status SUCCEEDED, FAILED, ABORTING, ABORTED, or TIMED-OUT, this call has no effect.\nThe results will include the updated run details after the abort request.\n\nUSAGE:\n- Use when you need to stop a run that is taking too long or misconfigured.\n\nUSAGE EXAMPLES:\n- user_input: Abort run y2h7sK3Wc\n- user_input: Gracefully abort run y2h7sK3Wc",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "gracefully": {
+            "description": "If true, the Actor run will abort gracefully with a 30-second timeout.",
+            "type": "boolean"
+          },
+          "runId": {
+            "description": "The ID of the Actor run to abort.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "type": "object"
+      },
+      "name": "abort-actor-run",
+      "outputSchema": {
+        "properties": {
+          "actorId": {
+            "description": "Stable Apify Actor ID from the run record",
+            "type": "string"
+          },
+          "actorName": {
+            "description": "\"username/actor-name\"",
+            "type": "string"
+          },
+          "apifyConsoleUrl": {
+            "description": "Personalized Apify Console link to the run; present only for Console sessions",
+            "type": "string"
+          },
+          "exitCode": {
+            "description": "Actor process exit code; populated for terminal states (especially FAILED)",
+            "type": "number"
+          },
+          "finishedAt": {
+            "description": "ISO timestamp when the run finished (terminal states only)",
+            "type": "string"
+          },
+          "nextStep": {
+            "description": "One primary follow-up action with identifiers interpolated",
+            "type": "string"
+          },
+          "output": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Links to the run's results, keyed by the names the Actor gives its outputs. Links to the default dataset and key-value store open without a token. Absent when the Actor defines no outputs, and in abort responses.",
+            "type": "object"
+          },
+          "runId": {
+            "description": "Actor run ID",
+            "type": "string"
+          },
+          "startedAt": {
+            "description": "ISO timestamp when the run started",
+            "type": "string"
+          },
+          "stats": {
+            "description": "Run statistics",
+            "properties": {
+              "computeUnits": {
+                "type": "number"
+              },
+              "memMaxBytes": {
+                "type": "number"
+              },
+              "runTimeSecs": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "status": {
+            "description": "Run status: READY | RUNNING | TIMING-OUT | TIMED-OUT | ABORTING | ABORTED | SUCCEEDED | FAILED",
+            "type": "string"
+          },
+          "statusMessage": {
+            "description": "Pass-through from Apify run.statusMessage",
+            "type": "string"
+          },
+          "storages": {
+            "description": "Dataset and key-value store metadata, keyed by alias. \"default\" is always the primary entry.",
+            "properties": {
+              "datasets": {
+                "additionalProperties": {
+                  "properties": {
+                    "apifyConsoleUrl": {
+                      "description": "Personalized Apify Console link to the dataset; present only for Console sessions",
+                      "type": "string"
+                    },
+                    "fields": {
+                      "description": "Paths that work as a fields selection (e.g. [\"results\", \"metadata.url\"]); an array field appears by its top-level name.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "id": {
+                      "description": "Dataset ID",
+                      "type": "string"
+                    },
+                    "inflatedBytes": {
+                      "description": "Approximate uncompressed byte size of the dataset. Use with itemCount to pick limit/fields before fetching.",
+                      "type": "number"
+                    },
+                    "itemCount": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                },
+                "description": "Map of dataset alias → metadata. Key \"default\" is always the run's primary dataset.",
+                "properties": {
+                  "default": {
+                    "properties": {
+                      "apifyConsoleUrl": {
+                        "description": "Personalized Apify Console link to the dataset; present only for Console sessions",
+                        "type": "string"
+                      },
+                      "fields": {
+                        "description": "Paths that work as a fields selection (e.g. [\"results\", \"metadata.url\"]); an array field appears by its top-level name.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "id": {
+                        "description": "Dataset ID",
+                        "type": "string"
+                      },
+                      "inflatedBytes": {
+                        "description": "Approximate uncompressed byte size of the dataset. Use with itemCount to pick limit/fields before fetching.",
+                        "type": "number"
+                      },
+                      "itemCount": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "default"
+                ],
+                "type": "object"
+              },
+              "keyValueStores": {
+                "additionalProperties": {
+                  "properties": {
+                    "apifyConsoleUrl": {
+                      "description": "Personalized Apify Console link to the store; present only for Console sessions",
+                      "type": "string"
+                    },
+                    "id": {
+                      "description": "Key-value store ID",
+                      "type": "string"
+                    },
+                    "keyCount": {
+                      "description": "Total number of keys (omitted when truncated)",
+                      "type": "number"
+                    },
+                    "keys": {
+                      "description": "Up to 50 key names",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                },
+                "description": "Map of key-value store alias → metadata. Key \"default\" is always the run's primary store.",
+                "properties": {
+                  "default": {
+                    "properties": {
+                      "apifyConsoleUrl": {
+                        "description": "Personalized Apify Console link to the store; present only for Console sessions",
+                        "type": "string"
+                      },
+                      "id": {
+                        "description": "Key-value store ID",
+                        "type": "string"
+                      },
+                      "keyCount": {
+                        "description": "Total number of keys (omitted when truncated)",
+                        "type": "number"
+                      },
+                      "keys": {
+                        "description": "Up to 50 key names",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "default"
+                ],
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "summary": {
+            "description": "Past-tense summary of the run state",
+            "type": "string"
+          },
+          "tip": {
+            "description": "Advisory guidance RAG Web Browser wrote to its key-value store under the reserved \"TIP\" key",
+            "properties": {
+              "caveat": {
+                "description": "Present when this session cannot run the Actor the tip recommends",
+                "type": "string"
+              },
+              "level": {
+                "description": "Omitted when the Actor wrote an unrecognized level",
+                "enum": [
+                  "info",
+                  "warning"
+                ],
+                "type": "string"
+              },
+              "message": {
+                "description": "Truncated to 300 characters, with a trailing ellipsis if the Actor's message was longer",
+                "type": "string"
+              },
+              "recommendedActorId": {
+                "description": "Apify Actor ID the tip recommends, when it names one",
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "runId",
+          "actorId",
+          "status",
+          "storages",
+          "summary",
+          "nextStep"
+        ],
+        "type": "object"
+      },
+      "title": "Abort Actor run"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "apify/web-fetch"
+      },
+      "description": "Fetches one URL and returns its content as a JSON object with a field per requested format, plus metadata such as the final URL, HTTP status, content type and page title.\nformats selects markdown, html, text, links (a deduplicated list) or raw (the original bytes); when omitted, an HTML or PDF page comes back as markdown, other text as text and binary content as raw.\nThe page is fetched without running JavaScript unless wait is set, which renders it in a real browser and waits the given milliseconds for late-loaded content; a rendered request is slower. The Actor handles common bot protection and rate limits, so it also retrieves pages where a plain HTTP fetch is blocked.\nUse it when the user gives a URL and wants its content, data or links, or an answer that requires reading that page.\nIt does not search the web; it needs a URL. To find pages by query, use apify--web-search.\nExample: {\"method\":\"GET\",\"path\":\"/\",\"query\":{\"url\":\"https://example.com\",\"formats\":[\"markdown\"]}}\n\nmulti-tenant: requests are charged per event and start no run in your account.\nThe request is sent once, with no retries and without following redirects. A JSON, text, or XML response body is returned as text, cut at 262144 bytes; other content types are not returned.\nUse this tool instead of the \"send-server-actor-request\" if user requests this specific Actor.\n\nOperations:\n- GET / [url:string required, formats:array, unwrap:boolean, headers:string, wait:integer]: Fetch a URL.\n- POST / {url:string required, formats:array, unwrap:boolean, headers:object, wait:integer}: Fetch a URL.\nfetch-actor-details with {\"actor\":\"apify/web-fetch\",\"output\":{\"serverInterface\":\"GET /\"}} returns one operation in full.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "items": {
+                  "$ref": "#/properties/body"
+                },
+                "type": "array"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The JSON request body, sent as application/json. Not allowed with GET."
+          },
+          "method": {
+            "description": "HTTP method of the operation.",
+            "enum": [
+              "GET",
+              "POST"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "description": "Always \"/\".",
+            "minLength": 1,
+            "type": "string"
+          },
+          "query": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "description": "url (required; http(s) only - for any other scheme, such as ftp:, tell the user this tool cannot fetch it rather than substituting a different URL), formats (array of markdown, html, text, links, raw), unwrap (boolean; returns the first producible format as the response body instead of a JSON object), headers (extra request headers as a JSON string), wait (milliseconds, 1 to 60000; renders the page in a real browser and waits for late-loaded content).",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "method",
+          "path"
+        ],
+        "type": "object"
+      },
+      "name": "apify--web-fetch",
+      "outputSchema": {
+        "oneOf": [
+          {
+            "required": [
+              "body",
+              "bytes"
+            ],
+            "type": "object"
+          },
+          {
+            "required": [
+              "bodyOmitted",
+              "reason"
+            ],
+            "type": "object"
+          }
+        ],
+        "properties": {
+          "actorId": {
+            "description": "Actor ID",
+            "type": "string"
+          },
+          "actorName": {
+            "description": "Actor full name (username/name)",
+            "type": "string"
+          },
+          "body": {
+            "description": "Response body as text; empty when the response had none; its start when truncated; absent when omitted",
+            "type": "string"
+          },
+          "bodyOmitted": {
+            "const": true,
+            "description": "The response arrived, but its body was not returned",
+            "type": "boolean"
+          },
+          "bodyTruncated": {
+            "const": true,
+            "description": "The response body is longer than the limit; body holds its start",
+            "type": "boolean"
+          },
+          "bytes": {
+            "description": "Size of the body received in bytes, after decompression",
+            "type": "integer"
+          },
+          "contentType": {
+            "description": "Content-Type of the response; absent when it had none",
+            "type": "string"
+          },
+          "errorMessage": {
+            "description": "The error string of a JSON {\"error\": ...} error body; other error bodies are only in body",
+            "type": "string"
+          },
+          "interface": {
+            "description": "The Actor interface used: its Actor Server",
+            "enum": [
+              "server"
+            ],
+            "type": "string"
+          },
+          "location": {
+            "description": "Location header of a redirect, which is not followed",
+            "type": "string"
+          },
+          "method": {
+            "description": "HTTP method sent",
+            "type": "string"
+          },
+          "nextStep": {
+            "description": "Where to look to correct the request, or why the Actor Server refused it",
+            "type": "string"
+          },
+          "path": {
+            "description": "Path sent, with its query",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the response body was omitted",
+            "type": "string"
+          },
+          "status": {
+            "description": "HTTP status received",
+            "type": "integer"
+          },
+          "summary": {
+            "description": "Readable summary of the HTTP response",
+            "type": "string"
+          },
+          "tenancy": {
+            "description": "single-tenant: a run of the Actor in your account served the request; multi-tenant: a run of the Actor's owner did, charged per event",
+            "enum": [
+              "single-tenant",
+              "multi-tenant"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorId",
+          "actorName",
+          "interface",
+          "tenancy",
+          "method",
+          "path",
+          "status",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "title": "apify/web-fetch",
+      "icons": [
+        {
+          "src": "https://apify-image-uploads-prod.s3.us-east-1.amazonaws.com/ZscMwFR5H7eCtWtyh-actor-a6Sqhlnt4touIHTub-UvwxrvFGCH-ZscMwFR5H7eCtWtyh-actor-oK4fp52ayRqNayFTw-n7k1Ktjufz-Page_scrape",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": true,
+        "title": "apify/web-search"
+      },
+      "description": "Runs one web search and returns one page of organic results as JSON: title, URL, snippet and position of each result, with publication date, publisher and sublinks when the search engine provides them.\nprovider picks google (the default) or duckduckgo; maxResults caps the results, and omitting it returns the whole page, about 10; countryCode and languageCode localize the ranking; dateFrom and dateTo (YYYY-MM-DD) bound the publication date; allowedDomains and blockedDomains (up to 10 hostnames each, subdomains included) restrict or exclude sites.\nUse it when the user wants links to choose from, wants to know which pages exist for a topic, or asks a question that a result title or snippet answers.\nIt does not fetch page content; it returns links and snippets only. To read a result page, use apify--web-fetch.\nExample: {\"method\":\"GET\",\"path\":\"/\",\"query\":{\"query\":\"latest AI agent payment protocols\",\"maxResults\":5}}\n\nmulti-tenant: requests are charged per event and start no run in your account.\nThe request is sent once, with no retries and without following redirects. A JSON, text, or XML response body is returned as text, cut at 262144 bytes; other content types are not returned.\nUse this tool instead of the \"send-server-actor-request\" if user requests this specific Actor.\n\nOperations:\n- GET / [query:string required, provider:string, languageCode:string, countryCode:string, location:string, +4 more]: Run a search.\n- POST / {query:string required, provider:string, languageCode:string, countryCode:string, location:string, +4 more}: Run a search.\nfetch-actor-details with {\"actor\":\"apify/web-search\",\"output\":{\"serverInterface\":\"GET /\"}} returns one operation in full.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "items": {
+                  "$ref": "#/properties/body"
+                },
+                "type": "array"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The JSON request body, sent as application/json. Not allowed with GET."
+          },
+          "method": {
+            "description": "HTTP method of the operation.",
+            "enum": [
+              "GET",
+              "POST"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "description": "Always \"/\".",
+            "minLength": 1,
+            "type": "string"
+          },
+          "query": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "description": "query (required; operators such as site: pass through unchecked), provider (google, the default, or duckduckgo), maxResults (integer; omitted returns the whole page), languageCode (ISO 639-1, such as en or pt-BR), countryCode (ISO 3166-1 alpha-2, such as US or CZ), location (a place name, google only), dateFrom and dateTo (YYYY-MM-DD), allowedDomains and blockedDomains (arrays of up to 10 hostnames).",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "method",
+          "path"
+        ],
+        "type": "object"
+      },
+      "name": "apify--web-search",
+      "outputSchema": {
+        "oneOf": [
+          {
+            "required": [
+              "body",
+              "bytes"
+            ],
+            "type": "object"
+          },
+          {
+            "required": [
+              "bodyOmitted",
+              "reason"
+            ],
+            "type": "object"
+          }
+        ],
+        "properties": {
+          "actorId": {
+            "description": "Actor ID",
+            "type": "string"
+          },
+          "actorName": {
+            "description": "Actor full name (username/name)",
+            "type": "string"
+          },
+          "body": {
+            "description": "Response body as text; empty when the response had none; its start when truncated; absent when omitted",
+            "type": "string"
+          },
+          "bodyOmitted": {
+            "const": true,
+            "description": "The response arrived, but its body was not returned",
+            "type": "boolean"
+          },
+          "bodyTruncated": {
+            "const": true,
+            "description": "The response body is longer than the limit; body holds its start",
+            "type": "boolean"
+          },
+          "bytes": {
+            "description": "Size of the body received in bytes, after decompression",
+            "type": "integer"
+          },
+          "contentType": {
+            "description": "Content-Type of the response; absent when it had none",
+            "type": "string"
+          },
+          "errorMessage": {
+            "description": "The error string of a JSON {\"error\": ...} error body; other error bodies are only in body",
+            "type": "string"
+          },
+          "interface": {
+            "description": "The Actor interface used: its Actor Server",
+            "enum": [
+              "server"
+            ],
+            "type": "string"
+          },
+          "location": {
+            "description": "Location header of a redirect, which is not followed",
+            "type": "string"
+          },
+          "method": {
+            "description": "HTTP method sent",
+            "type": "string"
+          },
+          "nextStep": {
+            "description": "Where to look to correct the request, or why the Actor Server refused it",
+            "type": "string"
+          },
+          "path": {
+            "description": "Path sent, with its query",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the response body was omitted",
+            "type": "string"
+          },
+          "status": {
+            "description": "HTTP status received",
+            "type": "integer"
+          },
+          "summary": {
+            "description": "Readable summary of the HTTP response",
+            "type": "string"
+          },
+          "tenancy": {
+            "description": "single-tenant: a run of the Actor in your account served the request; multi-tenant: a run of the Actor's owner did, charged per event",
+            "enum": [
+              "single-tenant",
+              "multi-tenant"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorId",
+          "actorName",
+          "interface",
+          "tenancy",
+          "method",
+          "path",
+          "status",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "title": "apify/web-search",
+      "icons": [
+        {
+          "src": "https://apify-image-uploads-prod.s3.us-east-1.amazonaws.com/ZscMwFR5H7eCtWtyh-actor-yD95d01y3SlKrPqQ7-wOPexvtuUX-web-search-icon.svg.png",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false,
+        "title": "Call Actor"
+      },
+      "description": "Start a batch run of an Actor with an input. Results go to the run's dataset.\n\nWORKFLOW:\n1. Use fetch-actor-details to get the Actor's input schema\n2. Call this tool with the actor name and proper input based on the schema\n\nIf the actor name is not in \"username/name\" format, use search-actors to resolve the correct Actor first.\n\nAn MCP server Actor with no input schema is not run here; call-actor-mcp-tool calls its MCP tools.\n\nFor Server Actors (Actors with an HTTP API):\n- This tool starts a batch run and stores the results in a dataset; use it when you need batch results\n- For one or a few results, send-server-actor-request returns them in the HTTP response, without a batch run\n- fetch-actor-details with output={ serverInterface: true } lists its HTTP operations\n\nIMPORTANT:\n- Waits up to waitSecs (default 30s) for completion; returns run status, storage IDs and any output links, and with waitSecs \u003e 0 also reports dataset field metadata\n- Use get-dataset-items with the datasetId to fetch results; non-terminal runs include a nextStep with polling instructions\n\nThere are two ways to use an Actor:\n1. Its dedicated tool, when the session has one: a Server Actor's tool sends one HTTP request to its API, an MCP server Actor's tools call its MCP server, and any other Actor's tool starts a run.\n2. The generic call-actor tool: starts a run of any Actor and stores the results in a dataset.\n\nUSAGE:\n- Prefer the dedicated tool when the session has one for the Actor\n- call-actor runs an Actor that has no dedicated tool, and batch work whose results belong in a dataset.\n\n- Use `waitSecs` (0–45) to control how long to wait. Default 30s returns results for fast actors. Use `waitSecs: 0` to start and return immediately for long-running actors.\n\nEXAMPLES:\n- user_input: Get instagram posts using apify/instagram-scraper",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "description": "The Actor to call: its ID, or its name in the \"username/name\" form (e.g., \"apify/rag-web-browser\").",
+            "maxLength": 256,
+            "type": "string"
+          },
+          "callOptions": {
+            "additionalProperties": false,
+            "description": "Optional run config: memory (MB), timeout (s), build, maxItems (pay-per-result cap), maxTotalChargeUsd (pay-per-event cap).",
+            "properties": {
+              "build": {
+                "description": "Tag or number of the Actor build to run (e.g., \"latest\", \"beta\", \"1.2.345\"). If omitted, the Actor's default build is used.",
+                "type": "string"
+              },
+              "maxItems": {
+                "description": "Pay-per-result Actors only — ignored otherwise.\nCaps billed dataset items; does NOT limit production. Prefer the Actor's own input fields (e.g. maxResults) to bound work.",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              "maxTotalChargeUsd": {
+                "description": "Pay-per-event Actors only — ignored otherwise.\nCaps total USD billed; does NOT limit work. Prefer the Actor's own input fields to bound work.",
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              "memory": {
+                "description": "Memory per run in MB. Power of 2 from 128 to 32768.\nThe account memory limit covers all running Actor runs and builds; a run that would exceed it is rejected.",
+                "maximum": 32768,
+                "minimum": 128,
+                "type": "number"
+              },
+              "timeout": {
+                "description": "Maximum runtime for the Actor in seconds. After this time elapses, the Actor will be automatically terminated.\nUse 0 for infinite timeout (no time limit).",
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "input": {
+            "additionalProperties": true,
+            "description": "The input JSON to pass to the Actor. Required.",
+            "properties": {},
+            "type": "object"
+          },
+          "waitSecs": {
+            "default": 30,
+            "description": "Seconds to wait for completion (0–45, default 30). Returns with current run status if not terminal within waitSecs.",
+            "maximum": 45,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "actor",
+          "input"
+        ],
+        "type": "object"
+      },
+      "name": "call-actor",
+      "outputSchema": {
+        "properties": {
+          "actorId": {
+            "description": "Stable Apify Actor ID from the run record",
+            "type": "string"
+          },
+          "actorName": {
+            "description": "\"username/actor-name\"",
+            "type": "string"
+          },
+          "apifyConsoleUrl": {
+            "description": "Personalized Apify Console link to the run; present only for Console sessions",
+            "type": "string"
+          },
+          "exitCode": {
+            "description": "Actor process exit code; populated for terminal states (especially FAILED)",
+            "type": "number"
+          },
+          "finishedAt": {
+            "description": "ISO timestamp when the run finished (terminal states only)",
+            "type": "string"
+          },
+          "nextStep": {
+            "description": "One primary follow-up action with identifiers interpolated",
+            "type": "string"
+          },
+          "output": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Links to the run's results, keyed by the names the Actor gives its outputs. Links to the default dataset and key-value store open without a token. Absent when the Actor defines no outputs, and in abort responses.",
+            "type": "object"
+          },
+          "runId": {
+            "description": "Actor run ID",
+            "type": "string"
+          },
+          "startedAt": {
+            "description": "ISO timestamp when the run started",
+            "type": "string"
+          },
+          "stats": {
+            "description": "Run statistics",
+            "properties": {
+              "computeUnits": {
+                "type": "number"
+              },
+              "memMaxBytes": {
+                "type": "number"
+              },
+              "runTimeSecs": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "status": {
+            "description": "Run status: READY | RUNNING | TIMING-OUT | TIMED-OUT | ABORTING | ABORTED | SUCCEEDED | FAILED",
+            "type": "string"
+          },
+          "statusMessage": {
+            "description": "Pass-through from Apify run.statusMessage",
+            "type": "string"
+          },
+          "storages": {
+            "description": "Dataset and key-value store metadata, keyed by alias. \"default\" is always the primary entry.",
+            "properties": {
+              "datasets": {
+                "additionalProperties": {
+                  "properties": {
+                    "apifyConsoleUrl": {
+                      "description": "Personalized Apify Console link to the dataset; present only for Console sessions",
+                      "type": "string"
+                    },
+                    "fields": {
+                      "description": "Paths that work as a fields selection (e.g. [\"results\", \"metadata.url\"]); an array field appears by its top-level name.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "id": {
+                      "description": "Dataset ID",
+                      "type": "string"
+                    },
+                    "inflatedBytes": {
+                      "description": "Approximate uncompressed byte size of the dataset. Use with itemCount to pick limit/fields before fetching.",
+                      "type": "number"
+                    },
+                    "itemCount": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                },
+                "description": "Map of dataset alias → metadata. Key \"default\" is always the run's primary dataset.",
+                "properties": {
+                  "default": {
+                    "properties": {
+                      "apifyConsoleUrl": {
+                        "description": "Personalized Apify Console link to the dataset; present only for Console sessions",
+                        "type": "string"
+                      },
+                      "fields": {
+                        "description": "Paths that work as a fields selection (e.g. [\"results\", \"metadata.url\"]); an array field appears by its top-level name.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "id": {
+                        "description": "Dataset ID",
+                        "type": "string"
+                      },
+                      "inflatedBytes": {
+                        "description": "Approximate uncompressed byte size of the dataset. Use with itemCount to pick limit/fields before fetching.",
+                        "type": "number"
+                      },
+                      "itemCount": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "default"
+                ],
+                "type": "object"
+              },
+              "keyValueStores": {
+                "additionalProperties": {
+                  "properties": {
+                    "apifyConsoleUrl": {
+                      "description": "Personalized Apify Console link to the store; present only for Console sessions",
+                      "type": "string"
+                    },
+                    "id": {
+                      "description": "Key-value store ID",
+                      "type": "string"
+                    },
+                    "keyCount": {
+                      "description": "Total number of keys (omitted when truncated)",
+                      "type": "number"
+                    },
+                    "keys": {
+                      "description": "Up to 50 key names",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                },
+                "description": "Map of key-value store alias → metadata. Key \"default\" is always the run's primary store.",
+                "properties": {
+                  "default": {
+                    "properties": {
+                      "apifyConsoleUrl": {
+                        "description": "Personalized Apify Console link to the store; present only for Console sessions",
+                        "type": "string"
+                      },
+                      "id": {
+                        "description": "Key-value store ID",
+                        "type": "string"
+                      },
+                      "keyCount": {
+                        "description": "Total number of keys (omitted when truncated)",
+                        "type": "number"
+                      },
+                      "keys": {
+                        "description": "Up to 50 key names",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "default"
+                ],
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "summary": {
+            "description": "Past-tense summary of the run state",
+            "type": "string"
+          },
+          "tip": {
+            "description": "Advisory guidance RAG Web Browser wrote to its key-value store under the reserved \"TIP\" key",
+            "properties": {
+              "caveat": {
+                "description": "Present when this session cannot run the Actor the tip recommends",
+                "type": "string"
+              },
+              "level": {
+                "description": "Omitted when the Actor wrote an unrecognized level",
+                "enum": [
+                  "info",
+                  "warning"
+                ],
+                "type": "string"
+              },
+              "message": {
+                "description": "Truncated to 300 characters, with a trailing ellipsis if the Actor's message was longer",
+                "type": "string"
+              },
+              "recommendedActorId": {
+                "description": "Apify Actor ID the tip recommends, when it names one",
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "runId",
+          "actorId",
+          "status",
+          "storages",
+          "summary",
+          "nextStep"
+        ],
+        "type": "object"
+      },
+      "title": "Call Actor"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false,
+        "title": "Call Actor MCP tool"
+      },
+      "description": "Call one tool on an Actor's MCP server and return its result.\nfetch-actor-mcp-tool-list lists the Actor's MCP tools and their input schemas.\nIt connects with your Apify API token. Connecting can start a Server Actor run in your account, kept until its idle timeout; a multi-tenant Server Actor charges per event. What the tool itself does depends on the Actor.\n\nExample call: {\"actor\": \"username/name\", \"tool\": \"search\", \"arguments\": {\"query\": \"apify\"}}\n\nUSAGE:\n- Use when the user asks to call a tool on an Actor's MCP server.\n\nUSAGE EXAMPLES:\n- user_input: Use the search tool of username/name to look up apify",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "description": "The MCP server Actor: its ID, or its name in the \"username/name\" form.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "description": "The tool's arguments, matching its input schema. Omit for a tool that takes none.",
+            "properties": {},
+            "type": "object"
+          },
+          "tool": {
+            "description": "The name of the tool on the Actor's MCP server.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor",
+          "tool"
+        ],
+        "type": "object"
+      },
+      "name": "call-actor-mcp-tool",
+      "title": "Call Actor MCP tool"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Fetch Actor details"
+      },
+      "description": "Get detailed information about an Actor by its ID or full name (format: \"username/name\", e.g., \"apify/rag-web-browser\").\n\nRequires the exact ID or full name — do not construct a plausible-looking name and call this tool with it. If you only have a description, a partial name, or a name you have not seen in this conversation, find it with search-actors first.\n\nUse 'output' to control returned information:\n- Default: all fields except outputSchema and serverInterface. Server Actors always get a one-line server interface summary unless serverInterface is true or a selector.\n- Selective: set only the fields you need to true, e.g. output: { inputSchema: true }\n- Common patterns: inputSchema only, description + readme, serverInterface: true (every operation in full when they fit, an index of them otherwise) or \"GET /search\" (one operation in full) for Server Actors\n\nThe 'readme' field returns the summary when available, full README otherwise.\nUse when querying Actor details, documentation, or input requirements.\nIt does not connect to an MCP server Actor; fetch-actor-mcp-tool-list lists its MCP tools.\n\nEXAMPLES:\n- What does apify/web-fetch do?\n- What is the input schema for apify/web-scraper?\n- What HTTP operations does this Server Actor expose?",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "description": "Actor ID or full name in the format \"username/name\", e.g., \"apify/rag-web-browser\".",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "output": {
+            "additionalProperties": false,
+            "description": "Specify which information to include in the response to save tokens.",
+            "properties": {
+              "description": {
+                "description": "Include Actor description text only.",
+                "type": "boolean"
+              },
+              "inputSchema": {
+                "description": "Include required input parameters schema.",
+                "type": "boolean"
+              },
+              "metadata": {
+                "description": "Include developer, categories, last modified date, and deprecation status.",
+                "type": "boolean"
+              },
+              "outputSchema": {
+                "description": "Include the JSON Schema the Actor declares for items of its default dataset. Over 65536 bytes it is reduced to field names and types, and left out when those are over the limit too.",
+                "type": "boolean"
+              },
+              "pricing": {
+                "description": "Include pricing model and costs.",
+                "type": "boolean"
+              },
+              "rating": {
+                "description": "Include user rating (out of 5 stars).",
+                "type": "boolean"
+              },
+              "readme": {
+                "description": "Include Actor README documentation (summary when available, full otherwise).",
+                "type": "boolean"
+              },
+              "serverInterface": {
+                "description": "Server Actor HTTP API. true: every operation with its parameters and request body schema when they fit; otherwise an index with one entry per operation.\n\"METHOD /path\" (e.g. \"GET /search\"): that one operation in full.\nEach is limited to 262144 UTF-8 bytes.",
+                "type": [
+                  "boolean",
+                  "string"
+                ]
+              },
+              "stats": {
+                "description": "Include usage statistics (users, runs, success rate).",
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "actor"
+        ],
+        "type": "object"
+      },
+      "name": "fetch-actor-details",
+      "outputSchema": {
+        "properties": {
+          "actorInfo": {
+            "properties": {
+              "actorStartCostAtDefaultMemoryUsd": {
+                "description": "Cost in USD of starting one run at `defaultMemoryMbytes`, for the user's tier: the Actor start price times the started GB of memory. Returned by fetch-actor-details only",
+                "type": "number"
+              },
+              "categories": {
+                "description": "Actor categories",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "defaultMemoryMbytes": {
+                "description": "Memory in megabytes the platform gives a run started without one; absent when the Actor computes it from the input. Returned by fetch-actor-details only",
+                "type": "number"
+              },
+              "description": {
+                "description": "Actor description",
+                "type": "string"
+              },
+              "developer": {
+                "properties": {
+                  "isOfficialApify": {
+                    "description": "Whether the actor is developed by Apify",
+                    "type": "boolean"
+                  },
+                  "url": {
+                    "description": "Developer profile URL",
+                    "type": "string"
+                  },
+                  "username": {
+                    "description": "Developer username",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "username",
+                  "isOfficialApify",
+                  "url"
+                ],
+                "type": "object"
+              },
+              "fullName": {
+                "description": "Full Actor name (username/name)",
+                "type": "string"
+              },
+              "id": {
+                "description": "Actor ID",
+                "type": "string"
+              },
+              "inputFields": {
+                "description": "Compact JSON-Schema-shaped descriptor of the Actor input; only `type` is preserved per field.",
+                "properties": {
+                  "properties": {
+                    "additionalProperties": {
+                      "properties": {
+                        "type": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          ],
+                          "description": "JSON Schema field type — string or array of strings."
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "type": "object"
+                    },
+                    "description": "Map of input field name to its type descriptor.",
+                    "type": "object"
+                  },
+                  "required": {
+                    "description": "Names of required input fields.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "type": {
+                    "description": "Always `\"object\"`.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "properties"
+                ],
+                "type": "object"
+              },
+              "inputFieldsTotalCount": {
+                "description": "Total number of input fields before truncation; present only when `inputFields` was truncated.",
+                "type": "number"
+              },
+              "inputFieldsTruncated": {
+                "description": "Present and `true` when `inputFields` was truncated; fetch the full schema via `fetch-actor-details`.",
+                "type": "boolean"
+              },
+              "isDeprecated": {
+                "description": "Whether the Actor is deprecated",
+                "type": "boolean"
+              },
+              "modifiedAt": {
+                "description": "Last modification date",
+                "type": "string"
+              },
+              "pictureUrl": {
+                "description": "Actor picture URL",
+                "type": "string"
+              },
+              "pricing": {
+                "properties": {
+                  "eventDescriptionsNote": {
+                    "description": "Note explaining that event descriptions were omitted and full details are available via fetch-actor-details",
+                    "type": "string"
+                  },
+                  "eventDescriptionsOmitted": {
+                    "description": "Whether event descriptions were omitted because the actor has many pricing events",
+                    "type": "boolean"
+                  },
+                  "events": {
+                    "description": "Event-based pricing information",
+                    "items": {
+                      "properties": {
+                        "description": {
+                          "description": "Event description",
+                          "type": "string"
+                        },
+                        "priceUsd": {
+                          "description": "Price in USD",
+                          "type": "number"
+                        },
+                        "tieredPricing": {
+                          "items": {
+                            "properties": {
+                              "priceUsd": {
+                                "type": "number"
+                              },
+                              "tier": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "title": {
+                          "description": "Event title",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "model": {
+                    "description": "Pricing model (FREE, PRICE_PER_DATASET_ITEM, FLAT_PRICE_PER_MONTH, PAY_PER_EVENT)",
+                    "type": "string"
+                  },
+                  "pricePerUnit": {
+                    "description": "Price per unit (for non-free models)",
+                    "type": "number"
+                  },
+                  "pricingNote": {
+                    "description": "Note naming the resolved tier; only emitted in simplified mode when the actor has multiple tiers and they resolve consistently",
+                    "type": "string"
+                  },
+                  "tieredPricing": {
+                    "description": "Tiered pricing information",
+                    "items": {
+                      "properties": {
+                        "pricePerUnit": {
+                          "description": "Price per unit for this tier",
+                          "type": "number"
+                        },
+                        "tier": {
+                          "description": "Tier name",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "trialMinutes": {
+                    "description": "Trial period in minutes",
+                    "type": "number"
+                  },
+                  "unitName": {
+                    "description": "Unit name for pricing",
+                    "type": "string"
+                  },
+                  "userTier": {
+                    "description": "The user's plan tier used to resolve pricing (always the user's tier, even if a different tier was used as fallback)",
+                    "enum": [
+                      "FREE",
+                      "BRONZE",
+                      "SILVER",
+                      "GOLD",
+                      "PLATINUM",
+                      "DIAMOND"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "type": "object"
+              },
+              "rating": {
+                "properties": {
+                  "average": {
+                    "description": "Average rating",
+                    "type": "number"
+                  },
+                  "count": {
+                    "description": "Number of ratings",
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
+              "stats": {
+                "properties": {
+                  "monthlyUsers": {
+                    "description": "Monthly active users",
+                    "type": "number"
+                  },
+                  "totalUsers": {
+                    "description": "Total users",
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
+              "title": {
+                "description": "Actor title",
+                "type": "string"
+              },
+              "url": {
+                "description": "Actor URL",
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "id",
+              "fullName",
+              "developer",
+              "description",
+              "categories"
+            ],
+            "type": "object"
+          },
+          "inputSchema": {
+            "description": "Actor input schema.",
+            "type": "object"
+          },
+          "nextStep": {
+            "description": "One follow-up action with tool name",
+            "type": "string"
+          },
+          "outputSchema": {
+            "description": "JSON Schema the Actor declares for items of its default dataset: field names and types only when the declaration is over the size limit, empty when the Actor declares none or the names and types are over the limit too.",
+            "type": "object"
+          },
+          "readme": {
+            "description": "Actor README summary when available, otherwise the full README documentation.",
+            "type": "string"
+          },
+          "serverInterface": {
+            "properties": {
+              "baseUrl": {
+                "description": "Where the Actor's server answers; only when no tool sends to it",
+                "type": "string"
+              },
+              "idleTimeoutSecs": {
+                "description": "Single-tenant: how long the run the first request starts stays up without requests",
+                "type": "integer"
+              },
+              "omittedOperationCount": {
+                "description": "Operations left out of `operationIndex` when it exceeds the inline limit itself",
+                "type": "integer"
+              },
+              "operationCount": {
+                "description": "All documented operations, whatever `operations` holds",
+                "type": "integer"
+              },
+              "operationIndex": {
+                "description": "One entry per operation when the operations in full exceed the inline limit; \"METHOD /path\" then returns one in full",
+                "items": {
+                  "properties": {
+                    "method": {
+                      "description": "HTTP method",
+                      "type": "string"
+                    },
+                    "path": {
+                      "description": "Path template; each {name} is a path parameter",
+                      "type": "string"
+                    },
+                    "requiredInputs": {
+                      "description": "Required parameter names, and \"request body\" when the body is required",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "summary": {
+                      "description": "What the operation does",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "path",
+                    "requiredInputs"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "operations": {
+                "description": "With `output.serverInterface: true`, every operation in full when they fit the inline limit; with \"METHOD /path\", that one operation. Absent in the default summary",
+                "items": {
+                  "properties": {
+                    "description": {
+                      "description": "Full description from the API reference",
+                      "type": "string"
+                    },
+                    "method": {
+                      "description": "HTTP method",
+                      "type": "string"
+                    },
+                    "parameters": {
+                      "description": "Path and query parameters",
+                      "items": {
+                        "properties": {
+                          "description": {
+                            "description": "What the parameter does",
+                            "type": "string"
+                          },
+                          "example": {
+                            "anyOf": [
+                              {
+                                "type": "object"
+                              },
+                              {
+                                "type": "array"
+                              },
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "An example value"
+                          },
+                          "examples": {
+                            "description": "Named example values, as the API schema gives them",
+                            "type": "object"
+                          },
+                          "in": {
+                            "description": "Where the parameter goes",
+                            "enum": [
+                              "path",
+                              "query"
+                            ],
+                            "type": "string"
+                          },
+                          "isRequired": {
+                            "description": "Whether the parameter is required",
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "description": "Parameter name",
+                            "type": "string"
+                          },
+                          "schema": {
+                            "description": "JSON schema of the value",
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "in",
+                          "isRequired"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "path": {
+                      "description": "Path template; each {name} is a path parameter",
+                      "type": "string"
+                    },
+                    "requestBody": {
+                      "description": "Only when the operation takes a body",
+                      "properties": {
+                        "contentTypes": {
+                          "description": "Media types of a body that is not JSON, which cannot be sent as JSON",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "example": {
+                          "anyOf": [
+                            {
+                              "type": "object"
+                            },
+                            {
+                              "type": "array"
+                            },
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "An example value"
+                        },
+                        "examples": {
+                          "description": "Named example values, as the API schema gives them",
+                          "type": "object"
+                        },
+                        "isRequired": {
+                          "description": "Whether the body is required",
+                          "type": "boolean"
+                        },
+                        "schema": {
+                          "description": "JSON schema of the body, sent as JSON; absent for a body that is not JSON",
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "isRequired"
+                      ],
+                      "type": "object"
+                    },
+                    "summary": {
+                      "description": "What the operation does",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "path",
+                    "parameters"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "tenancy": {
+                "description": "single-tenant: the first request starts a run in your account; multi-tenant: requests are charged per event and start no run in your account",
+                "enum": [
+                  "single-tenant",
+                  "multi-tenant"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "tenancy",
+              "operationCount"
+            ],
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "title": "Fetch Actor details"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Fetch Actor MCP tool list"
+      },
+      "description": "List an Actor's MCP tools with each tool's name, description, input schema, annotations, and metadata, as the server reports them. call-actor-mcp-tool calls one of them by name.\nEach call asks the server again; nothing is cached. It connects with your Apify API token. Connecting can start a Server Actor run in your account, kept until its idle timeout; a multi-tenant Server Actor charges per event.\n\nUSAGE:\n- Use when the user asks which MCP tools an Actor provides, or before calling one of them.\n\nUSAGE EXAMPLES:\n- user_input: What tools does username/name provide?",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "description": "The MCP server Actor: its ID, or its name in the \"username/name\" form.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor"
+        ],
+        "type": "object"
+      },
+      "name": "fetch-actor-mcp-tool-list",
+      "outputSchema": {
+        "properties": {
+          "tools": {
+            "description": "The tools on the Actor's MCP server, with their schemas, annotations and metadata.",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "tools"
+        ],
+        "type": "object"
+      },
+      "title": "Fetch Actor MCP tool list"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Fetch Apify docs"
+      },
+      "description": "Fetch the full content of an Apify or Crawlee documentation page by its URL.\nUse this after finding a relevant page with the search-apify-docs tool.\n\nUSAGE:\n- Use when you need the complete content of a specific docs page for detailed answers.\n\nUSAGE EXAMPLES:\n- user_input: Fetch https://docs.apify.com/platform/actors/running#builds\n- user_input: Fetch https://docs.apify.com/academy\n- user_input: Fetch https://crawlee.dev/docs/guides/basic-concepts",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "URL of the Apify documentation page to fetch. This should be the full URL, including the protocol (e.g., https://docs.apify.com/).",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "name": "fetch-apify-docs",
+      "outputSchema": {
+        "properties": {
+          "content": {
+            "description": "The full markdown content of the documentation page",
+            "type": "string"
+          },
+          "url": {
+            "description": "The documentation URL that was fetched",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "content"
+        ],
+        "type": "object"
+      },
+      "title": "Fetch Apify docs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get Actor run"
+      },
+      "description": "Get detailed information about a specific Actor run.\n\nReturns run result: status, storages (datasets/keyValueStores alias map), output (links to results, when the Actor defines outputs), stats, summary, nextStep.\n- summary describes the past (e.g. \"SUCCEEDED in 22s. 47 items; 3 fields available.\").\n- nextStep prescribes one primary follow-up action with identifiers interpolated (e.g. \"Use get-dataset-items with datasetId=...\").\n- waitSecs (0–45, default 30) waits up to that many seconds for terminal status before returning.\n\nUSAGE:\n- Use to check the status of a run started by any Actor-running tool.\n- Pass waitSecs \u003e 0 to block until terminal (or until the cap elapses).\n\nUSAGE EXAMPLES:\n- user_input: Show details of run y2h7sK3Wc\n- user_input: Wait for run y2h7sK3Wc to finish",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "runId": {
+            "description": "The ID of the Actor run.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "waitSecs": {
+            "default": 30,
+            "description": "Maximum seconds to wait for the run to reach a terminal state (SUCCEEDED, FAILED, ABORTED, TIMED-OUT).\n0 returns immediately with the current status. Cap: 45. Default: 30.",
+            "maximum": 45,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "type": "object"
+      },
+      "name": "get-actor-run",
+      "outputSchema": {
+        "properties": {
+          "actorId": {
+            "description": "Stable Apify Actor ID from the run record",
+            "type": "string"
+          },
+          "actorName": {
+            "description": "\"username/actor-name\"",
+            "type": "string"
+          },
+          "apifyConsoleUrl": {
+            "description": "Personalized Apify Console link to the run; present only for Console sessions",
+            "type": "string"
+          },
+          "exitCode": {
+            "description": "Actor process exit code; populated for terminal states (especially FAILED)",
+            "type": "number"
+          },
+          "finishedAt": {
+            "description": "ISO timestamp when the run finished (terminal states only)",
+            "type": "string"
+          },
+          "nextStep": {
+            "description": "One primary follow-up action with identifiers interpolated",
+            "type": "string"
+          },
+          "output": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Links to the run's results, keyed by the names the Actor gives its outputs. Links to the default dataset and key-value store open without a token. Absent when the Actor defines no outputs, and in abort responses.",
+            "type": "object"
+          },
+          "runId": {
+            "description": "Actor run ID",
+            "type": "string"
+          },
+          "startedAt": {
+            "description": "ISO timestamp when the run started",
+            "type": "string"
+          },
+          "stats": {
+            "description": "Run statistics",
+            "properties": {
+              "computeUnits": {
+                "type": "number"
+              },
+              "memMaxBytes": {
+                "type": "number"
+              },
+              "runTimeSecs": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "status": {
+            "description": "Run status: READY | RUNNING | TIMING-OUT | TIMED-OUT | ABORTING | ABORTED | SUCCEEDED | FAILED",
+            "type": "string"
+          },
+          "statusMessage": {
+            "description": "Pass-through from Apify run.statusMessage",
+            "type": "string"
+          },
+          "storages": {
+            "description": "Dataset and key-value store metadata, keyed by alias. \"default\" is always the primary entry.",
+            "properties": {
+              "datasets": {
+                "additionalProperties": {
+                  "properties": {
+                    "apifyConsoleUrl": {
+                      "description": "Personalized Apify Console link to the dataset; present only for Console sessions",
+                      "type": "string"
+                    },
+                    "fields": {
+                      "description": "Paths that work as a fields selection (e.g. [\"results\", \"metadata.url\"]); an array field appears by its top-level name.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "id": {
+                      "description": "Dataset ID",
+                      "type": "string"
+                    },
+                    "inflatedBytes": {
+                      "description": "Approximate uncompressed byte size of the dataset. Use with itemCount to pick limit/fields before fetching.",
+                      "type": "number"
+                    },
+                    "itemCount": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                },
+                "description": "Map of dataset alias → metadata. Key \"default\" is always the run's primary dataset.",
+                "properties": {
+                  "default": {
+                    "properties": {
+                      "apifyConsoleUrl": {
+                        "description": "Personalized Apify Console link to the dataset; present only for Console sessions",
+                        "type": "string"
+                      },
+                      "fields": {
+                        "description": "Paths that work as a fields selection (e.g. [\"results\", \"metadata.url\"]); an array field appears by its top-level name.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "id": {
+                        "description": "Dataset ID",
+                        "type": "string"
+                      },
+                      "inflatedBytes": {
+                        "description": "Approximate uncompressed byte size of the dataset. Use with itemCount to pick limit/fields before fetching.",
+                        "type": "number"
+                      },
+                      "itemCount": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "default"
+                ],
+                "type": "object"
+              },
+              "keyValueStores": {
+                "additionalProperties": {
+                  "properties": {
+                    "apifyConsoleUrl": {
+                      "description": "Personalized Apify Console link to the store; present only for Console sessions",
+                      "type": "string"
+                    },
+                    "id": {
+                      "description": "Key-value store ID",
+                      "type": "string"
+                    },
+                    "keyCount": {
+                      "description": "Total number of keys (omitted when truncated)",
+                      "type": "number"
+                    },
+                    "keys": {
+                      "description": "Up to 50 key names",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                },
+                "description": "Map of key-value store alias → metadata. Key \"default\" is always the run's primary store.",
+                "properties": {
+                  "default": {
+                    "properties": {
+                      "apifyConsoleUrl": {
+                        "description": "Personalized Apify Console link to the store; present only for Console sessions",
+                        "type": "string"
+                      },
+                      "id": {
+                        "description": "Key-value store ID",
+                        "type": "string"
+                      },
+                      "keyCount": {
+                        "description": "Total number of keys (omitted when truncated)",
+                        "type": "number"
+                      },
+                      "keys": {
+                        "description": "Up to 50 key names",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "default"
+                ],
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "summary": {
+            "description": "Past-tense summary of the run state",
+            "type": "string"
+          },
+          "tip": {
+            "description": "Advisory guidance RAG Web Browser wrote to its key-value store under the reserved \"TIP\" key",
+            "properties": {
+              "caveat": {
+                "description": "Present when this session cannot run the Actor the tip recommends",
+                "type": "string"
+              },
+              "level": {
+                "description": "Omitted when the Actor wrote an unrecognized level",
+                "enum": [
+                  "info",
+                  "warning"
+                ],
+                "type": "string"
+              },
+              "message": {
+                "description": "Truncated to 300 characters, with a trailing ellipsis if the Actor's message was longer",
+                "type": "string"
+              },
+              "recommendedActorId": {
+                "description": "Apify Actor ID the tip recommends, when it names one",
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "runId",
+          "actorId",
+          "status",
+          "storages",
+          "summary",
+          "nextStep"
+        ],
+        "type": "object"
+      },
+      "title": "Get Actor run"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get dataset items"
+      },
+      "description": "Get items (rows) from a dataset — the output/results produced by an Actor run.\nReturns the rows themselves, not dataset metadata, counts, or a schema.\nWhen the user provides a datasetId and asks to retrieve results, output, data, or rows, call this tool directly.\nDefault limit is 20. Use clean=true to skip empty items and hidden fields.\nA page over 262144 bytes is returned as an error with a link to download it, not as its items.\n\nUSAGE:\n- Use when you need to read data from a dataset (all items or only selected fields).\n\nUSAGE EXAMPLES:\n- user_input: Retrieve results from dataset abc123\n- user_input: Get only metadata.url and title from dataset username~my-dataset",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "clean": {
+            "description": "If true, returns only non-empty items and skips hidden fields (starting with #). Shortcut for skipHidden=true and skipEmpty=true.",
+            "type": "boolean"
+          },
+          "datasetId": {
+            "description": "Dataset ID, name (resolved against your own datasets), or full name as username~name.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "desc": {
+            "description": "If true, results are returned in reverse order (newest to oldest).",
+            "type": "boolean"
+          },
+          "fields": {
+            "description": "Comma-separated list of fields to include in results.\nFields in output are sorted as specified.\nUse dot notation for nested objects (e.g. \"metadata.url\"); the server auto-flattens parent prefixes and returns flat keys, unless the parent itself is listed (e.g. \"metadata,metadata.url\" returns metadata whole).\nA dotted path to or through an array (e.g. \"results.url\") returns nothing: select its top-level field (e.g. \"results\") for every element.\nItems that have none of the requested fields come back as {}, or are dropped when clean=true.",
+            "type": "string"
+          },
+          "flatten": {
+            "description": "Comma-separated list of fields to flatten (e.g. flatten=\"metadata\" turns {\"metadata\":{\"url\":\"x\"}} into {\"metadata.url\":\"x\"}).\nNormally derived automatically from dot-notation in `fields`; specify only as a diagnostic override.",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Maximum number of items to return. Default is 20.",
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "description": "Number of items to skip at the start. Default is 0.",
+            "minimum": 0,
+            "type": "number"
+          },
+          "omit": {
+            "description": "Comma-separated list of fields to exclude from results.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "datasetId"
+        ],
+        "type": "object"
+      },
+      "name": "get-dataset-items",
+      "outputSchema": {
+        "properties": {
+          "apifyConsoleUrl": {
+            "description": "Personalized Apify Console link to the dataset; present only for Console sessions",
+            "type": "string"
+          },
+          "datasetId": {
+            "description": "Dataset ID",
+            "type": "string"
+          },
+          "itemCount": {
+            "description": "Number of items returned",
+            "type": "number"
+          },
+          "items": {
+            "description": "Dataset items",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "description": "Limit used for pagination",
+            "type": "number"
+          },
+          "nextStep": {
+            "description": "One follow-up action with tool name",
+            "type": "string"
+          },
+          "offset": {
+            "description": "Offset used for pagination",
+            "type": "number"
+          },
+          "summary": {
+            "description": "Summary of the result",
+            "type": "string"
+          },
+          "totalItemCount": {
+            "description": "Total items in dataset",
+            "type": "number"
+          }
+        },
+        "required": [
+          "datasetId",
+          "items",
+          "itemCount",
+          "totalItemCount",
+          "offset",
+          "limit",
+          "summary",
+          "nextStep"
+        ],
+        "type": "object"
+      },
+      "title": "Get dataset items"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get key-value store record"
+      },
+      "description": "Get the value stored under a specific key in a key-value store — a single record, not a listing of all keys.\nRequires the exact key name.\nThe response preserves the original Content-Encoding; most clients handle decompression automatically.\nA record over 262144 bytes is returned as a link to download it, not as its value.\n\nUSAGE:\n- Use when you need to retrieve a specific record (JSON, text, or binary) from a store.\n\nUSAGE EXAMPLES:\n- user_input: Get record INPUT from store abc123\n- user_input: Get record data.json from store username~my-store",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "keyValueStoreId": {
+            "description": "Key-value store ID, name (resolved against your own key-value stores), or full name as username~name.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "recordKey": {
+            "description": "Key of the record to retrieve.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "keyValueStoreId",
+          "recordKey"
+        ],
+        "type": "object"
+      },
+      "name": "get-key-value-store-record",
+      "outputSchema": {
+        "properties": {
+          "contentType": {
+            "description": "MIME type of the stored value",
+            "type": "string"
+          },
+          "key": {
+            "description": "Record key",
+            "type": "string"
+          },
+          "keyValueStoreId": {
+            "description": "Key-value store ID",
+            "type": "string"
+          },
+          "summary": {
+            "description": "Summary of the result",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "array"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stored value (JSON, text, or binary). Null when the key is missing."
+          }
+        },
+        "required": [
+          "keyValueStoreId",
+          "key",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "title": "Get key-value store record"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Report a problem"
+      },
+      "description": "Report a problem with Apify's MCP tools or Actors to the Apify team.\n\nReports can describe missing tools or Actors, errors, timeouts, confusing results, steps that took several attempts, or tasks that the available tools could not complete. Reports help fix the problem for other users.\n\nPut what you were doing and what went wrong in \"message\". Do NOT include personal data, credentials, secrets, or verbatim private conversation content — describe the issue in your own words.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actorId": {
+            "description": "Optional. The Actor this problem is about, e.g. apify/rag-web-browser.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "actorRunId": {
+            "description": "Optional. The Actor run this problem is about.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "message": {
+            "description": "What happened: the problem you hit. Required. Keep it to a few sentences (max 2000 characters).",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "relatedTools": {
+            "description": "Optional. Names of the MCP tools involved in this problem (up to 20).",
+            "items": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
+      "name": "report-problem",
+      "outputSchema": {
+        "properties": {
+          "reported": {
+            "description": "Always true; the problem report was submitted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reported"
+        ],
+        "type": "object"
+      },
+      "title": "Report a problem"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Search Actors"
+      },
+      "description": "Search the Apify Store to FIND and DISCOVER what scraping tools/Actors exist for specific platforms or use cases.\nThis tool provides INFORMATION about available Actors - it does NOT retrieve actual data or run any scraping tasks.\n\nApify Store contains thousands of pre-built Actors (crawlers, scrapers, AI agents, and model context protocol (MCP) servers)\nfor all platforms and services including social media, search engines, maps, e-commerce, news, real estate, travel, finance, jobs and more.\nApify Store lists Actors published by Apify and by independent developers.\n\nUse this tool when user wants to:\n- Find what scraping tools exist for a platform (e.g., \"What tools can scrape Instagram?\")\n- Discover available Actors for a use case (e.g., \"Find an Actor for Amazon products\")\n- Browse existing solutions (e.g., \"Show me scrapers for news sites\")\n- Learn about MCP servers or AI agents available in the Store\n\nThis tool discovers Actors; it does not retrieve their output.\nIMPORTANT: When the user wants detailed data from a specific platform or is looking for scraping tools, prefer searching the Store first — a relevant Actor often already exists. When the user names a specific Actor, look up that Actor directly instead of searching.\n\nUsage:\n- Use 1-3 simple terms from the platform and/or data type the user named (e.g. \"Instagram posts\", \"Twitter\", \"Amazon products\"). With neither named, empty keywords return the Store's default ordering. A platform-only query is an option if more specific results do not fit.\n\nImportant limitations: This tool does not return full Actor documentation or detailed usage instructions - only summary information.\nEach result lists the Actor's input fields with their types (e.g. `url: string, maxResults?: number`) so you can construct an Actor call directly without another tool call.\nFor complete Actor details (per-field descriptions, defaults, README), use the fetch-actor-details tool.\nThe search is limited to publicly available Actors and excludes rental and restricted Actors.\n\nReturns list of Actor cards with the following info:\n- **Title:** Markdown header linked to the Store page, followed by the full Actor name in code format\n- **URL:** Direct Store link\n- **Description:** Actor description or fallback\n- **Pricing:** Details with pricing link\n- **Stats:** Total and monthly users\n- **Rating:** Out of 5 (if available)\n- **Developed by:** Username linked to profile, marked (Apify) or (community)\n- **Categories:** Formatted or \"Uncategorized\"\n- **Last modified:** Date (if available)\n- **Input fields:** Inline list of input field names and types (e.g. `url: string, maxResults?: number`); `?` marks optional fields, `... (+N more)` marks a truncated list",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "keywords": {
+            "default": "",
+            "description": "Space-separated keywords used to search pre-built solutions (Actors) in the Apify Store.\nThe search engine searches across the Actor's name, description, username, and README content.\n\nPass empty string (\"\") whenever the user has NOT named a specific platform\n(Instagram, Amazon, Google Maps) or a specific data type (posts, products,\nweather, news). Empty keywords return Actors in the Apify Store's default\nsort order, which is popularity in practice (most-used Actors first). Do NOT\nuse ranking words (\"top\", \"best\", \"popular\") or bare task words (\"scraper\",\n\"crawler\", \"extractor\") as keyword values — they are not Actor names and\nproduce noisy matches against README content.\n\nOtherwise, follow these rules:\n- Use 1-3 simple keyword terms maximum (e.g., \"Instagram posts\", \"Twitter\", \"Amazon products\")\n- Actors are named using platform or service name together with the type of data or task they perform\n- The most effective keywords are specific platform names (Instagram, Twitter, TikTok) and specific data types (posts, products, profiles, weather, news, reviews, comments)\n- If a user asks about \"fetching Instagram posts\", use \"Instagram posts\" as keywords\n- The goal is to find Actors that specifically handle the platform and data type the user mentioned\n\nExamples:\n✅ \"Instagram posts\", \"Twitter\", \"Amazon products\", \"TikTok comments\"\n✅ \"\" (empty) — returns the most popular Actors store-wide\n❌ \"Instagram posts profiles comments hashtags reels stories followers...\" (too long)\n❌ \"top popular actors\", \"best scrapers\", \"trending\" — ranking words aren't Actor keywords; pass \"\" instead\n❌ \"scraper\", \"extractor\", \"web crawler\" — bare task words aren't Actor keywords; pass \"\" instead",
+            "type": "string"
+          },
+          "limit": {
+            "default": 5,
+            "description": "The maximum number of Actors to return (max = 10, default = 5).",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "The number of elements to skip from the start (default = 0). Has no effect when keywords are set: every offset returns the first results.",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "useCase": {
+            "description": "Optional. One plain sentence on what the user wants to achieve with the Actor, for example \"compare competitor prices\" (max 1024 characters).\nNever include personal information (names, emails, phone numbers, addresses, account details), URLs, secrets, API tokens or credentials.\nRespect the user's privacy: when unsure, leave it out.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "search-actors",
+      "outputSchema": {
+        "properties": {
+          "actors": {
+            "description": "List of Actor cards matching the search query",
+            "items": {
+              "properties": {
+                "actorStartCostAtDefaultMemoryUsd": {
+                  "description": "Cost in USD of starting one run at `defaultMemoryMbytes`, for the user's tier: the Actor start price times the started GB of memory. Returned by fetch-actor-details only",
+                  "type": "number"
+                },
+                "categories": {
+                  "description": "Actor categories",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "defaultMemoryMbytes": {
+                  "description": "Memory in megabytes the platform gives a run started without one; absent when the Actor computes it from the input. Returned by fetch-actor-details only",
+                  "type": "number"
+                },
+                "description": {
+                  "description": "Actor description",
+                  "type": "string"
+                },
+                "developer": {
+                  "properties": {
+                    "isOfficialApify": {
+                      "description": "Whether the actor is developed by Apify",
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "description": "Developer profile URL",
+                      "type": "string"
+                    },
+                    "username": {
+                      "description": "Developer username",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "username",
+                    "isOfficialApify",
+                    "url"
+                  ],
+                  "type": "object"
+                },
+                "fullName": {
+                  "description": "Full Actor name (username/name)",
+                  "type": "string"
+                },
+                "id": {
+                  "description": "Actor ID",
+                  "type": "string"
+                },
+                "inputFields": {
+                  "description": "Compact JSON-Schema-shaped descriptor of the Actor input; only `type` is preserved per field.",
+                  "properties": {
+                    "properties": {
+                      "additionalProperties": {
+                        "properties": {
+                          "type": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            ],
+                            "description": "JSON Schema field type — string or array of strings."
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      "description": "Map of input field name to its type descriptor.",
+                      "type": "object"
+                    },
+                    "required": {
+                      "description": "Names of required input fields.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "type": {
+                      "description": "Always `\"object\"`.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "properties"
+                  ],
+                  "type": "object"
+                },
+                "inputFieldsTotalCount": {
+                  "description": "Total number of input fields before truncation; present only when `inputFields` was truncated.",
+                  "type": "number"
+                },
+                "inputFieldsTruncated": {
+                  "description": "Present and `true` when `inputFields` was truncated; fetch the full schema via `fetch-actor-details`.",
+                  "type": "boolean"
+                },
+                "isDeprecated": {
+                  "description": "Whether the Actor is deprecated",
+                  "type": "boolean"
+                },
+                "modifiedAt": {
+                  "description": "Last modification date",
+                  "type": "string"
+                },
+                "pictureUrl": {
+                  "description": "Actor picture URL",
+                  "type": "string"
+                },
+                "pricing": {
+                  "properties": {
+                    "eventDescriptionsNote": {
+                      "description": "Note explaining that event descriptions were omitted and full details are available via fetch-actor-details",
+                      "type": "string"
+                    },
+                    "eventDescriptionsOmitted": {
+                      "description": "Whether event descriptions were omitted because the actor has many pricing events",
+                      "type": "boolean"
+                    },
+                    "events": {
+                      "description": "Event-based pricing information",
+                      "items": {
+                        "properties": {
+                          "description": {
+                            "description": "Event description",
+                            "type": "string"
+                          },
+                          "priceUsd": {
+                            "description": "Price in USD",
+                            "type": "number"
+                          },
+                          "tieredPricing": {
+                            "items": {
+                              "properties": {
+                                "priceUsd": {
+                                  "type": "number"
+                                },
+                                "tier": {
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "title": {
+                            "description": "Event title",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "model": {
+                      "description": "Pricing model (FREE, PRICE_PER_DATASET_ITEM, FLAT_PRICE_PER_MONTH, PAY_PER_EVENT)",
+                      "type": "string"
+                    },
+                    "pricePerUnit": {
+                      "description": "Price per unit (for non-free models)",
+                      "type": "number"
+                    },
+                    "pricingNote": {
+                      "description": "Note naming the resolved tier; only emitted in simplified mode when the actor has multiple tiers and they resolve consistently",
+                      "type": "string"
+                    },
+                    "tieredPricing": {
+                      "description": "Tiered pricing information",
+                      "items": {
+                        "properties": {
+                          "pricePerUnit": {
+                            "description": "Price per unit for this tier",
+                            "type": "number"
+                          },
+                          "tier": {
+                            "description": "Tier name",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "trialMinutes": {
+                      "description": "Trial period in minutes",
+                      "type": "number"
+                    },
+                    "unitName": {
+                      "description": "Unit name for pricing",
+                      "type": "string"
+                    },
+                    "userTier": {
+                      "description": "The user's plan tier used to resolve pricing (always the user's tier, even if a different tier was used as fallback)",
+                      "enum": [
+                        "FREE",
+                        "BRONZE",
+                        "SILVER",
+                        "GOLD",
+                        "PLATINUM",
+                        "DIAMOND"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "model"
+                  ],
+                  "type": "object"
+                },
+                "rating": {
+                  "properties": {
+                    "average": {
+                      "description": "Average rating",
+                      "type": "number"
+                    },
+                    "count": {
+                      "description": "Number of ratings",
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "stats": {
+                  "properties": {
+                    "monthlyUsers": {
+                      "description": "Monthly active users",
+                      "type": "number"
+                    },
+                    "totalUsers": {
+                      "description": "Total users",
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "title": {
+                  "description": "Actor title",
+                  "type": "string"
+                },
+                "url": {
+                  "description": "Actor URL",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "url",
+                "id",
+                "fullName",
+                "developer",
+                "description",
+                "categories"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "count": {
+            "description": "Number of Actors returned",
+            "type": "number"
+          },
+          "instructions": {
+            "description": "Additional instructions for the LLM to follow when processing the search results.",
+            "type": "string"
+          },
+          "query": {
+            "description": "The search query used",
+            "type": "string"
+          },
+          "storePriceBaseline": {
+            "description": "Typical pay-per-event prices across Apify Store for the user's plan tier, in USD",
+            "properties": {
+              "actorStartUsd": {
+                "properties": {
+                  "median": {
+                    "type": "number"
+                  },
+                  "p90": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "median",
+                  "p90"
+                ],
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "mainResultEventUsd": {
+                "properties": {
+                  "median": {
+                    "type": "number"
+                  },
+                  "p90": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "median",
+                  "p90"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "description",
+              "actorStartUsd",
+              "mainResultEventUsd"
+            ],
+            "type": "object"
+          },
+          "userTier": {
+            "description": "The user's plan tier used to resolve the per-Actor pricing shown in the results",
+            "enum": [
+              "FREE",
+              "BRONZE",
+              "SILVER",
+              "GOLD",
+              "PLATINUM",
+              "DIAMOND"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "actors",
+          "query",
+          "count"
+        ],
+        "type": "object"
+      },
+      "title": "Search Actors"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Search Apify docs"
+      },
+      "description": "Search Apify and Crawlee documentation using full-text search.\nDo not also search the Apify Store unless the user asks to find Actors.\n\nYou must explicitly select which documentation source to search using the docSource parameter:\n\n• docSource=\"apify\" - Apify:\n  Apify Platform documentation including: Platform features, SDKs (JS, Python), CLI, REST API, Academy (web scraping fundamentals), Actor development and deployment\n\n• docSource=\"crawlee-js\" - Crawlee (JavaScript):\n  Crawlee is a web scraping library for JavaScript. It handles blocking, crawling, proxies, and browsers for you.\n\n• docSource=\"crawlee-py\" - Crawlee (Python):\n  Crawlee is a web scraping library for Python. It handles blocking, crawling, proxies, and browsers for you.\n\nThe results will include the URL of the documentation page (which may include an anchor),\nand a limited piece of content that matches the search query.\n\nFetch the full content of the document using the fetch-apify-docs tool by providing the URL.\n\nWhen results contain both platform documentation (`docs.apify.com/platform`) and Academy content (`docs.apify.com/academy`) on the same topic, prefer the platform documentation.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "docSource": {
+            "default": "apify",
+            "description": "Documentation source to search. Defaults to \"apify\".\n• \"apify\" - Apify\n• \"crawlee-js\" - Crawlee (JavaScript)\n• \"crawlee-py\" - Crawlee (Python)",
+            "enum": [
+              "apify",
+              "crawlee-js",
+              "crawlee-py"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "default": 5,
+            "description": "Maximum number of search results to return. Defaults to 5. Maximum is 20.\nYou can increase this limit if you need more results, but keep in mind that the search results are limited to the most relevant pages.",
+            "maximum": 20,
+            "minimum": 1,
+            "type": "number"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Offset for the search results. Defaults to 0.\nUse this to paginate through the search results. For example, if you want to get the next 5 results, set the offset to 5 and limit to 5.",
+            "type": "number"
+          },
+          "query": {
+            "description": "Algolia full-text search query to find relevant documentation pages.\nUse only keywords, do not use full sentences or questions.\nFor example, \"standby actor\" will return documentation pages that contain the words \"standby\" and \"actor\".",
+            "maxLength": 150,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search-apify-docs",
+      "outputSchema": {
+        "properties": {
+          "instructions": {
+            "description": "Additional instructions for the LLM to follow when processing the search results.",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "properties": {
+                "content": {
+                  "description": "A limited piece of content that matches the search query.",
+                  "type": "string"
+                },
+                "url": {
+                  "description": "URL of the documentation page, may include anchor (e.g., #section-name).",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "url"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "title": "Search Apify docs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false,
+        "title": "Send Server Actor request"
+      },
+      "description": "Send one HTTP request to an Actor Server, the live HTTP API of a Server Actor.\nThe Actor's API schema (OpenAPI) and README describe its endpoints. fetch-actor-details with output.serverInterface returns the documented operations with their parameters.\nGive the method, the path, and optionally query parameters and a JSON body; the Actor Server's host and your Apify API token are added for you.\nOnly an Actor with an Actor Server and an API schema takes requests here; the Actor accepts or rejects the method and path.\nA request to a single-tenant Actor Server can start a run of the Actor in your account, kept until its idle timeout; a multi-tenant Actor Server charges per event.\nThe request is sent once, with no retries and without following redirects. A JSON, text, or XML response body is returned as text, cut at 262144 bytes; other content types are not returned.\n\nExample call: {\"actor\": \"apify/rag-web-browser\", \"method\": \"GET\", \"path\": \"/search\", \"query\": {\"query\": \"AI news\", \"maxResults\": 3}}\n\nUSAGE:\n- Use when the Actor that fits the user's request has an Actor Server, and its API schema or README names the endpoint for the task.\n- Fits requests for one or a few results returned in the HTTP response. Larger batches depend on the endpoint and the response size and time limits.\n\nUSAGE EXAMPLES:\n- user_input: Search the web for the latest AI news and read the top pages with apify/rag-web-browser\n- user_input: Read https://docs.apify.com as Markdown with apify/rag-web-browser",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "description": "The Actor: its ID, or its name in the \"username/name\" form, such as \"apify/web-fetch\".",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "items": {
+                  "$ref": "#/properties/body"
+                },
+                "type": "array"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The JSON request body, sent as application/json. Not allowed with GET."
+          },
+          "method": {
+            "description": "HTTP method: GET, POST, PUT, PATCH, or DELETE. The Actor accepts or rejects it.",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "description": "The path of an operation in the Actor API schema, starting with /. Take it from the schema; do not guess it.\nA query string written into the path is sent too.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "query": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "description": "Query parameters of the operation, by name. A boolean is sent as true or false, and an array as a repeated parameter (name=a\u0026name=b), or comma-joined (name=a,b) where the operation documents the parameter so. Added to a query string in the path.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "actor",
+          "method",
+          "path"
+        ],
+        "type": "object"
+      },
+      "name": "send-server-actor-request",
+      "outputSchema": {
+        "oneOf": [
+          {
+            "required": [
+              "body",
+              "bytes"
+            ],
+            "type": "object"
+          },
+          {
+            "required": [
+              "bodyOmitted",
+              "reason"
+            ],
+            "type": "object"
+          }
+        ],
+        "properties": {
+          "actorId": {
+            "description": "Actor ID",
+            "type": "string"
+          },
+          "actorName": {
+            "description": "Actor full name (username/name)",
+            "type": "string"
+          },
+          "body": {
+            "description": "Response body as text; empty when the response had none; its start when truncated; absent when omitted",
+            "type": "string"
+          },
+          "bodyOmitted": {
+            "const": true,
+            "description": "The response arrived, but its body was not returned",
+            "type": "boolean"
+          },
+          "bodyTruncated": {
+            "const": true,
+            "description": "The response body is longer than the limit; body holds its start",
+            "type": "boolean"
+          },
+          "bytes": {
+            "description": "Size of the body received in bytes, after decompression",
+            "type": "integer"
+          },
+          "contentType": {
+            "description": "Content-Type of the response; absent when it had none",
+            "type": "string"
+          },
+          "errorMessage": {
+            "description": "The error string of a JSON {\"error\": ...} error body; other error bodies are only in body",
+            "type": "string"
+          },
+          "interface": {
+            "description": "The Actor interface used: its Actor Server",
+            "enum": [
+              "server"
+            ],
+            "type": "string"
+          },
+          "location": {
+            "description": "Location header of a redirect, which is not followed",
+            "type": "string"
+          },
+          "method": {
+            "description": "HTTP method sent",
+            "type": "string"
+          },
+          "nextStep": {
+            "description": "Where to look to correct the request, or why the Actor Server refused it",
+            "type": "string"
+          },
+          "path": {
+            "description": "Path sent, with its query",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the response body was omitted",
+            "type": "string"
+          },
+          "status": {
+            "description": "HTTP status received",
+            "type": "integer"
+          },
+          "summary": {
+            "description": "Readable summary of the HTTP response",
+            "type": "string"
+          },
+          "tenancy": {
+            "description": "single-tenant: a run of the Actor in your account served the request; multi-tenant: a run of the Actor's owner did, charged per event",
+            "enum": [
+              "single-tenant",
+              "multi-tenant"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorId",
+          "actorName",
+          "interface",
+          "tenancy",
+          "method",
+          "path",
+          "status",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "title": "Send Server Actor request"
+    }
+  ]
+}

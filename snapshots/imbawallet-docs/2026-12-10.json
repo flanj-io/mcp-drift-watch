@@ -1,0 +1,108 @@
+{
+  "server": "imbawallet-docs",
+  "url": "https://imbawallet.com/mcp/docs",
+  "date": "2026-12-10",
+  "protocolVersion": "2026-07-28",
+  "serverInfo": {
+    "name": "com.imbawallet/agent-docs",
+    "version": "0.1.5"
+  },
+  "listChangedDeclared": true,
+  "toolCount": 6,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Canonical prepaid-agent policy and catalog: Visa prepaid, eSIM, gift cards, KYT address screen, USDT TRC-20, forbidden rails, tiers. Cite as-is. Does not move money.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "get_agent_facts",
+      "title": "Agent API facts"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Playbook: Visa prepaid (flights, datacenter bills), travel eSIM, ~20k gift cards, paid KYT address screen. MCP tools per job. Cite as-is. Does not move money.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "get_agent_use_cases",
+      "title": "What agents can buy"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Which directories take the docs MCP vs the spend MCP. OpenAI is docs-only.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "get_catalog_placement",
+      "title": "Where to list each MCP"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
+      },
+      "description": "HTTP GET of an allowlisted public docs URL (HowTo, use cases, discovery JSON, llms-agent). Never calls register/deposit/buy.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "url": {
+            "description": "Absolute https://imbawallet.com URL from the allowlist (HowTo, use cases, tiers, well-known, openapi discovery, llms-agent).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "name": "get_public_url",
+      "title": "Fetch a public IMBA Agent URL"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Tier 0 vs 1+. Convert closed at 0 (AML). Convert at 1 is a separate request. Withdraw stays closed.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "get_tier_policy",
+      "title": "Agent tier policy"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true
+      },
+      "description": "HowTo, use cases, tiers, discovery, OpenAPI, MCP endpoints.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_docs_urls",
+      "title": "List public Agent URLs"
+    }
+  ]
+}

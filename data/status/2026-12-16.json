@@ -392,11 +392,11 @@
     "url": "https://loro.bot/mcp",
     "status": "unreachable",
     "tier": "unreachable",
-    "detail": "calling \"initialize\": sending \"initialize\": rejected by transport: Post \"https://loro.bot/mcp\": read tcp 10.0.134.65:58404-\u003e130.211.8.130:443: read: connection reset by peer",
+    "detail": "calling \"initialize\": sending \"initialize\": rejected by transport: Post \"https://loro.bot/mcp\": read tcp 10.1.0.133:46566-\u003e130.211.8.130:443: read: connection reset by peer",
     "authed": false,
     "discover": {
       "outcome": "unreachable",
-      "detail": "Post \"https://loro.bot/mcp\": read tcp 10.0.134.65:58410-\u003e130.211.8.130:443: read: connection reset by peer"
+      "detail": "Post \"https://loro.bot/mcp\": EOF"
     }
   },
   {
@@ -511,7 +511,7 @@
     "url": "https://docs.redpanda.com/mcp",
     "status": "unreachable",
     "tier": "unsupported",
-    "detail": "calling \"initialize\": mismatching session IDs \"9f2c3664-5784-440b-82fe-a28e92ec064c\" and \"mcp~mcp-drift-watch~0.1.0~0a466c81-6bb6-43f4-a610-f8dbb39f6171\"",
+    "detail": "calling \"initialize\": mismatching session IDs \"11c70a5d-8dd4-4384-b28a-2eff5062df73\" and \"mcp~mcp-drift-watch~0.1.0~9aa9abf3-7307-4912-a085-74e2a5f7b5a5\"",
     "authed": false,
     "discover": {
       "outcome": "unsupported",
@@ -564,7 +564,7 @@
     "url": "https://mcp.sentry.dev/mcp",
     "status": "ok",
     "tier": "ok",
-    "toolCount": 83,
+    "toolCount": 86,
     "authed": true,
     "meta_gated": "meta_gated_unexpanded",
     "meta_reason": "credentialed: the watch expands only public, unauthenticated servers",

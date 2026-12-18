@@ -972,3 +972,13 @@ servers:
     tier: long-tail
     operator: Mint (mint.gg)
     kind: api
+  - name: deepsearch-2
+    url: https://deepsearch.tools/api/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: '[submission] issue #34 via the submission form, from @liyangxu; unauthenticated tools/list verified from the Actions runner 2026-12-18 (3 tools)'
+    status: reachable
+    first_seen: "2026-12-18"
+    tier: long-tail
+    operator: DeepSearch — https://deepsearch.tools/
+    kind: api

@@ -27,6 +27,7 @@ const (
 	RuleNotAFarm   = "not-a-content-farm"
 	RuleDomain     = "domain-not-watched"
 	RulePlainURL   = "plain-url"
+	RuleName       = "name-not-in-use"
 )
 
 // FarmThreshold is how many earlier submissions from one account make the
@@ -103,6 +104,15 @@ func Evaluate(in Input) Outcome {
 	add(RuleDomain, sameDomain == "", false,
 		orElse(sameDomain, "another server on this domain is watched: "+sameDomain, "no watched server on this domain"))
 
+	name := slug(firstNonEmpty(in.Probe.ServerName, strings.Split(host, ".")[0]))
+	nameClash := ""
+	for _, s := range in.Seed {
+		if s.Name == name {
+			nameClash = fmt.Sprintf("`%s` is already watched at %s; check this is not a lookalike, and pick a name that tells them apart", name, s.URL)
+		}
+	}
+	add(RuleName, nameClash == "", false, orElse(nameClash, nameClash, "no watched server has this name"))
+
 	o := Outcome{In: in, Checks: checks, Promote: true}
 	for _, c := range checks {
 		if c.Blocking && !c.OK {
@@ -117,7 +127,7 @@ func Evaluate(in Input) Outcome {
 		transport = "streamable-http"
 	}
 	o.Entry = &config.Server{
-		Name:      uniqueName(slug(firstNonEmpty(in.Probe.ServerName, strings.Split(host, ".")[0])), in.Seed),
+		Name:      uniqueName(name, in.Seed),
 		URL:       in.Probe.URL,
 		Transport: transport,
 		Auth:      "none",

@@ -326,11 +326,11 @@ A reachable submission then goes through `cmd/submission`, which applies the
 curation rules that are mechanical and comments the result: reachable from the
 Actions runner, at least one tool, a named operator, URL not already watched,
 and fewer than three earlier submissions from the same account. A second
-server on an already-watched domain is flagged for review, not blocked. When
-every blocking rule passes, it appends a `long-tail` entry to `servers.yaml`
-on a `submission/issue-<n>` branch, rewrites the README's seed counts to match,
-and opens a pull request that closes the issue, requesting review from the
-`SUBMISSION_REVIEWER` repository variable.
+server on an already-watched domain, or one whose name is already in use, is
+flagged for review, not blocked. When every blocking rule passes, it appends a
+`long-tail` entry to `servers.yaml` on a `submission/issue-<n>` branch, rewrites
+the README's seed counts to match, and opens a pull request that closes the
+issue, requesting review from the `SUBMISSION_REVIEWER` repository variable.
 The judgment calls (whether the operator is checkable, `tier`, `kind`, naming)
 are a checklist in the pull request body. After merge, the next daily run
 takes the server's first snapshot and redeploys the site.

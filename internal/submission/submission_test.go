@@ -118,6 +118,24 @@ func TestNameIsUniqueAndSlugged(t *testing.T) {
 
 // The operator field is free text from a stranger. It reaches servers.yaml,
 // an issue comment and a PR body, so it must not be able to break out of any.
+// A taken name gets a numeric suffix, which a reviewer can miss: the clash may
+// be a lookalike of the watched server, so it must be called out.
+func TestTakenNameIsFlaggedNotBlocked(t *testing.T) {
+	in := reachable()
+	if c := Comment(Evaluate(in)); !strings.Contains(c, "pass · `name-not-in-use`") {
+		t.Errorf("a free name must pass:\n%s", c)
+	}
+	in.Probe.ServerName = "Vonage Docs"
+	o := Evaluate(in)
+	if !o.Promote {
+		t.Fatalf("a taken name is a review flag, not a block: %v", failed(o))
+	}
+	want := "review · `name-not-in-use` · `vonage-docs` is already watched at https://mcp.vonage.com/docs/mcp"
+	if b := PRBody(o); !strings.Contains(b, want) {
+		t.Errorf("the pull request must say %q:\n%s", want, b)
+	}
+}
+
 func TestOperatorTextCannotInject(t *testing.T) {
 	in := reachable()
 	in.Operator = "Evil`\n  - name: pwned\n    url: https://x\n@everyone <b>"

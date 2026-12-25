@@ -972,3 +972,13 @@ servers:
     tier: long-tail
     operator: Mint (mint.gg)
     kind: api
+  - name: whichprogram
+    url: https://www.whichprogram.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: '[submission] issue #37 via the submission form, from @blogmojo; unauthenticated tools/list verified from the Actions runner 2026-12-25 (3 tools)'
+    status: reachable
+    first_seen: "2026-12-25"
+    tier: long-tail
+    operator: Finn Hillebrandt (whichprogram.com)
+    kind: api

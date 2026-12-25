@@ -972,3 +972,13 @@ servers:
     tier: long-tail
     operator: Mint (mint.gg)
     kind: api
+  - name: gradually-ai-benchmarks
+    url: https://mcp.gradually.ai/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: '[submission] issue #39 via the submission form, from @blogmojo; unauthenticated tools/list verified from the Actions runner 2026-12-25 (4 tools)'
+    status: reachable
+    first_seen: "2026-12-25"
+    tier: long-tail
+    operator: Finn Hillebrandt (Gradually AI)
+    kind: api

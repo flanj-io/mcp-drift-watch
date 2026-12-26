@@ -972,3 +972,13 @@ servers:
     tier: long-tail
     operator: Mint (mint.gg)
     kind: api
+  - name: runningcompass
+    url: https://mcp.runningcompass.com/mcp
+    transport: streamable-http
+    auth: none
+    source_of_url: '[submission] issue #41 via the submission form, from @blogmojo; unauthenticated tools/list verified from the Actions runner 2026-12-26 (3 tools)'
+    status: reachable
+    first_seen: "2026-12-26"
+    tier: long-tail
+    operator: Finn Hillebrandt, RunningCompass
+    kind: api

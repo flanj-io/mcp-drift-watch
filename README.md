@@ -282,7 +282,7 @@ decoration, it says *which* of that vendor's servers is being watched, and docs
 servers are over-represented because they are what answers anonymously.
 
 <!-- seed-counts -->
-Current seed: **79 entries — 31 vendor, 48 long-tail.** 61 answer
+Current seed: **80 entries — 31 vendor, 49 long-tail.** 62 answer
 `tools/list` anonymously and 18 need credentials; the Actions run attaches
 credentials to 10 of those.
 <!-- /seed-counts -->

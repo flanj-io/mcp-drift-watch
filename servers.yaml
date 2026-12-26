@@ -981,4 +981,4 @@ servers:
     first_seen: "2026-12-25"
     tier: long-tail
     operator: Finn Hillebrandt (Gradually AI)
-    kind: api
+    kind: data

@@ -980,5 +980,5 @@ servers:
     status: reachable
     first_seen: "2026-12-26"
     tier: long-tail
-    operator: Finn Hillebrandt, RunningCompass
-    kind: api
+    operator: Finn Hillebrandt (RunningCompass)
+    kind: data

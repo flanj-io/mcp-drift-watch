@@ -1,0 +1,162 @@
+{
+  "server": "gradually-ai-benchmarks",
+  "url": "https://mcp.gradually.ai/mcp",
+  "date": "2026-12-29",
+  "protocolVersion": "2026-07-28",
+  "serverInfo": {
+    "name": "gradually-ai-benchmarks",
+    "title": "Gradually AI Benchmarks",
+    "version": "1.0.0",
+    "websiteUrl": "https://www.gradually.ai/",
+    "icons": [
+      {
+        "src": "https://mcp.gradually.ai/icon.png",
+        "mimeType": "image/png"
+      }
+    ]
+  },
+  "listChangedDeclared": false,
+  "toolCount": 4,
+  "outputSchemaCoveragePct": 0,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "GraduallyBench results"
+      },
+      "description": "Returns the results of one GraduallyBench test, best value first: \"image\" (image generation), \"decision\" (decisions between options), \"stt\" (speech to text) or \"tts\" (text to speech).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "benchmark": {
+            "enum": [
+              "image",
+              "decision",
+              "stt",
+              "tts"
+            ],
+            "type": "string"
+          },
+          "developer": {
+            "description": "Only models from this developer, for example \"OpenAI\". Places stay those of the full list.",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "description": "Number of models to return.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Number of models to skip.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "benchmark"
+        ],
+        "type": "object"
+      },
+      "name": "get_benchmark_results",
+      "title": "GraduallyBench results"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Meta-Score leaderboard"
+      },
+      "description": "Returns language models ranked by the Gradually Meta-Score, overall or in one area such as coding, reasoning or math. For questions about which models lead.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "default": "overall",
+            "description": "\"overall\" or the name of an area, for example \"coding\".",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "developer": {
+            "description": "Only models from this developer, for example \"OpenAI\". Places stay those of the full list.",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "description": "Number of models to return.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Number of models to skip.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "name": "get_meta_score_leaderboard",
+      "title": "Meta-Score leaderboard"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Results of one or more models"
+      },
+      "description": "Returns the Meta-Score with all areas and every GraduallyBench result for up to 5 models. For looking up or comparing named models. Unknown names return similar models to choose from.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "models": {
+            "description": "Model names or IDs, for example [\"Claude Opus 5.5\"].",
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "models"
+        ],
+        "type": "object"
+      },
+      "name": "get_model_results",
+      "title": "Results of one or more models"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "List benchmarks"
+      },
+      "description": "Lists the Gradually Meta-Score and the GraduallyBench tests run by gradually.ai, with what they measure, their unit, data date, limits and number of models. For questions about which benchmarks, areas and benchmark IDs exist or how a score is to be read.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_benchmarks",
+      "title": "List benchmarks"
+    }
+  ]
+}
